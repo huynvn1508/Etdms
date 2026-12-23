@@ -73,6 +73,20 @@ svg{display:block;width:100%}
 .anode.root{border-width:3px;box-shadow:inset 0 -6px 0 var(--ink)}
 .anode.sel{border-color:var(--red);box-shadow:inset 0 -6px 0 var(--red)}
 .aar{font-size:24px;font-weight:800;color:var(--red);padding:0 4px}
+/* Cập nhật lắp ghép: chuỗi gọn, nút + giữa hai cấp */
+.echain{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:12px 0;padding:10px;background:var(--soft)}
+.echip{min-height:36px;padding:2px 10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
+.echip.on{border-color:var(--acc,#0078d7);box-shadow:inset 0 0 0 1px var(--acc,#0078d7)}
+.echip.new{border-color:#107c10;background:light-dark(#dff6dd,#1b3a1b)}
+.echip.gone{border-color:#c50f1f;background:light-dark(#fde7e9,#4a1c20);text-decoration:line-through}
+.eplus{width:30px;min-height:30px;height:30px;padding:0;border-radius:50%;font-size:17px;line-height:1;background:var(--bg);color:var(--acc,#0078d7);border:1px solid var(--acc,#0078d7)}
+.eplus.on,.eplus:hover{background:var(--acc,#0078d7);color:#fff}
+.earr{color:var(--grey);padding:0 2px}
+.eops{display:flex;flex-wrap:wrap;border:1px solid var(--line);width:max-content;max-width:100%}
+.eops button{background:transparent;color:var(--ink);border:0;min-height:38px;padding:2px 14px;font-size:14px}
+.eops button.on{background:var(--acc,#0078d7);color:#fff}
+.ecmp{display:grid;gap:4px;margin:10px 0;font-size:14px}.ecmp div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.ecmp em{font-style:normal;width:3.5em;color:var(--grey)}
+.ecmp .echip{min-height:28px;font-weight:400}
 .apanel{border-top:3px solid var(--ink);margin-top:18px;padding-top:14px}
 input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 button:disabled{opacity:.35;cursor:not-allowed}
@@ -219,12 +233,20 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <div id="aFlow" class="aflow"></div>
 <p class="note">Bấm vào một thành phần để xem data và lịch sử của nó. Data của một thành phần là các lần thử của động cơ đang lắp trong nó tại thời điểm thử.</p>
 <div id="aPanel"></div>
-<details id="aEdit" style="margin-top:24px"><summary><b>Cập nhật lắp ghép</b> (lắp, tháo, chuyển sang thành phần khác)</summary>
-<div class="grid" style="margin-top:10px">
-<div><label for="eChild">Thành phần</label><input id="eChild" placeholder="vd DC32" autocomplete="off" list="aList"></div>
-<div><label for="eParent">Lắp vào (để trống là tháo ra)</label><input id="eParent" placeholder="vd LK6" autocomplete="off" list="aList"></div>
-<div><label for="eDate">Từ ngày</label><input type="date" id="eDate"></div>
+<details id="aEdit" style="margin-top:24px"><summary><b>Cập nhật lắp ghép</b> (chèn vào giữa, thay thế, tháo, lắp hoặc chuyển)</summary>
+<p class="note" style="margin-top:10px">Chuỗi hiện tại của mã đang tra. Bấm + giữa hai cấp để chèn, bấm một mã để thay thế hoặc tháo.</p>
+<div id="eChain" class="echain"></div>
+<div class="eops" role="group" aria-label="Thao tác"><button data-op="insert">Chèn vào giữa</button><button data-op="replace">Thay thế</button><button data-op="remove">Tháo</button><button data-op="move">Lắp / chuyển</button></div>
+<div class="grid" style="margin-top:12px">
+<div data-for="insert"><label for="eGap">Chèn giữa</label><select id="eGap"></select></div>
+<div data-for="replace remove"><label for="eTarget">Thành phần</label><select id="eTarget"></select></div>
+<div data-for="move"><label for="eChild">Thành phần</label><input id="eChild" placeholder="vd DC32" autocomplete="off" list="aList"></div>
+<div data-for="insert replace"><label for="eNew">Mã thành phần mới</label><input id="eNew" placeholder="vd BL2" autocomplete="off" list="aList"></div>
+<div data-for="move"><label for="eParent">Lắp vào (để trống là tháo ra)</label><input id="eParent" placeholder="vd LK6" autocomplete="off" list="aList"></div>
+<div><label for="eDate">Áp dụng từ ngày</label><input type="date" id="eDate"></div>
 </div>
+<div class="ecmp" id="eCmp"></div>
+<p class="note">Lần thử trước ngày áp dụng vẫn gắn với cấu hình "Trước". Lần thử từ ngày đó gắn với cấu hình "Sau".</p>
 <p class="note perm" data-need="assembly">Cần quyền Engineer hoặc Admin để cập nhật lắp ghép.</p>
 <div class="row"><button id="bAsm">Cập nhật</button><span class="note" id="eMsg"></span></div>
 </details>
@@ -965,7 +987,12 @@ const ASM = {comps: new Set(), links: []};
 function link(child, parent, from, to = null) { ASM.comps.add(child); ASM.comps.add(parent); ASM.links.push({child, parent, from: dOnly(from), to: to ? dOnly(to) : null}); }
 // Dữ liệu mẫu lắp ghép
 link('LK5', 'TP4', '2025-12-01');
-link('LK6', 'TP3', '2025-12-01');
+link('LK6', 'TP3', '2025-12-01', '2026-06-15');
+link('LK6', 'KH1', '2026-06-15');   // 15/06/2026 chèn KH1 giữa LK6 và TP3
+link('KH1', 'TP3', '2026-06-15');
+link('TP3', 'MD2', '2025-12-01');
+link('TP4', 'MD2', '2025-12-01');
+link('MD2', 'HT1', '2025-12-01');
 link('LK7', 'TP3', '2025-12-01');
 link('DC32', 'LK5', '2026-01-01', '2026-05-21');
 link('DC32', 'LK6', '2026-05-21');
@@ -992,6 +1019,7 @@ function renderAsm() {
   $('aFlow').innerHTML = `<div class="achain">${kidRow}${up.map(box).join('<div class="aar">→</div>')}</div>`;
   if (!aSel || !ASM.comps.has(aSel)) aSel = code;
   renderPanel(aSel);
+  if (typeof renderEdit === 'function') renderEdit();
 }
 function renderPanel(c) {
   const now = Date.now();
@@ -1006,7 +1034,7 @@ function renderPanel(c) {
   const rows = key ? sess.filter(s => s.series[key]).map(s => ({s, r: stats(s.series[key], true)})) : [];
   $('aPanel').innerHTML = `<div class="apanel">
   <h2>${esc(c)}</h2>
-  <p>${p ? `Đang lắp vào <b>${esc(p)}</b> từ ${dshort(pl.from)}.` : 'Hiện không lắp vào thành phần nào.'} ${kids.length ? `Đang chứa: <b>${kids.map(esc).join(', ')}</b>.` : ''} ${can('assembly') ? '' : '<!--'}<button class="alt sm" id="aMove">Lắp hoặc chuyển ${esc(c)}</button>${can('assembly') ? '' : '-->'}</p>
+  <p>${p ? `Đang lắp vào <b>${esc(p)}</b> từ ${dshort(pl.from)}.` : 'Hiện không lắp vào thành phần nào.'} ${kids.length ? `Đang chứa: <b>${kids.map(esc).join(', ')}</b>.` : ''} ${can('assembly') ? '' : '<!--'}<button class="alt sm" id="aMove">Cập nhật lắp ghép ${esc(c)}</button>${can('assembly') ? '' : '-->'}</p>
   <h3>Lịch sử lắp ghép</h3>
   <div class="tl">${hist.map(l => { const me = l.child === c; return `<div><span>${me ? `Lắp vào <b>${esc(l.parent)}</b>` : `<b>${esc(l.child)}</b> lắp vào`}</span><i><i class="${l.to == null ? 'open' : ''}" style="left:${pos(l.from)}%;width:${Math.max(.8, pos(l.to ?? now) - pos(l.from))}%"></i>${sess.map(s => `<em style="left:${pos(s.start)}%" title="${esc(s.code)}"></em>`).join('')}</i><span class="note">${dshort(l.from)} → ${dshort(l.to)}</span></div>`; }).join('') || '<p class="note">Chưa có lịch sử lắp ghép.</p>'}</div>
   <p class="note">Thanh xanh là đang lắp. Vạch nhỏ là thời điểm các lần thử.</p>
@@ -1022,31 +1050,99 @@ const roA = new ResizeObserver(() => { const s = $('aChart'); if (s && renderPan
 $('aFlow').addEventListener('click', e => { const b = e.target.closest('.anode'); if (!b) return; aSel = b.dataset.c; renderAsm(); });
 $('aPanel').addEventListener('change', e => { if (e.target.id === 'aParam') renderPanel(aSel); });
 $('aPanel').addEventListener('click', e => {
-  if (e.target.id === 'aMove') { $('aEdit').open = true; $('eChild').value = aSel; $('eParent').focus(); return; }
+  if (e.target.id === 'aMove') { $('aEdit').open = true; eSel = aSel; eOp = 'replace'; $('eChild').value = aSel; renderEdit(); $('aEdit').scrollIntoView({block: 'start'}); return; }
   const a = e.target.closest('a[data-eq]'); if (a) { qOn.clear(); renderQuery(); $('qEq').value = a.dataset.eq; renderQuery(); if ([...$('qParam').options].some(o => o.value === a.dataset.k)) { $('qParam').value = a.dataset.k; renderQuery(); } }
 });
 ['aCode', 'aDate'].forEach(id => $(id).addEventListener('input', () => { aSel = null; renderAsm(); }));
+// ----- Cập nhật lắp ghép: chèn, thay, tháo, lắp/chuyển -----
+// Nguyên tắc: không sửa bản ghi cũ, chỉ đóng liên kết đang mở tại ngày t rồi thêm liên kết mới từ t.
+// Nhờ vậy lần thử trước ngày t vẫn tra ra cấu hình cũ.
+var eOp = 'insert', eSel = null;   // var: tránh lỗi TDZ nếu renderAsm chạy trước dòng này
+// Chuỗi đầy đủ của mã đang tra: đi xuống theo nhánh đầu tiên, rồi đi lên tới cấp cao nhất
+function chainFull(c, t) { const down = []; let x = c, k; while ((k = childrenAt(x, t)).length && !down.includes(k[0]) && k[0] !== c) { down.unshift(k[0]); x = k[0]; } return [...down, ...chainUp(c, t)]; }
+const eT = () => $('eDate').value ? dOnly($('eDate').value) : null;
+function closeOpen(c, t) { const l = ASM.links.find(x => x.child === c && x.to == null); if (!l) return null; if (t <= l.from) throw new Error(`Ngày phải sau ${dshort(l.from)}, ngày ${c} lắp vào ${l.parent}.`); l.to = t; return l; }
+function attachL(c, p, t) { ASM.comps.add(c); ASM.comps.add(p); ASM.links.push({child: c, parent: p, from: t, to: null}); }
+// Chuỗi dự kiến sau thao tác, để hiện Trước/Sau
+function eAfter(ch) {
+  const x = $('eNew').value.trim().toUpperCase() || '?';
+  if (eOp === 'insert') { const b = ($('eGap').value || '').split('|')[1]; const i = ch.indexOf(b); return i < 0 ? ch.map(c => ({c})) : [...ch.slice(0, i).map(c => ({c})), {c: x, st: 'new'}, ...ch.slice(i).map(c => ({c}))]; }
+  if (eOp === 'replace') return ch.flatMap(c => c === $('eTarget').value ? [{c, st: 'gone'}, {c: x, st: 'new'}] : [{c}]);
+  if (eOp === 'remove') return ch.map(c => ({c, st: c === $('eTarget').value ? 'gone' : ''}));
+  return ch.map(c => ({c}));
+}
+function renderEdit() {
+  const code = $('aCode').value.trim().toUpperCase(), t = (eT() ?? Date.now()) + 864e5 - 1;
+  const ch = ASM.comps.has(code) ? chainFull(code, t) : [];
+  const gaps = ch.slice(0, -1).map((a, i) => `${a}|${ch[i + 1]}`);
+  if (!gaps.includes($('eGap').value)) { const g = $('eGap').value; $('eGap').innerHTML = gaps.map(v => `<option value="${esc(v)}">${esc(v.replace('|', ' và '))}</option>`).join(''); if (gaps.includes(g)) $('eGap').value = g; }
+  else $('eGap').innerHTML = gaps.map(v => `<option value="${esc(v)}" ${v === $('eGap').value ? 'selected' : ''}>${esc(v.replace('|', ' và '))}</option>`).join('');
+  const tv = ch.includes(eSel) ? eSel : ch.includes($('eTarget').value) ? $('eTarget').value : ch[0];
+  $('eTarget').innerHTML = ch.map(c => `<option ${c === tv ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  document.querySelectorAll('.eops button').forEach(b => b.classList.toggle('on', b.dataset.op === eOp));
+  document.querySelectorAll('#aEdit [data-for]').forEach(d => d.hidden = !d.dataset.for.split(' ').includes(eOp));
+  const gap = $('eGap').value, tgt = $('eTarget').value;
+  $('eChain').innerHTML = ch.length ? ch.map((c, i) => `<button class="echip ${(eOp === 'replace' || eOp === 'remove') && c === tgt ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>` + (i < ch.length - 1 ? `<button class="eplus ${eOp === 'insert' && gap === c + '|' + ch[i + 1] ? 'on' : ''}" data-gap="${esc(c + '|' + ch[i + 1])}" aria-label="Chèn giữa ${esc(c)} và ${esc(ch[i + 1])}" title="Chèn giữa ${esc(c)} và ${esc(ch[i + 1])}">+</button>` : '')).join('') + `<span class="note" style="margin-left:8px">${ch.length} cấp</span>` : '<span class="note">Tra một mã ở trên để xem chuỗi. Mã chưa có thì dùng Lắp / chuyển.</span>';
+  if (eOp === 'move' || !ch.length) { $('eCmp').innerHTML = ''; return; }
+  const chips = arr => arr.map(o => `<span class="echip ${o.st || ''}">${esc(o.c)}</span>`).join('<span class="earr">→</span>');
+  $('eCmp').innerHTML = `<div><em>Trước</em>${chips(ch.map(c => ({c, st: (eOp === 'replace' || eOp === 'remove') && c === tgt ? 'gone' : ''})))}</div><div><em>Sau</em>${chips(eAfter(ch).filter(o => o.st !== 'gone'))}</div>`;
+}
+$('eChain').addEventListener('click', e => {
+  const g = e.target.closest('[data-gap]'), c = e.target.closest('.echip[data-c]');
+  if (g) { eOp = 'insert'; renderEdit(); $('eGap').value = g.dataset.gap; renderEdit(); $('eNew').focus(); }
+  else if (c) { eSel = c.dataset.c; if (eOp !== 'replace' && eOp !== 'remove') eOp = 'replace'; renderEdit(); if (eOp === 'replace') $('eNew').focus(); }
+});
+document.querySelector('.eops').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; eOp = b.dataset.op; $('eMsg').textContent = ''; renderEdit(); if (eOp === 'move' && !$('eChild').value) $('eChild').value = aSel || ''; });
+['eGap', 'eTarget', 'eNew', 'eDate'].forEach(id => $(id).addEventListener('input', () => { if (id === 'eTarget') eSel = $('eTarget').value; renderEdit(); }));
+['aCode', 'aDate'].forEach(id => $(id).addEventListener('input', () => { eSel = null; renderEdit(); }));
 $('bAsm').addEventListener('click', () => {
   if (!can('assembly')) return;
-  const c = $('eChild').value.trim().toUpperCase(), p = $('eParent').value.trim().toUpperCase(), ds = $('eDate').value;
   const msg = m => { $('eMsg').textContent = m; };
-  if (!c || !ds) return msg('Cần nhập thành phần và ngày.');
-  if (c === p) return msg('Không thể lắp vào chính nó.');
-  const t = dOnly(ds);
-  if (p && chainUp(p, t).includes(c)) return msg(`${p} đang nằm trong ${c}, lắp vậy sẽ tạo vòng lặp.`);
-  const open = ASM.links.find(l => l.child === c && l.to == null);
-  if (open && t <= open.from) return msg(`Ngày phải sau ${dshort(open.from)}, ngày ${c} lắp vào ${open.parent}.`);
-  if (open && open.parent === p) return msg(`${c} đang lắp vào ${p}.`);
-  if (open) open.to = t;
-  ASM.comps.add(c);
-  if (p) { ASM.comps.add(p); ASM.links.push({child: c, parent: p, from: t, to: null}); }
-  audit('Lắp ghép', p ? `${c} lắp vào ${p} từ ${dshort(t)}${open ? ` (tháo khỏi ${open.parent})` : ''}` : `${c} tháo khỏi ${open?.parent ?? '–'} từ ${dshort(t)}`);
-  msg('Đã cập nhật.'); $('eParent').value = '';
-  $('aCode').value = c; aSel = c; renderAsm(); renderAudit();
+  const t = eT(); if (t == null) return msg('Cần chọn ngày áp dụng.');
+  const snap = ASM.links.map(l => ({...l})), comps = new Set(ASM.comps);
+  try {
+    let what;
+    if (eOp === 'insert') {
+      const [a, b] = ($('eGap').value || '').split('|'), x = $('eNew').value.trim().toUpperCase();
+      if (!a || !b) throw new Error('Chuỗi cần ít nhất hai cấp để chèn vào giữa.');
+      if (!x) throw new Error('Nhập mã thành phần cần chèn.');
+      if (chainFull(a, t).includes(x)) throw new Error(`${x} đã có trong chuỗi này.`);
+      if (childrenAt(x, t).length) throw new Error(`${x} đang chứa ${childrenAt(x, t).join(', ')}. Tháo ra trước khi chèn.`);
+      closeOpen(a, t); const old = closeOpen(x, t);
+      attachL(a, x, t); attachL(x, b, t);
+      what = `Chèn ${x} giữa ${a} và ${b} từ ${dshort(t)}` + (old ? ` (tháo ${x} khỏi ${old.parent})` : '');
+    } else if (eOp === 'replace') {
+      const b = $('eTarget').value, y = $('eNew').value.trim().toUpperCase();
+      if (!y || y === b) throw new Error('Nhập mã thành phần thay thế.');
+      if (chainFull(b, t).includes(y)) throw new Error(`${y} đã có trong chuỗi này.`);
+      const p = parentAt(b, t), kids = childrenAt(b, t);
+      kids.forEach(k => { closeOpen(k, t); attachL(k, y, t); });
+      closeOpen(b, t); closeOpen(y, t); if (p) attachL(y, p, t); else ASM.comps.add(y);
+      what = `Thay ${b} bằng ${y} từ ${dshort(t)}`;
+    } else if (eOp === 'remove') {
+      const b = $('eTarget').value, p = parentAt(b, t), kids = childrenAt(b, t);
+      if (!b) throw new Error('Chọn thành phần cần tháo.');
+      kids.forEach(k => { closeOpen(k, t); if (p) attachL(k, p, t); });
+      closeOpen(b, t);
+      what = `Tháo ${b} từ ${dshort(t)}` + (kids.length && p ? `, ${kids.join(', ')} lắp thẳng vào ${p}` : '');
+    } else {
+      const c = $('eChild').value.trim().toUpperCase(), p = $('eParent').value.trim().toUpperCase();
+      if (!c) throw new Error('Cần nhập thành phần.');
+      if (c === p) throw new Error('Không thể lắp vào chính nó.');
+      if (p && chainUp(p, t).includes(c)) throw new Error(`${p} đang nằm trong ${c}, lắp vậy sẽ tạo vòng lặp.`);
+      const cur = ASM.links.find(l => l.child === c && l.to == null);
+      if (cur && cur.parent === p) throw new Error(`${c} đang lắp vào ${p}.`);
+      const open = closeOpen(c, t); ASM.comps.add(c); if (p) attachL(c, p, t);
+      what = p ? `${c} lắp vào ${p} từ ${dshort(t)}${open ? ` (tháo khỏi ${open.parent})` : ''}` : `${c} tháo khỏi ${open?.parent ?? '–'} từ ${dshort(t)}`;
+    }
+    audit('Lắp ghép', what); msg('Đã cập nhật: ' + what + '.');
+    $('eNew').value = ''; $('eParent').value = ''; eSel = null;
+    renderAsm(); renderAudit();
+  } catch (err) { ASM.links.splice(0, ASM.links.length, ...snap); ASM.comps = comps; msg(err.message); }
 });
 
 // ---------- Áp quyền lên giao diện ----------
-const PERM_EL = {scan: ['sDir', 'bScanSample', 'bUpAll'], import: ['fFile', 'bSample', 'bBig'], assembly: ['bAsm', 'eChild', 'eParent', 'eDate'], params: ['bParam', 'pCode', 'pAlias', 'pUnit', 'pMin', 'pMax']};
+const PERM_EL = {scan: ['sDir', 'bScanSample', 'bUpAll'], import: ['fFile', 'bSample', 'bBig'], assembly: ['bAsm', 'eChild', 'eParent', 'eDate', 'eGap', 'eTarget', 'eNew'], params: ['bParam', 'pCode', 'pAlias', 'pUnit', 'pMin', 'pMax']};
 function applyRole() {
   for (const [p, ids] of Object.entries(PERM_EL)) ids.forEach(id => { const e = $(id); if (e) e.disabled = !can(p); });
   RULES.forEach(([k]) => { const e = $('rule_' + k); if (e) e.disabled = !can('rules'); });
