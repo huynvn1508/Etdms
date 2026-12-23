@@ -188,6 +188,18 @@ def api_login_users():
                         for x in db.scalars(select(AppUser).where(AppUser.active == 1).order_by(AppUser.username))])
 
 
+LAST_PING: float | None = None          # lần cuối trang gửi tín hiệu (chế độ trình duyệt dùng để tự thoát)
+
+
+@app.post("/api/ping")
+def api_ping():
+    """Trang đang mở gọi mỗi 15 giây. Không cần đăng nhập, không trả dữ liệu."""
+    global LAST_PING
+    import time
+    LAST_PING = time.monotonic()
+    return jsonify(ok=True)
+
+
 @app.get("/api/me")
 def api_me():
     u = current_user()

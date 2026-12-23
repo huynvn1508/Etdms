@@ -522,6 +522,8 @@ $('lgEye').addEventListener('pointerdown', e => { e.preventDefault(); $('lgPw').
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('lgEye').addEventListener(ev, () => $('lgPw').type = 'password'));
 function tick() { const d = new Date(); $('lgTime').textContent = d.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}); $('lgDate').textContent = d.toLocaleDateString('vi-VN', {weekday: 'long', day: 'numeric', month: 'long'}); }
 tick(); setInterval(tick, 15000);
+// Báo cho chương trình biết trang còn mở (khi chạy bằng trình duyệt, đóng trang là chương trình tự thoát)
+const ping = () => fetch('/api/ping', {method: 'POST'}).catch(() => {}); ping(); setInterval(ping, 15000);
 
 function enterApp(r) {
   ME = r.user; $('lgPw').value = ''; $('login').classList.add('off');

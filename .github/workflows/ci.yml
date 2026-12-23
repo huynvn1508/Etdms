@@ -27,8 +27,47 @@ jobs:
       - name: Chạy test
         run: pytest -q
 
-  # Đóng gói exe Windows tạm tắt theo yêu cầu (làm preview web trước).
-  # Muốn bật lại: lấy lại job build-exe từ lịch sử git (commit đầu tiên).
+  # Exe Windows: chỉ build khi bấm tay (tab Actions -> CI -> Run workflow).
+  # Kết quả: mục Artifacts -> ETDMS-windows (thư mục ETDMS chứa ETDMS.exe).
+  build-windows:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Cài thư viện và PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - name: Đóng gói exe
+        run: pyinstaller --noconfirm --clean ETDMS.spec
+      - name: Kiểm tra DLL của .NET đã được gói
+        shell: pwsh
+        run: |
+          $dll = Get-ChildItem -Recurse dist\ETDMS -Filter ClrLoader.dll | Select-Object -First 1
+          if (-not $dll) { throw "Thiếu ClrLoader.dll trong bản đóng gói" }
+          Write-Host "Có $($dll.FullName)"
+      - name: Chạy thử exe (máy chủ cục bộ phải trả lời)
+        shell: pwsh
+        run: |
+          $env:ETDMS_PORT = "8765"
+          $env:ETDMS_DATA_DIR = "$env:RUNNER_TEMP\etdms_data"
+          $p = Start-Process -FilePath dist\ETDMS\ETDMS.exe -PassThru
+          Start-Sleep -Seconds 20
+          $r = Invoke-RestMethod http://127.0.0.1:8765/api/me
+          Write-Host "--- etdms.log ---"
+          Get-Content "$env:ETDMS_DATA_DIR\etdms.log" -ErrorAction SilentlyContinue
+          Stop-Process -Id $p.Id -Force
+          if ($r.need_setup -ne $true) { throw "Máy chủ không trả lời đúng" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ETDMS-windows
+          path: dist/ETDMS
+          retention-days: 14
 
   # App macOS: chỉ build khi bấm tay (tab Actions -> CI -> Run workflow) để tiết kiệm phút Actions,
   # vì máy macOS tính phút nhanh gấp nhiều lần. Kết quả: mục Artifacts -> ETDMS-macos (file zip chứa ETDMS.app).

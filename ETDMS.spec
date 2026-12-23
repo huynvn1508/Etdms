@@ -4,16 +4,28 @@
 # Kết quả macOS:   dist/ETDMS.app, dữ liệu ở ~/Library/Application Support/ETDMS (xem etdms/paths.py).
 import sys
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 hidden = (collect_submodules("etdms")              # các parser được nạp qua registry
           + collect_submodules("sqlalchemy.dialects.sqlite")
           + ["openpyxl", "webview"])
+datas, binaries = [("etdms/web/static", "etdms/web/static")], []   # trang giao diện
+# Cửa sổ pywebview trên Windows cần pythonnet + clr_loader (có file DLL .NET). Gom đủ DLL và dữ liệu
+# của các gói này để tránh lỗi "cannot load library ... ClrLoader.dll" khi chạy exe.
+for pkg in (["webview", "clr_loader", "pythonnet"] if sys.platform == "win32" else ["webview"]):
+    try:
+        d, b, h = collect_all(pkg)
+    except Exception:            # gói không có trên máy build
+        continue
+    datas += d
+    binaries += b
+    hidden += h
 
 a = Analysis(
     ["run_etdms.py"],
     pathex=["."],
-    datas=[("etdms/web/static", "etdms/web/static")],   # trang giao diện
+    datas=datas,
+    binaries=binaries,
     hiddenimports=hidden,
     excludes=["tkinter", "matplotlib", "IPython", "pytest", "psycopg", "psycopg2"],
     noarchive=False,
