@@ -1,5 +1,4 @@
-# Chạy test trên Windows và Linux mỗi khi đẩy code; build ETDMS.exe trên Windows để tải về.
-# Xem kết quả: tab Actions của repo. File exe: mở lần chạy "build-exe" -> mục Artifacts -> ETDMS-windows.
+# Chạy test trên Windows và Linux mỗi khi đẩy code. Xem kết quả: tab Actions của repo.
 name: CI
 
 on:
@@ -27,33 +26,5 @@ jobs:
       - name: Chạy test
         run: pytest -q
 
-  build-exe:
-    needs: test
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - name: Cài thư viện và PyInstaller
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller
-      - name: Đóng gói exe
-        run: pyinstaller --noconfirm --clean ETDMS.spec
-      - name: Chạy thử exe (khởi động máy chủ cục bộ)
-        shell: pwsh
-        run: |
-          $env:ETDMS_PORT = "8765"
-          $p = Start-Process -FilePath dist\ETDMS\ETDMS.exe -PassThru
-          Start-Sleep -Seconds 15
-          $r = Invoke-RestMethod http://127.0.0.1:8765/api/me
-          if ($r.need_setup -ne $true) { throw "Máy chủ không trả lời đúng" }
-          Stop-Process -Id $p.Id -Force
-          Remove-Item -Recurse -Force dist\ETDMS\data
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ETDMS-windows
-          path: dist/ETDMS
-          retention-days: 14
+  # Đóng gói exe tạm tắt theo yêu cầu: làm preview web HTML trước.
+  # Muốn bật lại: lấy lại job build-exe từ lịch sử git (commit đầu tiên).

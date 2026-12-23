@@ -237,7 +237,7 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <div><label for="sEng">Số động cơ</label><input id="sEng" value="DC32" autocomplete="off"></div>
 <div><label for="sDir">Thư mục local</label><input type="file" id="sDir" webkitdirectory directory multiple></div>
 </div>
-<div class="row"><button id="bScanSample">Quét thư mục mẫu</button><span class="note">Thư mục mẫu có động cơ DC32 và DC33, kèm vài file lỗi.</span></div>
+<div class="row"><button id="bScanSample">Quét thư mục mẫu</button><button class="alt" id="bScanMock">Quét mock_data trong repo</button><span class="note">Thư mục mẫu có động cơ DC32 và DC33, kèm vài file lỗi.</span></div>
 <details><summary>Điều kiện kiểm tra (tạm thời, chờ bạn xác nhận)</summary><div id="sRules" style="margin-top:8px"></div></details>
 <div class="kpis" id="sKpi" style="margin-top:16px"></div>
 <h3>Danh sách file theo path</h3>
@@ -407,7 +407,11 @@ const DB = {
     {code:'ENGINE_TEMP', name:'Nhiệt độ động cơ', unit:'degC', min:0, max:150, type:'float', aliases:['engine temp']},
     {code:'OIL_PRESS', name:'Áp suất dầu', unit:'kPa', min:0, max:1000, type:'float', aliases:['oil pressure','oil press']},
   ],
-  conv: {'degF>degC':[5/9,-32*5/9], 'K>degC':[1,-273.15], 'bar>kPa':[100,0], 'psi>kPa':[6.894757,0], 'MPa>kPa':[1000,0], 'mV>V':[0.001,0], 'mA>A':[0.001,0], 'kW>W':[1000,0]},
+  // Quy tắc đổi đơn vị có sẵn, giống BUILTIN_CONV trong etdms/standardize.py: std = value*hệ số + cộng thêm
+  conv: {'degF>degC':[5/9,-32*5/9], 'degC>degF':[9/5,32], 'K>degC':[1,-273.15], 'degC>K':[1,273.15],
+         'kPa>bar':[0.01,0], 'bar>kPa':[100,0], 'MPa>bar':[10,0], 'MPa>kPa':[1000,0], 'psi>bar':[0.0689475729,0], 'psi>kPa':[6.894757,0], 'bar>psi':[14.5037738,0], 'Pa>bar':[1e-5,0],
+         'mA>A':[0.001,0], 'A>mA':[1000,0], 'mV>V':[0.001,0], 'V>mV':[1000,0], 'ms>s':[0.001,0], 'min>s':[60,0], 'h>s':[3600,0],
+         'mm>m':[0.001,0], 'cm>m':[0.01,0], 'kW>W':[1000,0], 'W>kW':[0.001,0]},
   sessions: [], files: [], audit: [], hashes: new Set(),
 };
 // ---------- Tài khoản và phân quyền ----------
@@ -458,6 +462,7 @@ function parseText(text) {
   let lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
   const comments = [];
   while (lines.length && /^\s*(#|\/\/|;)/.test(lines[0])) comments.push(lines.shift());
+  if (!lines.length) return {header: [], rows: [], meta: {sep: '?', comments: comments.length}};   // file rỗng
   const sep = detectSep(lines);
   const header = splitLine(lines[0], sep);
   const rows = lines.slice(1).map(l => splitLine(l, sep));
@@ -533,10 +538,12 @@ function ingest(name, parsed, sessCode, eq, type, auto, hash) {
       else { p = {code, name: col.name, unit: col.unit, min: null, max: null, type: isNum ? 'float' : 'text', aliases: [normAlias(col.name)]}; DB.params.push(p); nNew++; }
     }
     if (!p) unmapped.push(col.name);
-    let f = 1, o = 0, unit = col.unit;
+    let f = 1, o = 0, unit = col.unit, unitBad = false;
+    if (p && !p.unit && col.unit) p.unit = col.unit;      // chưa có đơn vị chuẩn: lấy đơn vị lần nhập đầu tiên
     if (p && p.unit && col.unit && p.unit !== col.unit) {
       const k = DB.conv[col.unit + '>' + p.unit];
-      if (k) { [f, o] = k; unit = p.unit; } else I('WARN', 'unit', `Thiếu quy tắc đổi đơn vị ${col.unit} → ${p.unit}`, col.name);
+      if (k) { [f, o] = k; unit = p.unit; }
+      else { unitBad = true; I('ERROR', 'unit', `Thiếu quy tắc đổi đơn vị ${col.unit} → ${p.unit}. Giá trị giữ đơn vị ${col.unit} và bị đánh dấu lỗi, không đưa vào thống kê`, col.name, nR - miss); }
     } else if (p && p.unit) unit = p.unit;
     const Q = new Uint8Array(nR); const keep = new Map(); let out = 0, firstOut = -1;
     for (let i = 0; i < nR; i++) {
@@ -544,11 +551,12 @@ function ingest(name, parsed, sessCode, eq, type, auto, hash) {
       if (isNaN(num[i])) { Q[i] = p && p.type === 'text' ? 0 : 2; keep.set(i, raw[i]); continue; }
       if (Math.abs(num[i]) > 9007199254740992) keep.set(i, raw[i]); // > 2^53: giữ chuỗi gốc
       num[i] = num[i] * f + o;
+      if (unitBad) { Q[i] = 2; continue; }                // sai đơn vị: không so sánh, không thống kê
       if (p && ((p.min != null && num[i] < p.min) || (p.max != null && num[i] > p.max))) { Q[i] = 1; out++; if (firstOut < 0) firstOut = i; }
     }
     if (out) I('WARN', 'out_of_range', `${out} giá trị ngoài ngưỡng [${p.min ?? '–'}, ${p.max ?? '–'}] ${p.unit || ''} (dòng đầu: ${firstOut + 1})`, col.name, out);
     // lưu (bảng dài, nối nhiều file vào cùng lần thử)
-    const key = p ? p.code : col.name;
+    const key = p ? (unitBad ? `${p.code} [${col.unit}]` : p.code) : col.name;
     const idx = []; for (let i = 0; i < nR; i++) if (Q[i] !== 3) idx.push(i);
     nVals += idx.length;
     const ser = S.series[key] || (S.series[key] = {unit, t: [], v: [], q: [], raw: new Map(), file: [], row: []});
@@ -618,9 +626,14 @@ function allKeys(eq) { const k = new Set(); DB.sessions.filter(s => !eq || s.eq 
 function fillSelect(sel, opts, keep) { const cur = sel.value; sel.innerHTML = opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(''); if (opts.some(o => o[0] === cur)) sel.value = cur; else if (keep && opts.some(o => o[0] === keep)) sel.value = keep; }
 const qOn = new Set();
 function stats(ser, good) {
-  let n = 0, s = 0, ss = 0, mn = Infinity, mx = -Infinity;
-  for (let i = 0; i < ser.v.length; i++) { const v = ser.v[i], q = ser.q[i]; if (!isFinite(v) || q === 2 || (good && q !== 0)) continue; n++; s += v; ss += v * v; if (v < mn) mn = v; if (v > mx) mx = v; }
-  const mean = n ? s / n : NaN; const sd = n > 1 ? Math.sqrt(Math.max(0, (ss - n * mean * mean) / (n - 1))) : NaN;
+  // Hai lượt: lượt 1 tính trung bình, lượt 2 cộng (x - mean)^2. Không dùng sumsq - n*mean^2
+  // vì mất chính xác khi giá trị lớn so với độ phân tán (vd bộ đếm 10^20), giống query.stats bản Python.
+  const ok = i => { const v = ser.v[i], q = ser.q[i]; return isFinite(v) && q !== 2 && !(good && q !== 0); };
+  let n = 0, s = 0, mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < ser.v.length; i++) { if (!ok(i)) continue; const v = ser.v[i]; n++; s += v; if (v < mn) mn = v; if (v > mx) mx = v; }
+  const mean = n ? s / n : NaN; let ss = 0;
+  for (let i = 0; i < ser.v.length; i++) if (ok(i)) { const d = ser.v[i] - mean; ss += d * d; }
+  const sd = n > 1 ? Math.sqrt(ss / (n - 1)) : NaN;
   return {n, min: n ? mn : NaN, max: n ? mx : NaN, mean, sd, bad: ser.q.filter(q => q === 1 || q === 2).length};
 }
 function renderQuery() {
@@ -785,7 +798,7 @@ const RULES = [
   ['time', 'Có cột thời gian', true],
   ['num', 'Có ít nhất 1 cột số', true],
   ['badts', 'Không có giá trị thời gian lỗi', true],
-  ['eng', 'Số động cơ có trong nội dung đầu file hoặc tên file', false],
+  ['eng', 'Số động cơ có trong đường dẫn hoặc đầu file', false],
 ];
 const ruleOn = Object.fromEntries(RULES.map(r => [r[0], r[2]]));
 $('sRules').innerHTML = RULES.map(([k, t]) => `<p><label style="display:inline;color:inherit"><input type="checkbox" id="rule_${k}" ${ruleOn[k] ? 'checked' : ''}> ${t}</label></p>`).join('');
@@ -809,7 +822,7 @@ function checkConditions(path, parsed, eng) {
     if (ruleOn.time && tc < 0) fail.push('Không có cột thời gian');
     if (ruleOn.badts && tc >= 0) { const bad = parsed.rows.filter(r => r[tc] && isNaN(parseTime(r[tc]))).length; if (bad) fail.push(`${bad} giá trị thời gian lỗi`); }
     if (ruleOn.num) { const ok = parsed.header.some((_, c) => c !== tc && parsed.rows.slice(0, 200).filter(r => r[c] !== '' && r[c] != null && !isNaN(Number(r[c]))).length >= 1); if (!ok) fail.push('Không có cột số'); }
-    if (ruleOn.eng && !(stem(path).toUpperCase().includes(eng) || String(parsed.head || '').toUpperCase().includes(eng))) fail.push('Không thấy số động cơ trong tên hoặc đầu file');
+    if (ruleOn.eng && !(codeRe(eng).test(path) || String(parsed.head || '').toUpperCase().includes(eng))) fail.push('Không thấy số động cơ trong tên hoặc đầu file');
   }
   return fail;
 }
@@ -865,7 +878,11 @@ function updateRow(i) {
   const r = scanRows[i]; if (!r || r.status !== 'pending') return false;
   const tag = (r.tag || '').trim().toUpperCase(); if (!tag) { toast('Chọn tag động cơ cho file ' + r.path.split('/').pop()); return false; }
   if (r.hash && DB.hashes.has(r.hash)) { r.status = 'exists'; r.exists = true; r.tag = tagOfHash(r.hash); return false; }
-  const F = ingest(r.path, r.parsed, stem(r.path), tag, 'Thử nghiệm', true, r.hash);
+  // Mã lần thử = tên file, thêm tiền tố tag nếu tên file không chứa đúng mã (giống session_code_for bản Python)
+  const code = codeRe(tag).test(stem(r.path)) ? stem(r.path) : `${tag}_${stem(r.path)}`;
+  const old = DB.sessions.find(s => s.code === code);
+  if (old && old.eq && old.eq !== tag) { toast(`Lần thử ${code} đã thuộc ${old.eq}, không ghi vào ${tag}`); return false; }
+  const F = ingest(r.path, r.parsed, code, tag, 'Thử nghiệm', true, r.hash);
   F.hash = r.hash; r.status = 'saved'; r.tag = tag; r.vals = F.vals; r.parsed = null;
   audit('Update DB', `${r.path} → tag ${tag}`);
   return true;
@@ -895,6 +912,19 @@ function renderClip() {
 }
 $('sDir').addEventListener('change', e => { const fs = [...e.target.files]; runScan(fs.map(f => ({path: f.webkitRelativePath || f.name, file: f})), $('sEng').value); e.target.value = ''; });
 $('bScanSample').addEventListener('click', () => can('scan') && runScan(sampleFolder(), $('sEng').value));
+// Đọc bộ mock_data của repo (khi trang mở qua GitHub Pages hoặc máy chủ web; mở file trực tiếp thì trình duyệt chặn)
+let MOCK = null;
+$('bScanMock').addEventListener('click', async () => {
+  if (!can('scan')) return;
+  try {
+    if (!MOCK) {
+      const base = new URL('../mock_data/', location.href);
+      const list = await fetch(new URL('manifest.json', base)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+      MOCK = await Promise.all(list.files.map(async f => ({path: 'mock_data/' + f, file: new File([await fetch(new URL(f, base)).then(r => r.blob())], f.split('/').pop())})));
+    }
+    runScan(MOCK, $('sEng').value);
+  } catch { toast('Không đọc được mock_data: trang cần mở qua GitHub Pages hoặc máy chủ web. Dùng "Quét thư mục mẫu" hoặc chọn thư mục mock_data/LOG trên máy.'); }
+});
 $('bCopyErr').addEventListener('click', async () => { try { await navigator.clipboard.writeText(CLIP.map(c => `${c.path}\t${c.reason}`).join('\n')); toast(`Đã sao chép ${CLIP.length} path lỗi.`); } catch { toast('Trình duyệt không cho sao chép.'); } });
 $('bClrErr').addEventListener('click', () => { CLIP.length = 0; renderClip(); });
 let SAMPLE = null;
@@ -914,9 +944,15 @@ function sampleFolder() {
     mk('LOG/DC33/2026-02-05_DC33_chay_thu.csv', sampleCSV(1200, 26, 2, d(2026, 2, 5, 8), ';')),
     mk('LOG/DC33/2026-05-12_DC33_chay_thu.csv', sampleCSV(1200, 26, 6, d(2026, 5, 12, 8), ';')),
     mk('LOG/DC32/DC33_chay_thu_de_nham.csv', sampleCSV(600, 26, 3, d(2026, 4, 2, 8), ';')),
+    // Các nhánh giống bộ mock_data trong repo
+    mk('LOG/DC32/2026-08-01_DC32_dau_file_ghi_DC33.csv', '# Engine: DC33\n' + sampleCSV(600, 26, 5, d(2026, 8, 1, 8), ';')),
+    mk('LOG/DC32/2026-07-07_DC32_don_vi_la.csv', sampleCSV(600, 26, 7, d(2026, 7, 7, 8), ';').replace('Engine Temp [degF]', 'Engine Temp [xyz]')),
+    mk('LOG/DC32/DC32_chi_co_chu.csv', 'Timestamp;Ghi chu\n2026-04-01 08:00:00;ok\n2026-04-01 08:00:01;ok\n'),
     mk('LOG/DC320/2026-04-01_DC320_chay_thu.csv', sampleCSV(600, 26, 1, d(2026, 4, 1, 8), ';')),
     mk('LOG/khac/README.txt', 'Thư mục chứa log thử nghiệm'),
   ];
+  // Bản sao trùng nội dung (SHA-256) với file 2026-01-10: lưu file gốc xong thì bản sao là "đã có trong DB"
+  SAMPLE.push({path: 'LOG/DC32/sao_chep/2026-01-10_DC32_chay_thu_ban_sao.csv', file: new File([SAMPLE[0].file], 'ban_sao.csv')});
   return SAMPLE;
 }
 

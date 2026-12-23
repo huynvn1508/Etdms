@@ -157,6 +157,10 @@ def make(out: Path) -> Path:
     lines += [f"| `LOG/{k}` | {b} | {e} |" for k, (b, e) in EXPECT.items()]
     lines += ["", "Lắp ghép (`lap_ghep.csv`):", ""] + [f"- {c} lắp vào {p} từ {d}" for c, p, d in ASSEMBLY]
     (out / "MO_TA.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # Danh sách file cho trang preview HTML (nút "Quét mock_data trong repo")
+    files = sorted(p.relative_to(out).as_posix() for p in (out / "LOG").rglob("*") if p.is_file())
+    import json
+    (out / "manifest.json").write_text(json.dumps({"files": files}, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
 
 
