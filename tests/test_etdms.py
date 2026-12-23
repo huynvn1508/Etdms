@@ -193,3 +193,56 @@ def test_api_sao_luu_phuc_hoi(client):
     assert client.post("/api/restore", json={"path": path}).status_code == 200
     login(client, "admin", "admin123")
     assert len(client.get("/api/sessions").json) == n0
+
+
+# ======================= Chèn, thay thế, tháo thành phần ở giữa chuỗi =======================
+def test_chen_thay_thao_giu_lich_su(db):
+    """Chuỗi 6 cấp, chèn/thay/tháo theo ngày. Cấu hình trước ngày áp dụng phải giữ nguyên."""
+    from datetime import datetime as D
+    from etdms import assembly as asm
+    eng, SF = db
+    t0, t1, t2, t3 = D(2026, 1, 1), D(2026, 5, 1), D(2026, 7, 1), D(2026, 9, 1)
+    goc = ["DC32", "LK5", "KH1", "TP4", "MD2", "HT1"]
+    with SF() as s, s.begin():
+        for a, b in zip(goc, goc[1:]):
+            asm.set_parent(s, a, b, t0, "test")
+    with SF() as s, s.begin():
+        asm.insert_between(s, "LK5", "KH1", "BL2", t1, "test")          # chèn vào giữa
+    with SF() as s:
+        assert asm.chain_full(s, "KH1", D(2026, 6, 1)) == ["DC32", "LK5", "BL2", "KH1", "TP4", "MD2", "HT1"]
+        assert asm.chain_up(s, "DC32", D(2026, 3, 1)) == goc           # trước ngày chèn: cấu hình cũ
+    with SF() as s, s.begin():
+        asm.replace_component(s, "TP4", "TP9", t2, "test")              # thay thế
+    with SF() as s, s.begin():
+        asm.remove_component(s, "KH1", t3, "test")                      # tháo cấp giữa
+    with SF() as s:
+        assert asm.chain_up(s, "DC32", D(2026, 8, 1)) == ["DC32", "LK5", "BL2", "KH1", "TP9", "MD2", "HT1"]
+        assert asm.chain_up(s, "DC32", D(2026, 10, 1)) == ["DC32", "LK5", "BL2", "TP9", "MD2", "HT1"]
+        assert asm.parent_at(s, "TP4", D(2026, 10, 1)) is None
+        assert asm.chain_up(s, "DC32", D(2026, 3, 1)) == goc
+    # Lỗi thì không ghi gì: chèn mã đã có trong chuỗi, chèn sai cặp, ngày trước lần lắp hiện tại
+    for f in (lambda s: asm.insert_between(s, "DC32", "LK5", "MD2", D(2026, 11, 1)),
+              lambda s: asm.insert_between(s, "DC32", "TP9", "X1", D(2026, 11, 1)),
+              lambda s: asm.insert_between(s, "BL2", "TP9", "X1", D(2026, 8, 1))):
+        with pytest.raises(asm.AssemblyError):
+            with SF() as s, s.begin():
+                f(s)
+    with SF() as s:
+        assert asm.chain_up(s, "DC32", D(2026, 12, 1)) == ["DC32", "LK5", "BL2", "TP9", "MD2", "HT1"]
+        assert asm.parent_at(s, "X1", D(2026, 12, 1)) is None
+
+
+def test_api_chen_thay_thao(client):
+    login(client, "kythuat1", "kythuat1pw1")
+    for a, b in (("A1", "B1"), ("B1", "C1")):
+        assert client.post("/api/asm", json={"child": a, "parent": b, "date": "2026-01-01"}).status_code == 200
+    r = client.post("/api/asm", json={"op": "insert", "lower": "A1", "upper": "B1", "new": "X1", "date": "2026-02-01"})
+    assert r.status_code == 200, r.json
+    assert client.get("/api/asm?code=B1&at=2026-03-01").json["full"] == ["A1", "X1", "B1", "C1"]
+    assert client.post("/api/asm", json={"op": "replace", "target": "X1", "new": "Y1", "date": "2026-03-01"}).status_code == 200
+    assert client.post("/api/asm", json={"op": "remove", "target": "Y1", "date": "2026-04-01"}).status_code == 200
+    assert client.get("/api/asm?code=A1&at=2026-05-01").json["full"] == ["A1", "B1", "C1"]
+    assert client.get("/api/asm?code=A1&at=2026-02-15").json["full"] == ["A1", "X1", "B1", "C1"]
+    assert client.post("/api/asm", json={"op": "xoa", "date": "2026-05-01"}).status_code == 400
+    login(client, "xem1", "xem1pw1")
+    assert client.post("/api/asm", json={"op": "remove", "target": "B1", "date": "2026-06-01"}).status_code == 403

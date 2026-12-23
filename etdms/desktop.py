@@ -6,7 +6,7 @@
 Các bước:
   1. Ghi nhật ký vào data/etdms.log (exe không có cửa sổ console nên stdout/stderr là None).
   2. Chạy máy chủ Flask trong một luồng nền, chỉ nghe 127.0.0.1, cổng trống tự chọn.
-  3. Mở cửa sổ ứng dụng bằng pywebview (dùng Microsoft Edge WebView2 có sẵn trên Windows 10/11).
+  3. Mở cửa sổ ứng dụng bằng pywebview (Windows: Edge WebView2 có sẵn trên Windows 10/11; macOS: WebKit có sẵn).
      Không có pywebview thì mở bằng trình duyệt mặc định.
   4. Đóng cửa sổ là tắt máy chủ và thoát.
 """
@@ -69,7 +69,7 @@ def main() -> None:
                                    width=1366, height=860, min_size=(1024, 640))
 
     def pick_folder() -> str | None:
-        """Hộp thoại chọn thư mục của Windows, gọi từ API /api/pick_folder."""
+        """Hộp thoại chọn thư mục của hệ điều hành (Windows hoặc macOS), gọi từ API /api/pick_folder."""
         r = window.create_file_dialog(webview.FOLDER_DIALOG)
         return r[0] if r else None
 

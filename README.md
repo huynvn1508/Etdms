@@ -35,6 +35,24 @@ python -m etdms.desktop          rem hoặc bấm đúp run_dev.bat
 Lần chạy đầu tiên màn hình đăng nhập yêu cầu tạo tài khoản quản trị. Sau đó admin thêm tài khoản
 Engineer, Viewer trong mục Tài khoản.
 
+### Chạy trên macOS
+
+Từ mã nguồn (cần Python 3.11 trở lên, cài bằng Homebrew hoặc python.org):
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+./run_dev.sh
+```
+
+Bản đóng gói ETDMS.app: vào tab Actions của repo, chọn CI, bấm "Run workflow". Chạy xong, tải
+ETDMS-macos trong mục Artifacts, giải nén ra ETDMS.app rồi kéo vào thư mục Applications.
+
+- App build trên máy Apple Silicon (M1 trở lên). Máy Mac chip Intel thì chạy từ mã nguồn.
+- App chưa ký số nên lần đầu macOS sẽ chặn. Bấm chuột phải vào ETDMS.app, chọn Open, rồi Open lần nữa.
+  Nếu vẫn bị chặn: `xattr -cr /Applications/ETDMS.app`.
+- Dữ liệu nằm ở `~/Library/Application Support/ETDMS`, không nằm trong app, nên thay app mới không mất dữ liệu.
+
 ### Đóng gói thành exe
 
 Bấm đúp `build_exe.bat` (hoặc `pyinstaller --noconfirm --clean ETDMS.spec`). Kết quả:
@@ -158,6 +176,15 @@ Mọi lệnh có `--help`. Không muốn gõ mật khẩu (chạy tự động):
 - Mỗi file thành một lần thử (mã = tên file), tag = số động cơ.
 
 ## Lắp ghép
+
+Mục "Cập nhật lắp ghép" có bốn thao tác, đều tính từ một ngày áp dụng và không sửa bản ghi cũ:
+
+- Chèn vào giữa: A → B thành A → X → B.
+- Thay thế: X nhận đúng vị trí của B (cấp trên và các cấp dưới của B).
+- Tháo: bỏ B, cấp dưới của B lắp thẳng vào cấp trên của B.
+- Lắp / chuyển: lắp một thành phần vào thành phần khác, hoặc tháo ra.
+
+Lần thử trước ngày áp dụng vẫn tra ra cấu hình cũ. API: `POST /api/asm` với `op` là `insert`, `replace`, `remove` hoặc `move`.
 
 Data của LK, TP là các lần thử của động cơ đang lắp trong nó vào ngày thử. Chuyển DC32 từ LK5 sang LK6 không làm đổi data cũ của LK5. Chương trình chặn lắp vòng, chặn ngày lắp trước ngày lắp hiện tại.
 

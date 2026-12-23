@@ -72,6 +72,20 @@ svg{display:block;width:100%}
 .anode.root{border-width:3px;box-shadow:inset 0 -6px 0 var(--ink)}
 .anode.sel{border-color:var(--red);box-shadow:inset 0 -6px 0 var(--red)}
 .aar{font-size:24px;font-weight:800;color:var(--red);padding:0 4px}
+/* Cập nhật lắp ghép: chuỗi gọn, nút + giữa hai cấp */
+.echain{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:12px 0;padding:10px;background:var(--soft)}
+.echip{min-height:36px;padding:2px 10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
+.echip.on{border-color:var(--acc,#0078d7);box-shadow:inset 0 0 0 1px var(--acc,#0078d7)}
+.echip.new{border-color:#107c10;background:light-dark(#dff6dd,#1b3a1b)}
+.echip.gone{border-color:#c50f1f;background:light-dark(#fde7e9,#4a1c20);text-decoration:line-through}
+.eplus{width:30px;min-height:30px;height:30px;padding:0;border-radius:50%;font-size:17px;line-height:1;background:var(--bg);color:var(--acc,#0078d7);border:1px solid var(--acc,#0078d7)}
+.eplus.on,.eplus:hover{background:var(--acc,#0078d7);color:#fff}
+.earr{color:var(--grey);padding:0 2px}
+.eops{display:flex;flex-wrap:wrap;border:1px solid var(--line);width:max-content;max-width:100%}
+.eops button{background:transparent;color:var(--ink);border:0;min-height:38px;padding:2px 14px;font-size:14px}
+.eops button.on{background:var(--acc,#0078d7);color:#fff}
+.ecmp{display:grid;gap:4px;margin:10px 0;font-size:14px}.ecmp div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.ecmp em{font-style:normal;width:3.5em;color:var(--grey)}
+.ecmp .echip{min-height:28px;font-weight:400}
 .apanel{border-top:3px solid var(--ink);margin-top:18px;padding-top:14px}
 input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 button:disabled{opacity:.35;cursor:not-allowed}
@@ -251,12 +265,20 @@ code{font-family:Consolas,monospace;font-size:14px}
 <div id="aFlow" class="achain"></div>
 <p class="note">Bấm vào một thành phần để xem data và lịch sử của nó. Data của một thành phần là các lần thử của động cơ đang lắp trong nó tại thời điểm thử.</p>
 <div id="aPanel"></div>
-<details id="aEdit" style="margin-top:24px"><summary><b>Cập nhật lắp ghép</b> (lắp, tháo, chuyển sang thành phần khác)</summary>
-<div class="grid" style="margin-top:10px">
-<div><label for="eChild">Thành phần</label><input id="eChild" placeholder="vd DC32" autocomplete="off" list="aList"></div>
-<div><label for="eParent">Lắp vào (để trống là tháo ra)</label><input id="eParent" placeholder="vd LK6" autocomplete="off" list="aList"></div>
-<div><label for="eDate">Từ ngày</label><input type="date" id="eDate"></div>
+<details id="aEdit" style="margin-top:24px"><summary><b>Cập nhật lắp ghép</b> (chèn vào giữa, thay thế, tháo, lắp hoặc chuyển)</summary>
+<p class="note" style="margin-top:10px">Chuỗi của mã đang tra tại ngày áp dụng. Bấm + giữa hai cấp để chèn, bấm một mã để thay thế hoặc tháo.</p>
+<div id="eChain" class="echain"></div>
+<div class="eops" role="group" aria-label="Thao tác"><button data-op="insert">Chèn vào giữa</button><button data-op="replace">Thay thế</button><button data-op="remove">Tháo</button><button data-op="move">Lắp / chuyển</button></div>
+<div class="grid" style="margin-top:12px">
+<div data-for="insert"><label for="eGap">Chèn giữa</label><select id="eGap"></select></div>
+<div data-for="replace remove"><label for="eTarget">Thành phần</label><select id="eTarget"></select></div>
+<div data-for="move"><label for="eChild">Thành phần</label><input id="eChild" placeholder="vd DC32" autocomplete="off" list="aList"></div>
+<div data-for="insert replace"><label for="eNew">Mã thành phần mới</label><input id="eNew" placeholder="vd BL2" autocomplete="off" list="aList"></div>
+<div data-for="move"><label for="eParent">Lắp vào (để trống là tháo ra)</label><input id="eParent" placeholder="vd LK6" autocomplete="off" list="aList"></div>
+<div><label for="eDate">Áp dụng từ ngày</label><input type="date" id="eDate"></div>
 </div>
+<div class="ecmp" id="eCmp"></div>
+<p class="note">Lần thử trước ngày áp dụng vẫn gắn với cấu hình "Trước". Lần thử từ ngày đó gắn với cấu hình "Sau".</p>
 <p class="note perm" data-noperm="assembly">Cần quyền Engineer hoặc Admin để cập nhật lắp ghép.</p>
 <div class="row"><button id="bAsm" data-perm="assembly">Cập nhật</button><span class="note" id="eMsg"></span></div>
 </details>
@@ -565,7 +587,8 @@ async function renderAsm() {
   const d = aSel === code ? root : await api(`/api/asm?code=${encodeURIComponent(aSel)}&at=${$('aDate').value}`);
   if (!d.params.includes(aParam)) aParam = d.param;
   const d2 = d.param === aParam ? d : await api(`/api/asm?code=${encodeURIComponent(aSel)}&at=${$('aDate').value}&param=${encodeURIComponent(aParam)}`);
-  $('eChild').value = aSel;
+  if (eOp !== 'move') $('eChild').value = aSel;
+  safe(loadEdit)();
   // Lịch sử lắp ghép dạng dòng thời gian
   const H = d2.history, t = s => s ? new Date(s.replace(' ', 'T')).getTime() : Date.now();
   let tl = '<p class="note">Chưa có lịch sử lắp ghép.</p>';
@@ -588,9 +611,53 @@ async function renderAsm() {
 $('aFlow').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { aSel = b.dataset.c; safe(renderAsm)(); } });
 let aT; $('aCode').addEventListener('input', () => { clearTimeout(aT); aT = setTimeout(() => { aSel = null; safe(renderAsm)(); }, 400); });
 $('aDate').addEventListener('change', () => safe(renderAsm)());
+// ----- Cập nhật lắp ghép: chèn, thay, tháo, lắp/chuyển -----
+let eOp = 'insert', eSel = null, eFull = [];
+// Lấy chuỗi đầy đủ tại ngày áp dụng (khác ngày tra cứu ở trên)
+async function loadEdit() {
+  const code = $('aCode').value.trim().toUpperCase();
+  eFull = code && $('eDate').value ? (await api(`/api/asm?code=${encodeURIComponent(code)}&at=${$('eDate').value}`)).full : [];
+  renderEdit();
+}
+// Chuỗi dự kiến sau thao tác, để hiện dòng Trước/Sau
+function eAfter(ch) {
+  const x = $('eNew').value.trim().toUpperCase() || '?', tgt = $('eTarget').value;
+  if (eOp === 'insert') { const b = ($('eGap').value || '').split('|')[1], i = ch.indexOf(b); return i < 0 ? ch.map(c => ({c})) : [...ch.slice(0, i).map(c => ({c})), {c: x, st: 'new'}, ...ch.slice(i).map(c => ({c}))]; }
+  if (eOp === 'replace') return ch.flatMap(c => c === tgt ? [{c: x, st: 'new'}] : [{c}]);
+  if (eOp === 'remove') return ch.filter(c => c !== tgt).map(c => ({c}));
+  return ch.map(c => ({c}));
+}
+function renderEdit() {
+  const ch = eFull, gaps = ch.slice(0, -1).map((a, i) => `${a}|${ch[i + 1]}`);
+  const g0 = gaps.includes($('eGap').value) ? $('eGap').value : gaps[0];
+  $('eGap').innerHTML = gaps.map(v => `<option value="${esc(v)}" ${v === g0 ? 'selected' : ''}>${esc(v.replace('|', ' và '))}</option>`).join('');
+  const tv = ch.includes(eSel) ? eSel : ch.includes($('eTarget').value) ? $('eTarget').value : ch[0];
+  $('eTarget').innerHTML = ch.map(c => `<option ${c === tv ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  document.querySelectorAll('.eops button').forEach(b => b.classList.toggle('on', b.dataset.op === eOp));
+  document.querySelectorAll('#aEdit [data-for]').forEach(d => d.hidden = !d.dataset.for.split(' ').includes(eOp));
+  const gap = $('eGap').value, tgt = $('eTarget').value, pick = eOp === 'replace' || eOp === 'remove';
+  $('eChain').innerHTML = ch.length ? ch.map((c, i) => `<button class="echip ${pick && c === tgt ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>` + (i < ch.length - 1 ? `<button class="eplus ${eOp === 'insert' && gap === c + '|' + ch[i + 1] ? 'on' : ''}" data-gap="${esc(c + '|' + ch[i + 1])}" aria-label="Chèn giữa ${esc(c)} và ${esc(ch[i + 1])}" title="Chèn giữa ${esc(c)} và ${esc(ch[i + 1])}">+</button>` : '')).join('') + `<span class="note" style="margin-left:8px">${ch.length} cấp</span>` : '<span class="note">Tra một mã ở trên để xem chuỗi. Mã chưa có thì dùng Lắp / chuyển.</span>';
+  if (eOp === 'move' || !ch.length) { $('eCmp').innerHTML = ''; return; }
+  const chips = arr => arr.map(o => `<span class="echip ${o.st || ''}">${esc(o.c)}</span>`).join('<span class="earr">→</span>');
+  $('eCmp').innerHTML = `<div><em>Trước</em>${chips(ch.map(c => ({c, st: pick && c === tgt ? 'gone' : ''})))}</div><div><em>Sau</em>${chips(eAfter(ch))}</div>`;
+}
+$('eChain').addEventListener('click', e => {
+  const g = e.target.closest('[data-gap]'), c = e.target.closest('.echip[data-c]');
+  if (g) { eOp = 'insert'; renderEdit(); $('eGap').value = g.dataset.gap; renderEdit(); $('eNew').focus(); }
+  else if (c) { eSel = c.dataset.c; if (eOp !== 'replace' && eOp !== 'remove') eOp = 'replace'; renderEdit(); if (eOp === 'replace') $('eNew').focus(); }
+});
+document.querySelector('.eops').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; eOp = b.dataset.op; $('eMsg').textContent = ''; if (eOp === 'move' && !$('eChild').value) $('eChild').value = aSel || ''; renderEdit(); });
+['eGap', 'eTarget', 'eNew'].forEach(id => $(id).addEventListener('input', () => { if (id === 'eTarget') eSel = $('eTarget').value; renderEdit(); }));
+$('eDate').addEventListener('change', () => safe(loadEdit)());
 $('bAsm').addEventListener('click', safe(async () => {
-  const r = await api('/api/asm', {body: {child: $('eChild').value, parent: $('eParent').value, date: $('eDate').value}});
-  $('eMsg').textContent = r.msg; toast(r.msg); $('eParent').value = ''; await LOADERS.lapghep(); refreshStatus();
+  const b = {op: eOp, date: $('eDate').value};
+  if (eOp === 'insert') { [b.lower, b.upper] = ($('eGap').value || '').split('|'); b.new = $('eNew').value; }
+  else if (eOp === 'replace') { b.target = $('eTarget').value; b.new = $('eNew').value; }
+  else if (eOp === 'remove') b.target = $('eTarget').value;
+  else { b.child = $('eChild').value; b.parent = $('eParent').value; }
+  const r = await api('/api/asm', {body: b});
+  $('eMsg').textContent = r.msg; toast(r.msg); $('eParent').value = ''; $('eNew').value = ''; eSel = null;
+  await LOADERS.lapghep(); refreshStatus();
 }));
 
 // ---------- Quét động cơ, Update ----------

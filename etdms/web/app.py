@@ -8,6 +8,9 @@ import csv
 import io
 import os
 import secrets
+import shutil
+import subprocess
+import sys
 import uuid
 from datetime import datetime
 from functools import wraps
@@ -317,15 +320,24 @@ def api_open_folder(u):
     if not any(p == a or a in p.parents for a in allowed):
         raise ApiError("Chỉ mở được thư mục dữ liệu của chương trình", 403)
     target = p if p.is_dir() else p.parent
-    if hasattr(os, "startfile"):
-        os.startfile(target)            # Windows: mở File Explorer
+    open_in_file_manager(target)
     return jsonify(path=str(target))
+
+
+def open_in_file_manager(target: Path):
+    """Mở thư mục bằng trình quản lý file của hệ điều hành: Explorer (Windows), Finder (macOS), xdg-open (Linux)."""
+    if hasattr(os, "startfile"):
+        os.startfile(target)
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", str(target)])
+    elif shutil.which("xdg-open"):
+        subprocess.Popen(["xdg-open", str(target)])
 
 
 @app.post("/api/pick_folder")
 @need("read")
 def api_pick_folder(u):
-    """Mở hộp thoại chọn thư mục của Windows trên chính máy này."""
+    """Mở hộp thoại chọn thư mục của hệ điều hành trên chính máy này."""
     if PICK_FOLDER is None:
         raise ApiError("Hộp thoại chọn thư mục chỉ có khi chạy bằng cửa sổ ứng dụng. Hãy dán đường dẫn vào ô.")
     return jsonify(folder=PICK_FOLDER() or "")
@@ -390,6 +402,7 @@ def api_asm(u):
     param = request.args.get("param") or "ENGINE_TEMP"
     with SF() as db:
         chain, kids = asm.chain_up(db, code, t_end), asm.children_at(db, code, t_end)
+        full = asm.chain_full(db, code, t_end)        # chuỗi đầy đủ cho mục Cập nhật lắp ghép
         h = asm.history(db, code)
         ss = asm.sessions_of(db, code)
         counts = {c: len(asm.sessions_of(db, c)) for c in chain + kids}
@@ -405,16 +418,28 @@ def api_asm(u):
         cfg = {s.code: " → ".join(ch) for s, ch in ss}
         if not st.empty:
             st["chain"] = st["session"].map(cfg)
-    return jsonify(code=code, chain=chain, kids=kids, counts=counts, parent=cur_parent, history=df_json(h),
+    return jsonify(code=code, chain=chain, full=full, kids=kids, counts=counts, parent=cur_parent, history=df_json(h),
                    param=param, params=params, stats=df_json(st))
 
 
 @app.post("/api/asm")
 @need("assembly")
 def api_asm_set(u):
+    """op: move (lắp/chuyển, mặc định), insert (chèn giữa lower và upper), replace, remove.
+    Mỗi lệnh chạy trong một giao dịch: lỗi ở bước nào thì không ghi gì."""
     b = body()
+    op, t = b.get("op") or "move", parse_date(b.get("date"))
     with SF() as db, db.begin():
-        msg = asm.set_parent(db, b.get("child", ""), b.get("parent") or None, parse_date(b.get("date")), u.username)
+        if op == "insert":
+            msg = asm.insert_between(db, b.get("lower", ""), b.get("upper", ""), b.get("new", ""), t, u.username)
+        elif op == "replace":
+            msg = asm.replace_component(db, b.get("target", ""), b.get("new", ""), t, u.username)
+        elif op == "remove":
+            msg = asm.remove_component(db, b.get("target", ""), t, u.username)
+        elif op == "move":
+            msg = asm.set_parent(db, b.get("child", ""), b.get("parent") or None, t, u.username)
+        else:
+            raise ApiError(f"Thao tác không hợp lệ: {op}")
     return jsonify(msg=msg)
 
 

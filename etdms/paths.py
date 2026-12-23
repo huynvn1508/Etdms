@@ -40,14 +40,25 @@ def _writable(d: Path) -> bool:
 
 
 def _user_data_dir() -> Path:
-    base = os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")
-    return Path(base) / APP_NAME
+    """Thư mục dữ liệu riêng của người dùng khi không ghi được cạnh chương trình.
+    Windows: %LOCALAPPDATA%\\ETDMS. macOS: ~/Library/Application Support/ETDMS. Linux: ~/.local/share/ETDMS."""
+    if os.environ.get("LOCALAPPDATA"):
+        base = Path(os.environ["LOCALAPPDATA"])
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
+    return base / APP_NAME
 
 
 def data_dir() -> Path:
     env = os.environ.get("ETDMS_DATA_DIR")
     if env:
         d = Path(env).expanduser()
+    elif is_frozen() and sys.platform == "darwin":
+        # macOS: không ghi vào trong ETDMS.app (thay app khi cập nhật sẽ mất dữ liệu, và app tải về
+        # thường bị chạy ở vị trí chỉ đọc). Dùng ~/Library/Application Support/ETDMS.
+        d = _user_data_dir()
     elif is_frozen():
         d = Path(sys.executable).resolve().parent / "data"
         if not _writable(d):

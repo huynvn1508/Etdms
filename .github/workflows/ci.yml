@@ -1,4 +1,5 @@
 # Chạy test trên Windows và Linux mỗi khi đẩy code. Xem kết quả: tab Actions của repo.
+# Build app macOS chỉ chạy khi bấm "Run workflow" (xem job build-macos).
 name: CI
 
 on:
@@ -26,5 +27,45 @@ jobs:
       - name: Chạy test
         run: pytest -q
 
-  # Đóng gói exe tạm tắt theo yêu cầu: làm preview web HTML trước.
+  # Đóng gói exe Windows tạm tắt theo yêu cầu (làm preview web trước).
   # Muốn bật lại: lấy lại job build-exe từ lịch sử git (commit đầu tiên).
+
+  # App macOS: chỉ build khi bấm tay (tab Actions -> CI -> Run workflow) để tiết kiệm phút Actions,
+  # vì máy macOS tính phút nhanh gấp nhiều lần. Kết quả: mục Artifacts -> ETDMS-macos (file zip chứa ETDMS.app).
+  build-macos:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: macos-latest           # Apple Silicon (M1 trở lên)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Cài thư viện và PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pytest
+      - name: Chạy test trên macOS
+        run: pytest -q
+      - name: Đóng gói ETDMS.app
+        run: pyinstaller --noconfirm --clean ETDMS.spec
+      - name: Chạy thử app (máy chủ cục bộ phải trả lời)
+        run: |
+          export ETDMS_PORT=8765 ETDMS_DATA_DIR="$RUNNER_TEMP/etdms_data"
+          dist/ETDMS.app/Contents/MacOS/ETDMS &
+          PID=$!
+          ok=0
+          for i in $(seq 1 30); do
+            sleep 2
+            if curl -sf http://127.0.0.1:8765/api/me | grep -q '"need_setup":true'; then ok=1; break; fi
+          done
+          kill $PID || true
+          if [ $ok -ne 1 ]; then cat "$ETDMS_DATA_DIR/etdms.log" || true; exit 1; fi
+      - name: Nén app (giữ nguyên quyền chạy và liên kết bên trong .app)
+        run: ditto -c -k --keepParent dist/ETDMS.app ETDMS-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ETDMS-macos
+          path: ETDMS-macos.zip
+          retention-days: 14
