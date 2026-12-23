@@ -33,6 +33,15 @@ class AuthError(Exception):
     pass
 
 
+# Vai trò đăng nhập không cần mật khẩu (người dùng yêu cầu: viewer chỉ xem nên vào thẳng).
+# Quyền của viewer vẫn bị chặn ở phía máy chủ theo ROLE_PERMS; máy chủ chỉ nhận kết nối từ chính máy này.
+NO_PASSWORD_ROLES = {"viewer"}
+
+
+def needs_password(role: str) -> bool:
+    return role not in NO_PASSWORD_ROLES
+
+
 def hash_password(pw: str) -> str:
     salt = os.urandom(16)
     return salt.hex() + "$" + hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, 200_000).hex()
@@ -56,7 +65,7 @@ def _aware(dt):
 
 def login(db, username: str, password: str) -> AppUser:
     u = db.scalar(select(AppUser).where(AppUser.username == username))
-    if not u or not u.active or not verify_password(password, u.password_hash):
+    if not u or not u.active or (needs_password(u.role) and not verify_password(password, u.password_hash)):
         raise AuthError("Sai tài khoản hoặc mật khẩu")
     token = secrets.token_urlsafe(32)
     db.add(UserSession(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=u.id,

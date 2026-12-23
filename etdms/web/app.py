@@ -157,7 +157,9 @@ def api_login():
     b = body()
     with SF() as db:
         u = db.scalar(select(AppUser).where(AppUser.username == b.get("username", "")))
-        ok = u is not None and u.active and auth.verify_password(b.get("password", ""), u.password_hash)
+        # viewer vào thẳng không cần mật khẩu; engineer và admin phải đúng mật khẩu
+        ok = u is not None and bool(u.active) and (not auth.needs_password(u.role)
+                                                   or auth.verify_password(b.get("password", ""), u.password_hash))
     if not ok:
         log(b.get("username"), "login_failed")
         raise ApiError("Sai tài khoản hoặc mật khẩu", 401)
@@ -181,7 +183,8 @@ def api_logout():
 def api_login_users():
     """Danh sách tài khoản cho màn hình đăng nhập (giống màn hình khóa Windows). Không có mật khẩu."""
     with SF() as db:
-        return jsonify([{"username": x.username, "name": x.full_name or x.username, "role": x.role}
+        return jsonify([{"username": x.username, "name": x.full_name or x.username, "role": x.role,
+                         "no_password": not auth.needs_password(x.role)}
                         for x in db.scalars(select(AppUser).where(AppUser.active == 1).order_by(AppUser.username))])
 
 
@@ -598,18 +601,28 @@ def api_user_save(u):
         if act == "add":
             if t:
                 raise ApiError("Tài khoản đã có")
-            if len(b.get("password", "")) < 6:
-                raise ApiError("Mật khẩu tối thiểu 6 ký tự")
             if b.get("role") not in auth.ROLE_PERMS:
                 raise ApiError("Vai trò không hợp lệ")
+            if not b.get("username"):
+                raise ApiError("Nhập tên tài khoản")
+            pw = b.get("password") or ""
+            if auth.needs_password(b["role"]) and len(pw) < 6:
+                raise ApiError("Mật khẩu tối thiểu 6 ký tự")
+            # viewer không dùng mật khẩu: không lưu gì, để sau này nâng quyền buộc phải đặt mật khẩu mới
             db.add(AppUser(username=b["username"], full_name=b.get("name"), role=b["role"],
-                           password_hash=auth.hash_password(b["password"])))
+                           password_hash=auth.hash_password(pw) if auth.needs_password(b["role"]) else None))
         else:
             if not t:
                 raise ApiError("Không có tài khoản này", 404)
             if t.username == u.username:
                 raise ApiError("Không tự đổi quyền, khóa hay đặt lại mật khẩu của chính mình ở đây")
             if act == "role" and b.get("role") in auth.ROLE_PERMS:
+                # Nâng từ vai trò không mật khẩu (viewer) lên engineer/admin: bắt buộc đặt mật khẩu mới,
+                # để không có tài khoản nào có quyền ghi mà đăng nhập không cần mật khẩu.
+                if auth.needs_password(b["role"]) and not auth.needs_password(t.role):
+                    if len(b.get("password") or "") < 6:
+                        raise ApiError("Nâng quyền từ Viewer cần đặt mật khẩu mới từ 6 ký tự")
+                    t.password_hash = auth.hash_password(b["password"])
                 t.role = b["role"]
             elif act == "toggle":
                 t.active = 0 if t.active else 1
@@ -628,6 +641,8 @@ def api_my_password(u):
     b = body()
     with SF() as db, db.begin():
         me = db.get(AppUser, u.id)
+        if not auth.needs_password(me.role):
+            raise ApiError("Tài khoản Viewer không dùng mật khẩu")
         if not auth.verify_password(b.get("old", ""), me.password_hash):
             raise ApiError("Mật khẩu cũ không đúng")
         if len(b.get("new", "")) < 6:

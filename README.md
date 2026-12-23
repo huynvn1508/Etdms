@@ -196,6 +196,8 @@ Data của LK, TP là các lần thử của động cơ đang lắp trong nó v
 | engineer | + quét, Update, nhập file, cập nhật lắp ghép |
 | admin | + thông số chuẩn, alias, đơn vị, xóa lần thử, tài khoản, sao lưu, phục hồi |
 
+Viewer đăng nhập không cần mật khẩu: chọn tài khoản rồi bấm Đăng nhập. Engineer và admin vẫn cần mật khẩu. Nâng một tài khoản từ viewer lên engineer hoặc admin bắt buộc đặt mật khẩu mới. Quyền của viewer bị chặn ở phía máy chủ, không chỉ ẩn nút.
+
 Mật khẩu băm PBKDF2. Mọi thao tác ghi vào `audit_log` kèm tên người dùng, gồm cả đăng nhập sai.
 
 Lưu ý bảo mật: với SQLite, ai mở được thư mục chứa file `.db` vẫn copy và đọc được, phân quyền trong phần mềm không chặn được. Khi nhiều người dùng, đặt DB trên PostgreSQL ở máy chủ (`ETDMS_DB_URL=postgresql+psycopg://...`).

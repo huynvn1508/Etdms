@@ -168,6 +168,8 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 .lgpw{display:flex;width:min(300px,80vw);opacity:0;transform:translateY(16px);transition:opacity .35s .1s,transform .35s .1s;pointer-events:none}
 #login.pick .lgpw{opacity:1;transform:none;pointer-events:auto}
 #login.pick .lgav{transform:scale(1.04)}
+.lggo{display:none;min-height:36px;padding:0 24px;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.25);color:#fff;font:inherit}
+#login.nopw .lgpw input,#login.nopw .lgpw button{display:none}#login.nopw .lgpw .lggo{display:block;margin:auto}
 .lgpw input{flex:1;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.92);color:#000;min-height:36px}
 .lgpw input:focus{border-color:#fff;background:#fff}
 .lgpw button{min-height:36px;padding:0 10px;border:0;background:rgba(255,255,255,.25);color:#fff;font-size:16px}
@@ -197,6 +199,7 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <input type="password" id="lgPw" placeholder="Mật khẩu" aria-label="Mật khẩu">
 <button type="button" class="eye" id="lgEye" aria-label="Giữ để xem mật khẩu" title="Giữ để xem mật khẩu"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/></svg></button>
 <button type="submit" aria-label="Đăng nhập">→</button>
+<button type="submit" class="lggo">Đăng nhập</button>
 </form>
 <div class="lgmsg" id="lgMsg"></div>
 <div class="lghint" id="lgHint"></div>
@@ -447,7 +450,7 @@ const ROLE_LBL = {viewer: 'Viewer', engineer: 'Engineer', admin: 'Admin'};
 const USERS = [
   {username: 'admin', name: 'Quản trị', role: 'admin', pw: 'admin123', demo: 'admin123'},
   {username: 'kythuat1', name: 'Kỹ thuật 1', role: 'engineer', pw: 'kythuat123', demo: 'kythuat123'},
-  {username: 'xem1', name: 'Người xem 1', role: 'viewer', pw: 'xem12345', demo: 'xem12345'},
+  {username: 'xem1', name: 'Người xem 1', role: 'viewer'},     // viewer vào thẳng, không cần mật khẩu
 ];
 const SYSTEM = {username: 'he-thong', name: 'Hệ thống', role: 'admin'};
 let CUR = SYSTEM;   // dữ liệu mẫu được nạp dưới tên Hệ thống, rồi hiện màn hình đăng nhập
@@ -1158,13 +1161,16 @@ function renderUsers() {
   $('rTbl').innerHTML = `<table class="stack"><thead><tr><th>Quyền</th>${Object.keys(ROLE_PERMS).map(r => `<th>${ROLE_LBL[r]}</th>`).join('')}</tr></thead><tbody>${[['Xem, tra cứu, biểu đồ, sao chép bảng', null], ['Quét động cơ, Update vào DB, nhập file', 'scan'], ['Cập nhật lắp ghép', 'assembly'], ['Sửa thông số chuẩn, alias, điều kiện kiểm tra', 'params'], ['Xóa lần thử', 'delete'], ['Quản lý tài khoản, kết nối máy chủ', 'users'], ['Sao lưu, phục hồi', 'backup']].map(([t, p]) => `<tr><td>${t}</td>${Object.keys(ROLE_PERMS).map(r => `<td>${!p || ROLE_PERMS[r].includes(p) ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 $('uSel').addEventListener('change', e => { CUR = USERS.find(u => u.username === e.target.value); audit('Đăng nhập', `${CUR.username} (${ROLE_LBL[CUR.role]})`); renderUsers(); applyRole(); renderAll(); applyEdition(); });
-$('usTbl').addEventListener('change', e => { const s = e.target.closest('select[data-ui]'); if (!s || !can('users')) return; const u = USERS[+s.dataset.ui]; u.role = s.value; audit('Đổi vai trò', `${u.username} → ${ROLE_LBL[u.role]}`); renderUsers(); renderAudit(); });
+$('usTbl').addEventListener('change', e => { const s = e.target.closest('select[data-ui]'); if (!s || !can('users')) return; const u = USERS[+s.dataset.ui];
+  // Nâng từ Viewer lên quyền ghi: bắt buộc có mật khẩu (bản thật hỏi bằng hộp thoại)
+  if (u.role === 'viewer' && s.value !== 'viewer' && !u.pw) { u.pw = 'matkhau1'; toast(`${u.username} lên ${ROLE_LBL[s.value]}: bản thật sẽ yêu cầu đặt mật khẩu. Bản xem trước đặt tạm: matkhau1`); }
+  u.role = s.value; audit('Đổi vai trò', `${u.username} → ${ROLE_LBL[u.role]}`); renderUsers(); renderAudit(); });
 $('usTbl').addEventListener('click', e => { const b = e.target.closest('button[data-ud]'); if (!b || !can('users')) return; const u = USERS.splice(+b.dataset.ud, 1)[0]; audit('Xóa tài khoản', u.username); renderUsers(); renderAudit(); });
 $('bUser').addEventListener('click', () => {
   if (!can('users')) return;
   const un = $('nUser').value.trim().toLowerCase(); if (!un) { toast('Nhập tên tài khoản'); return; }
   if (USERS.some(u => u.username === un)) { toast('Tài khoản đã có'); return; }
-  if ($('nPass').value.length < 6) { toast('Mật khẩu tối thiểu 6 ký tự'); return; }
+  if ($('nRole').value !== 'viewer' && $('nPass').value.length < 6) { toast('Mật khẩu tối thiểu 6 ký tự'); return; }
   USERS.push({username: un, name: $('nName').value.trim() || un, role: $('nRole').value, pw: $('nPass').value}); $('nPass').value = '';
   audit('Thêm tài khoản', `${un} (${ROLE_LBL[$('nRole').value]})`); $('nUser').value = ''; $('nName').value = ''; renderUsers(); renderAudit();
 });
@@ -1304,19 +1310,20 @@ function pickUser(u) {
   L.classList.remove('pick'); void L.offsetWidth;          // chạy lại hiệu ứng mỗi lần chọn
   $('lgAv').textContent = ini(u); $('lgName').textContent = u.name; $('lgRole').textContent = `${u.username} · ${ROLE_LBL[u.role]}`;
   $('lgMsg').textContent = ''; $('lgPw').value = ''; $('lgPw').type = 'password';
-  $('lgHint').textContent = u.demo ? `Bản xem trước: mật khẩu là ${u.demo}` : '';
+  const nopw = u.role === 'viewer'; L.classList.toggle('nopw', nopw);     // viewer: không cần mật khẩu
+  $('lgHint').textContent = nopw ? 'Viewer chỉ xem, vào không cần mật khẩu' : u.demo ? `Bản xem trước: mật khẩu là ${u.demo}` : '';
   L.classList.add('pick'); renderLogin();
-  setTimeout(() => $('lgPw').focus(), 150);
+  setTimeout(() => (nopw ? L.querySelector('.lggo') : $('lgPw')).focus(), 150);
 }
 function showLogin() {
-  lgPick = null; const L = $('login'); L.classList.remove('off', 'pick');
+  lgPick = null; const L = $('login'); L.classList.remove('off', 'pick', 'nopw');
   $('lgAv').textContent = '?'; $('lgName').textContent = 'Chọn tài khoản'; $('lgRole').textContent = 'Chọn tài khoản ở góc dưới bên trái';
   $('lgMsg').textContent = ''; $('lgHint').textContent = ''; renderLogin();
 }
 $('lgUsers').addEventListener('click', e => { const b = e.target.closest('button[data-u]'); if (b) pickUser(USERS.find(u => u.username === b.dataset.u)); });
 $('lgForm').addEventListener('submit', e => {
   e.preventDefault(); if (!lgPick) return;
-  if ($('lgPw').value !== lgPick.pw) {
+  if (lgPick.role !== 'viewer' && $('lgPw').value !== lgPick.pw) {
     CUR = lgPick; audit('Đăng nhập sai', lgPick.username); CUR = SYSTEM;
     $('lgMsg').textContent = 'Mật khẩu không đúng. Hãy thử lại.'; const B = $('lgBox'); B.classList.remove('shake'); void B.offsetWidth; B.classList.add('shake');
     $('lgPw').select(); renderAudit(); return;

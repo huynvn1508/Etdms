@@ -199,6 +199,9 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 .ok{color:light-dark(#107c10,#6ccb5f);font-weight:600}
 .busy{cursor:progress}
 .lgsetup{display:none;flex-direction:column;gap:8px;width:min(300px,80vw)}
+/* viewer: không cần mật khẩu, chỉ hiện nút Đăng nhập */
+.lggo{display:none;min-height:36px;padding:0 24px;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.25);color:#fff;font:inherit}
+#login.nopw .lgpw input,#login.nopw .lgpw button{display:none}#login.nopw .lgpw .lggo{display:block;margin:auto}
 #login.setup .lgsetup{display:flex}#login.setup .lgpw,#login.setup .lgusers{display:none}
 .lgsetup input{border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.92);color:#000}
 .lgsetup button{background:rgba(255,255,255,.25);border:0;color:#fff}
@@ -217,6 +220,7 @@ code{font-family:Consolas,monospace;font-size:14px}
 <input type="password" id="lgPw" placeholder="Mật khẩu" aria-label="Mật khẩu">
 <button type="button" class="eye" id="lgEye" aria-label="Giữ để xem mật khẩu" title="Giữ để xem mật khẩu"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/></svg></button>
 <button type="submit" aria-label="Đăng nhập">→</button>
+<button type="submit" class="lggo">Đăng nhập</button>
 </form>
 <!-- Lần chạy đầu tiên: tạo tài khoản quản trị -->
 <form class="lgsetup" id="setupForm" autocomplete="off">
@@ -384,7 +388,7 @@ code{font-family:Consolas,monospace;font-size:14px}
 <div class="grid">
 <div><label for="nUser">Tài khoản</label><input id="nUser" autocomplete="off"></div>
 <div><label for="nName">Họ tên</label><input id="nName" autocomplete="off"></div>
-<div><label for="nPass">Mật khẩu</label><input id="nPass" type="password" autocomplete="new-password"></div>
+<div id="nPassBox"><label for="nPass">Mật khẩu</label><input id="nPass" type="password" autocomplete="new-password"></div>
 <div><label for="nRole">Vai trò</label><select id="nRole"><option value="viewer">Viewer</option><option value="engineer" selected>Engineer</option><option value="admin">Admin</option></select></div>
 </div>
 <div class="row"><button id="bAddUser">Thêm tài khoản</button></div>
@@ -493,9 +497,10 @@ function pickUser(u) {
   L.classList.remove('pick'); void L.offsetWidth;            // chạy lại hiệu ứng mỗi lần chọn
   $('lgAv').textContent = ini(u); $('lgName').textContent = u.name; $('lgRole').textContent = `${u.username} · ${ROLE_LBL[u.role] || u.role}`;
   $('lgMsg').textContent = ''; $('lgPw').value = ''; $('lgPw').type = 'password';
+  L.classList.toggle('nopw', !!u.no_password);                 // viewer: vào thẳng, không cần mật khẩu
   L.classList.add('pick');
   $('lgUsers').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.u === u.username));
-  setTimeout(() => $('lgPw').focus(), 150);
+  setTimeout(() => (u.no_password ? L.querySelector('.lggo') : $('lgPw')).focus(), 150);
 }
 $('lgUsers').addEventListener('click', e => { const b = e.target.closest('button[data-u]'); if (b) pickUser(USERS.find(u => u.username === b.dataset.u)); });
 function loginFail(msg) {
@@ -522,6 +527,7 @@ function enterApp(r) {
   ME = r.user; $('lgPw').value = ''; $('login').classList.add('off');
   $('uName').textContent = `${ME.name} · ${ROLE_LBL[ME.role]}`; $('uIni').textContent = ini(ME);
   $('uMenuHead').textContent = `${ME.username} · ${ROLE_LBL[ME.role]}`;
+  $('mPw').hidden = ME.role === 'viewer';                       // viewer không dùng mật khẩu
   $('dbLbl').textContent = 'SQLite: ' + (r.db || '').replace(/^sqlite:\/\/\//, '');
   $('dataNote').textContent = 'Bản 1 · dữ liệu lưu trên máy này.';
   applyRole(); refreshStatus(); route();
@@ -857,15 +863,28 @@ LOADERS.taikhoan = async () => {
   $('usTbl').innerHTML = table([['username', 'Tài khoản', r => `<b>${esc(r.username)}</b>`], ['name', 'Họ tên'],
     ['role', 'Vai trò', r => `<select data-role="${esc(r.username)}" ${r.username === ME.username ? 'disabled' : ''}>${Object.keys(ROLE_LBL).map(k => `<option value="${k}" ${k === r.role ? 'selected' : ''}>${ROLE_LBL[k]}</option>`).join('')}</select>`],
     ['active', 'Trạng thái', r => r.active ? 'Đang dùng' : '<span class="q2">Đã khóa</span>'],
-    ['x', 'Thao tác', r => r.username === ME.username ? '<span class="note">Tài khoản của bạn</span>' : `<button class="alt sm" data-act="toggle" data-u="${esc(r.username)}">${r.active ? 'Khóa' : 'Mở khóa'}</button><button class="alt sm" data-act="password" data-u="${esc(r.username)}">Đặt lại mật khẩu</button>`]], U);
+    ['x', 'Thao tác', r => r.username === ME.username ? '<span class="note">Tài khoản của bạn</span>' : `<button class="alt sm" data-act="toggle" data-u="${esc(r.username)}">${r.active ? 'Khóa' : 'Mở khóa'}</button>${r.role === 'viewer' ? '<span class="note">Không dùng mật khẩu</span>' : `<button class="alt sm" data-act="password" data-u="${esc(r.username)}">Đặt lại mật khẩu</button>`}`]], U);
+  $('nPassBox').hidden = $('nRole').value === 'viewer';
 };
-$('usTbl').addEventListener('change', safe(async e => { const s = e.target.closest('select[data-role]'); if (!s) return; await api('/api/users', {body: {action: 'role', username: s.dataset.role, role: s.value}}); toast(`Đã đổi vai trò ${s.dataset.role}`); }));
+$('usTbl').addEventListener('change', safe(async e => {
+  const s = e.target.closest('select[data-role]'); if (!s) return;
+  const old = s.querySelector('option[selected]')?.value, body = {action: 'role', username: s.dataset.role, role: s.value};
+  // Nâng từ Viewer (không mật khẩu) lên Engineer/Admin: phải đặt mật khẩu mới
+  if (old === 'viewer' && s.value !== 'viewer') {
+    const v = await dialog(`Đặt mật khẩu cho ${s.dataset.role}`, `<p class="note">Viewer đăng nhập không cần mật khẩu. Lên ${ROLE_LBL[s.value]} cần mật khẩu từ 6 ký tự.</p><label for="rpw2">Mật khẩu mới</label><input id="rpw2" type="password">`, 'Đổi vai trò');
+    if (!v) { s.value = old; return; }
+    body.password = v.rpw2;
+  }
+  try { await api('/api/users', {body}); } catch (err) { s.value = old; throw err; }
+  toast(`Đã đổi vai trò ${s.dataset.role}`); LOADERS.taikhoan();
+}));
 $('usTbl').addEventListener('click', safe(async e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const body = {action: b.dataset.act, username: b.dataset.u};
   if (b.dataset.act === 'password') { const v = await dialog(`Đặt lại mật khẩu cho ${b.dataset.u}`, '<label for="rpw">Mật khẩu mới (từ 6 ký tự)</label><input id="rpw" type="password">', 'Đặt lại'); if (!v) return; body.password = v.rpw; }
   await api('/api/users', {body}); toast('Đã cập nhật ' + b.dataset.u); LOADERS.taikhoan();
 }));
+$('nRole').addEventListener('change', () => $('nPassBox').hidden = $('nRole').value === 'viewer');   // viewer không cần mật khẩu
 $('bAddUser').addEventListener('click', safe(async () => {
   await api('/api/users', {body: {action: 'add', username: $('nUser').value.trim().toLowerCase(), name: $('nName').value.trim(), password: $('nPass').value, role: $('nRole').value}});
   toast('Đã thêm ' + $('nUser').value); ['nUser', 'nName', 'nPass'].forEach(i => $(i).value = ''); LOADERS.taikhoan();

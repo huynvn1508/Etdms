@@ -246,3 +246,25 @@ def test_api_chen_thay_thao(client):
     assert client.post("/api/asm", json={"op": "xoa", "date": "2026-05-01"}).status_code == 400
     login(client, "xem1", "xem1pw1")
     assert client.post("/api/asm", json={"op": "remove", "target": "B1", "date": "2026-06-01"}).status_code == 403
+
+
+def test_viewer_khong_can_mat_khau(client):
+    """Viewer vào thẳng không cần mật khẩu nhưng vẫn chỉ được xem; nâng quyền phải đặt mật khẩu."""
+    client.post("/api/logout")
+    lu = {u["username"]: u for u in client.get("/api/login_users").json}
+    assert lu["xem1"]["no_password"] is True and lu["kythuat1"]["no_password"] is False
+    assert client.post("/api/login", json={"username": "xem1"}).status_code == 200
+    assert client.post("/api/asm", json={"child": "A1", "parent": "C1", "date": "2026-12-01"}).status_code == 403
+    assert client.post("/api/password", json={"old": "", "new": "abcdef"}).status_code == 400
+    client.post("/api/logout")
+    assert client.post("/api/login", json={"username": "kythuat1"}).status_code == 401
+    # Admin thêm viewer không mật khẩu, rồi nâng lên engineer: thiếu mật khẩu bị từ chối
+    login(client, "admin", "admin123")
+    assert client.post("/api/users", json={"action": "add", "username": "xem2", "role": "viewer"}).status_code == 200
+    assert client.post("/api/users", json={"action": "add", "username": "kt2", "role": "engineer"}).status_code == 400
+    assert client.post("/api/users", json={"action": "role", "username": "xem2", "role": "engineer"}).status_code == 400
+    assert client.post("/api/users", json={"action": "role", "username": "xem2", "role": "engineer",
+                                           "password": "moi123"}).status_code == 200
+    client.post("/api/logout")
+    assert client.post("/api/login", json={"username": "xem2"}).status_code == 401
+    assert login(client, "xem2", "moi123").status_code == 200

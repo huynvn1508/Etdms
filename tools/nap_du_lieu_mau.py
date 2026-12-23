@@ -3,7 +3,7 @@
     python tools/nap_du_lieu_mau.py          # ghi vào data/ (cùng chỗ với python -m etdms.desktop)
 
 Tạo:
-  - 3 tài khoản mẫu: admin / admin123, kythuat1 / kythuat123, xem1 / xem12345 (ĐỔI MẬT KHẨU khi dùng thật)
+  - 3 tài khoản mẫu: admin / admin123, kythuat1 / kythuat123, xem1 (viewer, vào không cần mật khẩu). ĐỔI MẬT KHẨU khi dùng thật
   - cấu hình lắp ghép trong mock_data/lap_ghep.csv
   - nhập các file hợp lệ của DC32 và DC33, chừa lại vài file để bạn tự thử nút Update
 Chỉ chạy được trên CSDL chưa có tài khoản nào, để không ghi đè dữ liệu thật.
