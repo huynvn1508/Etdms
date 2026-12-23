@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETDMS</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#d9d9d9,#333);--soft:light-dark(#f3f3f3,#1a1a1a);--red:#e4002b;--amber:light-dark(#b06a00,#f0a73a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+.app{height:100%;display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:40px minmax(0,1fr) 30px;background:var(--bg)}
+.titlebar{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 14px;background:#111;color:#f2f2f2;font-size:14px;user-select:none}
+.titlebar b{font-stretch:112%;font-weight:800}
+.tsub{color:#9a9a9a}.tview{margin-left:auto}
+.dots{display:flex;gap:7px}.dots i{width:12px;height:12px;border-radius:50%;background:#555}.dots i:first-child{background:var(--red)}
+.side{background:var(--soft);border-right:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;overflow:auto}
+nav{display:flex;flex-direction:column}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 16px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:600;border-left:4px solid transparent}
+nav a:hover{background:var(--bg)}
+nav a.on{border-color:var(--red);background:var(--bg)}
+nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.snote{margin:auto 16px 0;font-size:13px;color:var(--grey)}
+.main{overflow:auto;padding:24px max(2vw,16px) 40px}
+.status{grid-column:1/-1;display:flex;gap:22px;align-items:center;padding:0 14px;border-top:1px solid var(--line);background:var(--soft);font-size:13px;color:var(--grey);overflow-x:auto;white-space:nowrap}
+.status b{color:var(--ink)}.status .hot b{color:var(--red)}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:40px auto minmax(0,1fr) 30px}.side{flex-direction:row;padding:0;border-right:0;border-bottom:1px solid var(--line)}nav{flex-direction:row;overflow-x:auto}nav a{flex:none;border-left:0;border-bottom:4px solid transparent}nav a.on{border-color:var(--red)}.snote,.tsub{display:none}}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800}
+h2{font-size:24px;line-height:1.15;margin:0 0 12px;font-stretch:112%;font-weight:800}
+h3{font-size:17px;margin:20px 0 8px}
+p{margin:6px 0;max-width:70ch}
+.sub{color:var(--grey)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+section[data-v]{display:none}section[data-v].on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 20px}
+label{display:block;font-size:14px;color:var(--grey);margin-bottom:4px}
+input,select,textarea{font:16px "Segoe UI",system-ui,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
+input[type=checkbox]{width:22px;min-height:22px;vertical-align:middle;accent-color:var(--red)}
+button{font:600 16px "Segoe UI",system-ui,sans-serif;min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:0}
+button.alt{background:var(--bg);color:var(--ink)}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}
+.drop{border:2px dashed var(--ink);padding:22px;text-align:center}
+.drop.over{background:var(--soft)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;border-bottom:2px solid var(--ink);padding:6px 8px;font-weight:700;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:1px 6px;font-size:13px;font-weight:700;color:#fff}
+.ERROR{background:var(--red)}.WARN{background:var(--amber)}.INFO{background:var(--grey)}
+.q1{color:var(--amber);font-weight:700}.q2{color:var(--red);font-weight:700}
+.big{font-size:clamp(30px,5vw,48px);font-weight:800;font-stretch:112%;line-height:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border-top:3px solid var(--ink)}
+.kpis div{padding:10px 10px 10px 0}
+.kpis span{display:block;font-size:13px;color:var(--grey)}
+svg{display:block;width:100%}
+.bars b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars div{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 8em;gap:8px;align-items:center;margin:6px 0}
+.bars i{display:block;height:26px;background:var(--ink)}
+.bars i.first{background:var(--red)}
+.note{font-size:13px;color:var(--grey)}
+.log{font-size:14px}
+.achain{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:18px 0 8px}
+.acol{display:flex;flex-direction:column;gap:6px}
+.anode{display:grid;text-align:left;min-width:140px;padding:10px 14px;background:var(--bg);color:var(--ink);border:3px solid var(--ink);font-weight:400}
+.anode small{color:var(--grey);font-size:13px}.anode b{font-size:24px;font-stretch:112%;font-weight:800;line-height:1.1}.anode span{font-size:13px;color:var(--grey)}
+.anode.root{border-width:3px;box-shadow:inset 0 -6px 0 var(--ink)}
+.anode.sel{border-color:var(--red);box-shadow:inset 0 -6px 0 var(--red)}
+.aar{font-size:24px;font-weight:800;color:var(--red);padding:0 4px}
+.apanel{border-top:3px solid var(--ink);margin-top:18px;padding-top:14px}
+input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
+button:disabled{opacity:.35;cursor:not-allowed}
+.usr{display:flex;align-items:center;gap:8px;margin-left:18px}.usr select{min-height:30px;padding:2px 6px;font-size:14px;width:auto;background:#222;color:#f2f2f2;border:1px solid #555}
+.perm{color:var(--red);font-weight:600}
+.drop.off{opacity:.4;pointer-events:none}
+.edsel{width:auto;min-height:28px;padding:2px 8px;font:600 13px "Segoe UI",system-ui,sans-serif;background:var(--red);color:#fff;border:0;margin-left:6px}
+.status .dbl{color:var(--ink);font-weight:600;padding-right:12px;border-right:1px solid var(--line)}.flowin{display:flex;gap:22px}
+:root[data-ed="2"] .titlebar{background:#0b1b2b}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px;margin-left:6px}
+.tl div{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) minmax(0,12em);gap:10px;align-items:center;margin:6px 0}
+.tl div>i{position:relative;display:block;height:22px;background:var(--soft)}
+.tl i i{position:absolute;top:0;bottom:0;background:var(--ink)}.tl i i.open{background:var(--red)}
+.tl em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--grey)}
+@media(max-width:600px){.tl div{grid-template-columns:minmax(0,1fr)}}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;display:none;z-index:9}
+pre{background:var(--soft);padding:10px;max-height:240px;overflow:auto;font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--grey)}.stack td:empty{display:none}.bars div{grid-template-columns:5em minmax(0,1fr) 6.5em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ===== Phong cách ứng dụng Windows 10 ===== */
+:root{--bg:light-dark(#fff,#1f1f1f);--ink:light-dark(#000,#fff);--grey:light-dark(#5d5d5d,#a6a6a6);--line:light-dark(#e5e5e5,#3a3a3a);--soft:light-dark(#f2f2f2,#2b2b2b);--red:light-dark(#0078d7,#4cc2ff);--err:light-dark(#c50f1f,#ff6b6b);--amber:light-dark(#9d5d00,#fce100);--hov:light-dark(#e6e6e6,#3a3a3a)}
+body,input,select,textarea,button{font-family:"Segoe UI","Segoe UI Variable",system-ui,-apple-system,sans-serif}
+body{font-size:15px;background:var(--bg)}
+h2{font-size:28px;font-weight:300;font-stretch:normal;margin-bottom:14px}
+h3{font-size:18px;font-weight:600;margin:22px 0 8px}
+.big{font-weight:300;font-stretch:normal}
+.kpis{border-top:1px solid var(--line)}
+.titlebar{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:0 0 0 12px;height:40px}
+:root[data-ed="2"] .titlebar{background:var(--bg)}
+.titlebar b{font-weight:400;font-stretch:normal;font-size:13px}.tsub{color:var(--grey);font-size:13px}
+.dots{display:none}
+.appico{width:18px;height:18px;flex:none}
+.winctl{display:flex;margin-left:8px;align-self:stretch}.winctl span{width:46px;display:grid;place-items:center;font-size:14px;color:var(--ink);user-select:none}.winctl span:hover{background:var(--hov)}.winctl span:last-child:hover{background:#e81123;color:#fff}
+.tview{font-size:13px;color:var(--grey)}
+.edsel{background:var(--soft);color:var(--ink);border:1px solid var(--line);font:400 13px "Segoe UI",system-ui,sans-serif}
+.usr{gap:4px}.ubtn{display:flex;align-items:center;gap:8px;background:transparent;color:var(--ink);border:0;min-height:32px;padding:2px 10px;font-weight:400;font-size:13px}
+.ubtn:hover{background:var(--hov)}.ubtn i{width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:600}
+.side{background:var(--soft);border-right:0;padding-top:6px}
+nav a{border-left:0;font-weight:400;min-height:40px;padding:8px 16px;position:relative;gap:14px}
+nav a:hover{background:var(--hov)}
+nav a.on{background:transparent;font-weight:600}
+nav a.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;background:var(--red)}
+nav svg{stroke-width:1.4}
+.main{padding:20px 32px 40px}
+label{color:var(--ink);font-size:14px}
+input,select,textarea{border:2px solid light-dark(#999,#777);min-height:36px;padding:4px 8px;font-size:15px}
+input:hover,select:hover{border-color:light-dark(#666,#aaa)}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--red)}
+button{background:var(--red);border:2px solid var(--red);color:#fff;font-weight:400;font-size:15px;min-height:36px;padding:4px 20px}
+button:hover{filter:brightness(1.08)}
+button:active{filter:brightness(.92)}
+button.alt{background:light-dark(#ccc,#454545);border-color:transparent;color:var(--ink)}
+button.alt:hover{border-color:light-dark(#7a7a7a,#999);filter:none}
+button.red{background:var(--err);border-color:var(--err)}
+button:focus-visible,nav a:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+th{border-bottom:1px solid var(--line);font-weight:600;color:var(--grey);font-size:13px}
+td{border-bottom:1px solid var(--line)}
+tbody tr:hover{background:var(--soft)}
+.drop{border:2px dashed light-dark(#999,#777)}
+.q2,.perm{color:var(--err)}.ERROR{background:var(--err)}.status .hot b{color:var(--err)}
+.status{background:var(--red);color:#fff;border-top:0;height:26px;font-size:12px}
+.status b,.status .dbl,.status .hot b{color:#fff}.status .dbl{border-right-color:rgba(255,255,255,.35)}
+.anode{border:2px solid var(--line);background:var(--bg)}.anode:hover{border-color:light-dark(#999,#777)}
+.anode b{font-weight:600;font-stretch:normal}.anode.root{box-shadow:none;border-color:var(--ink)}
+.anode.sel{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.apanel{border-top:1px solid var(--line)}
+.bars i{background:light-dark(#7a7a7a,#8a8a8a)}
+details summary{cursor:pointer;padding:6px 0}
+/* ===== Màn hình đăng nhập ===== */
+#login{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;
+background:radial-gradient(120% 90% at 70% 20%,#2b6cb0 0%,#103a6b 45%,#06182e 100%);overflow:hidden;transition:opacity .35s}
+#login::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-30%;height:70%;background:radial-gradient(60% 60% at 50% 100%,rgba(76,194,255,.35),transparent 70%)}
+#login.off{opacity:0;pointer-events:none}
+.lgbox{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;transform:translateY(0);transition:transform .35s}
+.lgav{width:min(180px,40vw);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:56px;font-weight:300;
+border:2px solid rgba(255,255,255,.35);transition:transform .35s}
+.lgname{font-size:34px;font-weight:300;margin:0}
+.lgrole{font-size:14px;opacity:.85;margin-top:-8px}
+.lgpw{display:flex;width:min(300px,80vw);opacity:0;transform:translateY(16px);transition:opacity .35s .1s,transform .35s .1s;pointer-events:none}
+#login.pick .lgpw{opacity:1;transform:none;pointer-events:auto}
+#login.pick .lgav{transform:scale(1.04)}
+.lgpw input{flex:1;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.92);color:#000;min-height:36px}
+.lgpw input:focus{border-color:#fff;background:#fff}
+.lgpw button{min-height:36px;padding:0 10px;border:0;background:rgba(255,255,255,.25);color:#fff;font-size:16px}
+.lgpw .eye{background:#fff;color:#333;border-left:0;margin-left:-38px;width:36px;z-index:1;min-height:32px;height:32px;align-self:center;margin-right:2px}
+.lgmsg{min-height:20px;font-size:14px;text-align:center;max-width:300px}
+.lghint{font-size:13px;opacity:.75}
+.lgusers{position:absolute;left:20px;bottom:24px;display:flex;flex-direction:column;gap:2px}
+.lgusers button{display:flex;align-items:center;gap:10px;background:transparent;border:0;color:#fff;padding:6px 14px 6px 6px;min-height:44px;text-align:left}
+.lgusers button:hover,.lgusers button.on{background:rgba(255,255,255,.18);filter:none}
+.lgusers i{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-style:normal;font-size:13px}
+.lgusers small{display:block;opacity:.75;font-size:12px}
+.lgclock{position:absolute;right:28px;bottom:24px;text-align:right;font-weight:300}
+.lgclock b{display:block;font-size:44px;font-weight:300;line-height:1}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media(max-width:700px){.lgusers{position:static;margin-top:28px;flex-direction:row;flex-wrap:wrap;justify-content:center}.lgclock{display:none}}
+@media(prefers-reduced-motion:reduce){#login,.lgbox,.lgav,.lgpw{transition:none}.shake{animation:none}}
+
+/* ===== Bổ sung cho bản chạy thật ===== */
+.titlebar{padding-right:8px}
+.menu{position:absolute;top:40px;right:8px;z-index:15;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:220px;padding:4px 0}
+.menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--ink);min-height:36px;padding:6px 16px}
+.menu button:hover{background:var(--hov);filter:none}
+.menu .mhead{padding:8px 16px;font-size:13px;color:var(--grey);border-bottom:1px solid var(--line)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:grid;place-items:center}
+.modal>div{background:var(--bg);padding:20px 24px;width:min(420px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.modal h3{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.chips button{min-height:30px;padding:2px 10px;font-size:13px;background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.chips button.on{background:var(--red);color:#fff;border-color:var(--red)}
+.ok{color:light-dark(#107c10,#6ccb5f);font-weight:600}
+.busy{cursor:progress}
+.lgsetup{display:none;flex-direction:column;gap:8px;width:min(300px,80vw)}
+#login.setup .lgsetup{display:flex}#login.setup .lgpw,#login.setup .lgusers{display:none}
+.lgsetup input{border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.92);color:#000}
+.lgsetup button{background:rgba(255,255,255,.25);border:0;color:#fff}
+code{font-family:Consolas,monospace;font-size:14px}
+.pathcell{font-family:Consolas,monospace;font-size:13px;word-break:break-all}
+</style>
+</head>
+<body>
+<!-- ===== Màn hình đăng nhập (kiểu màn hình khóa Windows 10) ===== -->
+<div id="login" role="dialog" aria-label="Đăng nhập">
+<div class="lgbox" id="lgBox">
+<div class="lgav" id="lgAv">?</div>
+<p class="lgname" id="lgName">Chọn tài khoản</p>
+<div class="lgrole" id="lgRole">Chọn tài khoản ở góc dưới bên trái</div>
+<form class="lgpw" id="lgForm" autocomplete="off">
+<input type="password" id="lgPw" placeholder="Mật khẩu" aria-label="Mật khẩu">
+<button type="button" class="eye" id="lgEye" aria-label="Giữ để xem mật khẩu" title="Giữ để xem mật khẩu"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/></svg></button>
+<button type="submit" aria-label="Đăng nhập">→</button>
+</form>
+<!-- Lần chạy đầu tiên: tạo tài khoản quản trị -->
+<form class="lgsetup" id="setupForm" autocomplete="off">
+<input id="suUser" placeholder="Tên tài khoản quản trị" value="admin" aria-label="Tên tài khoản">
+<input id="suPw" type="password" placeholder="Mật khẩu (từ 6 ký tự)" aria-label="Mật khẩu">
+<input id="suPw2" type="password" placeholder="Nhập lại mật khẩu" aria-label="Nhập lại mật khẩu">
+<button type="submit">Tạo tài khoản và vào phần mềm</button>
+</form>
+<div class="lgmsg" id="lgMsg"></div>
+</div>
+<div class="lgusers" id="lgUsers"></div>
+<div class="lgclock"><b id="lgTime"></b><span id="lgDate"></span></div>
+</div>
+
+<div class="app">
+<div class="titlebar"><svg class="appico" viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" fill="var(--red)"/><path d="M5 14l3-4 3 2 4-6" stroke="#fff" stroke-width="1.6" fill="none"/></svg><b>ETDMS</b><span class="tsub">Quản lý dữ liệu thử nghiệm · Bản 1</span><span class="tview" id="tview"></span><span class="usr"><button class="ubtn" id="bUser" aria-haspopup="menu"><i id="uIni"></i><span id="uName"></span><span aria-hidden="true">▾</span></button></span></div>
+<div class="menu" id="uMenu" role="menu" hidden>
+<div class="mhead" id="uMenuHead"></div>
+<button role="menuitem" id="mPw">Đổi mật khẩu</button>
+<button role="menuitem" id="mData">Mở thư mục dữ liệu</button>
+<button role="menuitem" id="mOut">Đăng xuất</button>
+</div>
+<aside class="side">
+<nav id="nav">
+<a href="#lapghep"><svg viewBox="0 0 20 20"><rect x="2.5" y="7" width="4" height="6"/><rect x="8" y="7" width="4" height="6"/><rect x="13.5" y="7" width="4" height="6"/></svg>Cấu hình lắp ghép</a>
+<a href="#quet"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5"/><path d="M13 13l4 4"/></svg>Quét động cơ</a>
+<a href="#nhap"><svg viewBox="0 0 20 20"><path d="M10 3v10M5 8l5 5 5-5M3 16h14"/></svg>Nhập file</a>
+<a href="#kiemtra"><svg viewBox="0 0 20 20"><path d="M4 10l4 4 8-9"/></svg>Kiểm tra</a>
+<a href="#tracuu"><svg viewBox="0 0 20 20"><path d="M3 16l5-6 4 3 5-8"/></svg>Tra cứu, biểu đồ</a>
+<a href="#sosanh"><svg viewBox="0 0 20 20"><path d="M4 16V9M10 16V4M16 16v-5"/></svg>So sánh lịch sử</a>
+<a href="#thongso"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h9"/></svg>Thông số chuẩn</a>
+<a href="#taikhoan" data-perm="users"><svg viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.5"/><path d="M3.5 17c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/></svg>Tài khoản</a>
+<a href="#saoluu" data-perm="backup"><svg viewBox="0 0 20 20"><path d="M4 4h9l3 3v9H4z"/><path d="M7 4v4h6V4M7 16v-5h6v5"/></svg>Sao lưu, phục hồi</a>
+<a href="#nhatky"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>Nhật ký</a>
+</nav>
+<p class="snote" id="dataNote"></p>
+</aside>
+<main class="main" id="main"><div class="wrap">
+
+<section data-v="lapghep">
+<h2>Cấu hình lắp ghép</h2>
+<div class="grid">
+<div><label for="aCode">Tra mã thành phần</label><input id="aCode" autocomplete="off" list="aList" placeholder="vd DC32"><datalist id="aList"></datalist></div>
+<div><label for="aDate">Cấu hình tại ngày</label><input type="date" id="aDate"></div>
+</div>
+<div id="aFlow" class="achain"></div>
+<p class="note">Bấm vào một thành phần để xem data và lịch sử của nó. Data của một thành phần là các lần thử của động cơ đang lắp trong nó tại thời điểm thử.</p>
+<div id="aPanel"></div>
+<details id="aEdit" style="margin-top:24px"><summary><b>Cập nhật lắp ghép</b> (lắp, tháo, chuyển sang thành phần khác)</summary>
+<div class="grid" style="margin-top:10px">
+<div><label for="eChild">Thành phần</label><input id="eChild" placeholder="vd DC32" autocomplete="off" list="aList"></div>
+<div><label for="eParent">Lắp vào (để trống là tháo ra)</label><input id="eParent" placeholder="vd LK6" autocomplete="off" list="aList"></div>
+<div><label for="eDate">Từ ngày</label><input type="date" id="eDate"></div>
+</div>
+<p class="note perm" data-noperm="assembly">Cần quyền Engineer hoặc Admin để cập nhật lắp ghép.</p>
+<div class="row"><button id="bAsm" data-perm="assembly">Cập nhật</button><span class="note" id="eMsg"></span></div>
+</details>
+</section>
+
+<section data-v="quet">
+<h2>Quét dữ liệu theo số động cơ</h2>
+<p>Chương trình lấy các file có đúng mã động cơ trong path (DC32 không lấy DC320). File đã có trong DB được bỏ qua. File không đạt điều kiện được đưa vào danh sách lỗi. File đạt điều kiện chờ bạn kiểm tra tag rồi bấm Update để chuẩn hóa và lưu vào DB.</p>
+<div class="grid">
+<div><label for="sEng">Số động cơ</label><input id="sEng" autocomplete="off" placeholder="vd DC32"></div>
+<div><label for="sDir">Thư mục chứa log</label><input id="sDir" autocomplete="off" placeholder="vd D:\LOG"></div>
+</div>
+<div class="row"><button class="alt" id="bPick" data-perm="scan">Chọn thư mục…</button><button id="bScan" data-perm="scan">Quét</button><span class="note" id="sMsg"></span></div>
+<details><summary>Điều kiện kiểm tra (tạm thời, chờ xác nhận)</summary>
+<ul class="note"><li>Định dạng được hỗ trợ: CSV, TXT, DAT, LOG, TSV, XLSX</li><li>Đọc được file (đúng bảng mã, đúng dấu phân cách)</li><li>File không rỗng</li><li>Có cột thời gian và thời gian đọc được</li><li>Có ít nhất một cột số</li></ul></details>
+<div class="kpis" id="sKpi" style="margin-top:16px"></div>
+<h3>Danh sách file theo path</h3>
+<div class="scroll" id="sTbl"><p class="note">Chưa quét.</p></div>
+<p class="note perm" data-noperm="scan">Tài khoản của bạn chỉ được xem. Cần quyền Engineer hoặc Admin để quét và Update.</p>
+<div class="row"><button id="bUpAll" data-perm="scan" disabled>Update tất cả</button></div>
+<h3>Báo cáo lỗi</h3>
+<div id="sErr"><p class="note">Chưa có.</p></div>
+<div class="row"><button class="alt" id="bCopyErr" disabled>Sao chép các path lỗi</button><button class="alt" id="bRepErr" disabled>Lưu báo cáo lỗi (CSV)</button><a href="#tracuu">Plot theo đại lượng đã chuẩn hóa</a><a href="#sosanh">Plot theo lịch sử thử nghiệm</a></div>
+</section>
+
+<section data-v="nhap">
+<h2>Nhập file log</h2>
+<p>Dùng khi cần nhập file vào một lần thử tự đặt tên. Hỗ trợ CSV, TXT, DAT (phân cách bằng <code>,</code> <code>;</code> tab, <code>|</code> hoặc khoảng trắng) và XLSX. Đơn vị viết trong ngoặc như <code>Engine Temp [degF]</code> sẽ được tự tách.</p>
+<div class="grid">
+<div><label for="fSess">Mã lần thử nghiệm</label><input id="fSess" placeholder="vd DC32_RUN05"></div>
+<div><label for="fEq">Mã thiết bị (số động cơ)</label><input id="fEq" placeholder="vd DC32"></div>
+<div><label for="fType">Loại</label><select id="fType"><option value="test">Thử nghiệm</option><option value="operation">Vận hành</option><option value="maintenance">Bảo dưỡng</option></select></div>
+</div>
+<p><label style="display:inline;color:inherit"><input type="checkbox" id="fAuto" checked> Tự tạo thông số cho cột chưa ánh xạ</label></p>
+<p class="note perm" data-noperm="import">Tài khoản của bạn chỉ được xem. Cần quyền Engineer hoặc Admin để nhập file.</p>
+<div class="drop" id="drop">
+<p style="margin:0 auto 10px">Kéo thả file vào đây, hoặc</p>
+<input type="file" id="fFile" multiple accept=".csv,.txt,.tsv,.dat,.log,.xlsx,.xls" style="max-width:360px;margin:auto">
+</div>
+<div id="impOut"></div>
+<h3>Các lần thử nghiệm trong CSDL</h3>
+<div class="scroll" id="sessTbl"></div>
+</section>
+
+<section data-v="kiemtra">
+<h2>Kết quả kiểm tra dữ liệu</h2>
+<p>Lỗi không làm dừng việc nhập: dữ liệu vẫn được lưu, giá trị lỗi được đánh dấu chất lượng để loại khi thống kê.</p>
+<div class="row"><div style="flex:1 1 320px"><label for="kFile">File</label><select id="kFile"></select></div><button class="alt" id="bExpIss">Xuất Excel tất cả lỗi</button></div>
+<div id="kOut"></div>
+</section>
+
+<section data-v="tracuu">
+<h2>Tra cứu và thống kê</h2>
+<div class="grid">
+<div><label for="qEq">Thiết bị</label><select id="qEq"></select></div>
+<div><label for="qParam">Thông số</label><select id="qParam"></select></div>
+<div><label for="qGood">Chất lượng</label><select id="qGood"><option value="1">Chỉ giá trị tốt</option><option value="0">Mọi giá trị số</option></select></div>
+</div>
+<p class="note" style="margin-top:10px">Lần thử nghiệm (bấm để bật tắt):</p>
+<div class="chips" id="qSess"></div>
+<svg id="chart" height="300" role="img" aria-label="Biểu đồ giá trị theo thời gian"></svg>
+<p class="note">Trục ngang: phút kể từ đầu mỗi lần thử, để chồng các lần lên nhau. Đường xanh đậm là lần mới nhất.</p>
+<h3>Thống kê theo lần thử</h3>
+<div class="scroll" id="qStats"></div>
+<div class="row"><button class="alt" id="bExpStats">Xuất Excel</button></div>
+<h3>Giá trị đo (50 dòng đầu của lần thử đầu tiên được chọn)</h3>
+<div class="scroll" id="qRows"></div>
+</section>
+
+<section data-v="sosanh">
+<h2>So sánh lịch sử một thông số</h2>
+<div class="grid"><div><label for="cEq">Số động cơ</label><select id="cEq"></select></div><div><label for="cParam">Thông số</label><select id="cParam"></select></div></div>
+<svg id="cChart" height="260" role="img" aria-label="Xu hướng giá trị trung bình qua các lần thử" style="margin-top:16px"></svg>
+<p class="note">Chấm là giá trị trung bình, vạch dọc là khoảng Min đến Max của từng lần thử.</p>
+<div class="scroll" id="cOut" style="margin-top:16px"></div>
+<div class="row"><button class="alt" id="bExpCmp">Xuất Excel</button></div>
+</section>
+
+<section data-v="thongso">
+<h2>Danh mục thông số chuẩn</h2>
+<p>Ánh xạ tên cột trong log về thông số chuẩn và đơn vị chuẩn. Thay đổi áp dụng cho các file nhập sau.</p>
+<div class="grid">
+<div><label for="pCode">Mã thông số</label><input id="pCode" placeholder="vd ENGINE_TEMP"></div>
+<div><label for="pAlias">Tên cột trong log (alias)</label><input id="pAlias" placeholder="vd Engine Temp"></div>
+<div><label for="pUnit">Đơn vị chuẩn</label><input id="pUnit" placeholder="vd degC"></div>
+<div><label for="pMin">Ngưỡng dưới</label><input id="pMin" inputmode="decimal"></div>
+<div><label for="pMax">Ngưỡng trên</label><input id="pMax" inputmode="decimal"></div>
+</div>
+<p class="note perm" data-noperm="params">Chỉ Admin được sửa thông số chuẩn, alias và đơn vị.</p>
+<div class="row"><button id="bParam" data-perm="params">Lưu thông số</button></div>
+<div class="scroll" id="pTbl"></div>
+<h3>Quy tắc đổi đơn vị</h3>
+<div class="scroll" id="uTbl"></div>
+</section>
+
+<section data-v="taikhoan">
+<h2>Tài khoản và phân quyền</h2>
+<h3>Quyền theo vai trò</h3>
+<div class="scroll" id="rTbl"></div>
+<h3>Danh sách tài khoản</h3>
+<div class="scroll" id="usTbl"></div>
+<h3>Thêm tài khoản</h3>
+<div class="grid">
+<div><label for="nUser">Tài khoản</label><input id="nUser" autocomplete="off"></div>
+<div><label for="nName">Họ tên</label><input id="nName" autocomplete="off"></div>
+<div><label for="nPass">Mật khẩu</label><input id="nPass" type="password" autocomplete="new-password"></div>
+<div><label for="nRole">Vai trò</label><select id="nRole"><option value="viewer">Viewer</option><option value="engineer" selected>Engineer</option><option value="admin">Admin</option></select></div>
+</div>
+<div class="row"><button id="bAddUser">Thêm tài khoản</button></div>
+</section>
+
+<section data-v="saoluu">
+<h2>Sao lưu và phục hồi</h2>
+<p>Bản 1 lưu toàn bộ dữ liệu trong một file SQLite trên máy này. Sao lưu tạo bản sao của file đó. Có thể chọn thư mục trên ổ cứng ngoài. Phục hồi đưa DB về đúng thời điểm sao lưu; trước khi ghi đè, chương trình tự giữ lại một bản DB hiện tại.</p>
+<div class="grid"><div><label for="bkDir">Thư mục sao lưu (để trống là thư mục mặc định)</label><input id="bkDir" autocomplete="off"></div></div>
+<div class="row"><button class="alt" id="bBkPick">Chọn thư mục…</button><button id="bBk">Sao lưu ngay</button><button class="alt" id="bBkList">Xem các bản trong thư mục</button></div>
+<div class="scroll" id="bkTbl"></div>
+<h3>Phục hồi từ file khác</h3>
+<div class="grid"><div><label for="rsPath">Đường dẫn file .db</label><input id="rsPath" autocomplete="off" placeholder="vd E:\ETDMS_backup\etdms_20261223_101500.db"></div></div>
+<div class="row"><button class="red" id="bRs">Phục hồi từ file này</button></div>
+<p class="note">File SQLite không mã hóa: ai mở được thư mục sao lưu đều đọc được.</p>
+</section>
+
+<section data-v="nhatky">
+<h2>Nhật ký thao tác</h2>
+<div class="scroll log" id="logTbl"></div>
+</section>
+
+</div></main>
+<footer class="status"><span class="dbl" id="dbLbl"></span><span id="flow" class="flowin"></span></footer>
+</div>
+<div id="toast" role="status"></div>
+<div class="modal" id="modal" hidden><div id="modalBox"></div></div>
+<script>
+'use strict';
+// =====================================================================
+// ETDMS Bản 1 - giao diện. Mọi dữ liệu lấy từ máy chủ cục bộ qua /api/*.
+// Quyền được kiểm tra ở máy chủ; phần giao diện chỉ ẩn/khóa nút cho dễ dùng.
+// =====================================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const ROLE_LBL = {viewer: 'Viewer', engineer: 'Engineer', admin: 'Admin'};
+const ROLE_PERMS = {
+  viewer: ['read'],
+  engineer: ['read', 'scan', 'import', 'assembly'],
+  admin: ['read', 'scan', 'import', 'assembly', 'params', 'delete', 'users', 'backup', 'restore'],
+};
+let ME = null;                      // tài khoản đang đăng nhập
+const can = p => !!ME && ME.perms.includes(p);
+const fmt = (v, d = 3) => v == null || v === '' ? '' : (typeof v === 'number' ? (Math.abs(v) >= 1e6 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(3) : +v.toFixed(d)).toLocaleString('vi-VN') : esc(v));
+const today = () => new Date().toISOString().slice(0, 10);
+const ini = u => (u.name || u.username).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+
+// ---------- Gọi API ----------
+async function api(path, opt = {}) {
+  const init = {method: opt.method || (opt.body !== undefined || opt.form ? 'POST' : 'GET'), headers: {}};
+  if (opt.form) init.body = opt.form;
+  else if (opt.body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opt.body); }
+  document.body.classList.add('busy');
+  try {
+    const r = await fetch(path, init);
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401 && path !== '/api/login') { showLogin(); throw new Error(data.error || 'Chưa đăng nhập'); }
+    if (!r.ok) throw new Error(data.error || `Lỗi ${r.status}`);
+    return data;
+  } finally { document.body.classList.remove('busy'); }
+}
+// Chạy hàm, lỗi thì hiện thông báo thay vì làm hỏng giao diện
+const safe = fn => async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message); } };
+let toastT;
+function toast(msg, ms = 4500) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', ms); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+}
+function table(cols, rows, opt = {}) {
+  if (!rows.length) return `<p class="note">${opt.empty || 'Chưa có dữ liệu.'}</p>`;
+  return `<table class="stack"><thead><tr>${cols.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => {
+    const v = c[2] ? c[2](r) : (typeof r[c[0]] === 'number' ? fmt(r[c[0]]) : esc(r[c[0]]));
+    return `<td${typeof r[c[0]] === 'number' && !c[2] ? ' class="n"' : ''}>${v ?? ''}</td>`;
+  }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+// Hộp thoại xác nhận/nhập liệu riêng (không dùng confirm() để giữ phong cách ứng dụng)
+function dialog(title, html, okLabel = 'Đồng ý', danger = false) {
+  return new Promise(res => {
+    $('modalBox').innerHTML = `<h3>${esc(title)}</h3>${html}<div class="row" style="justify-content:flex-end"><button class="alt" id="mdNo">Hủy</button><button id="mdOk" class="${danger ? 'red' : ''}">${esc(okLabel)}</button></div>`;
+    $('modal').hidden = false;
+    const done = v => { $('modal').hidden = true; res(v); };
+    $('mdNo').onclick = () => done(null);
+    $('mdOk').onclick = () => done(Object.fromEntries([...$('modalBox').querySelectorAll('input')].map(i => [i.id, i.value])));
+    ($('modalBox').querySelector('input') || $('mdOk')).focus();
+  });
+}
+
+// ---------- Đăng nhập ----------
+let USERS = [], lgPick = null;
+async function showLogin() {
+  ME = null; const L = $('login'); L.classList.remove('off', 'pick', 'setup'); lgPick = null;
+  $('lgAv').textContent = '?'; $('lgMsg').textContent = '';
+  const me = await fetch('/api/me').then(r => r.json()).catch(() => ({}));
+  if (me.need_setup) {
+    L.classList.add('setup'); $('lgName').textContent = 'Chào mừng';
+    $('lgRole').textContent = 'Lần chạy đầu tiên: tạo tài khoản quản trị'; setTimeout(() => $('suPw').focus(), 100); return;
+  }
+  $('lgName').textContent = 'Chọn tài khoản'; $('lgRole').textContent = 'Chọn tài khoản ở góc dưới bên trái';
+  USERS = await fetch('/api/login_users').then(r => r.json()).catch(() => []);
+  $('lgUsers').innerHTML = USERS.map(u => `<button type="button" data-u="${esc(u.username)}"><i>${esc(ini(u))}</i><span>${esc(u.name)}<small>${esc(u.username)} · ${ROLE_LBL[u.role] || u.role}</small></span></button>`).join('');
+  if (USERS.length === 1) pickUser(USERS[0]);
+}
+function pickUser(u) {
+  lgPick = u; const L = $('login');
+  L.classList.remove('pick'); void L.offsetWidth;            // chạy lại hiệu ứng mỗi lần chọn
+  $('lgAv').textContent = ini(u); $('lgName').textContent = u.name; $('lgRole').textContent = `${u.username} · ${ROLE_LBL[u.role] || u.role}`;
+  $('lgMsg').textContent = ''; $('lgPw').value = ''; $('lgPw').type = 'password';
+  L.classList.add('pick');
+  $('lgUsers').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.u === u.username));
+  setTimeout(() => $('lgPw').focus(), 150);
+}
+$('lgUsers').addEventListener('click', e => { const b = e.target.closest('button[data-u]'); if (b) pickUser(USERS.find(u => u.username === b.dataset.u)); });
+function loginFail(msg) {
+  $('lgMsg').textContent = msg; const B = $('lgBox'); B.classList.remove('shake'); void B.offsetWidth; B.classList.add('shake');
+}
+$('lgForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!lgPick) return;
+  try { const r = await api('/api/login', {body: {username: lgPick.username, password: $('lgPw').value}}); enterApp(r); }
+  catch (err) { loginFail(err.message === 'Sai tài khoản hoặc mật khẩu' ? 'Mật khẩu không đúng. Hãy thử lại.' : err.message); $('lgPw').select(); }
+});
+$('setupForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('suPw').value !== $('suPw2').value) return loginFail('Hai lần nhập mật khẩu không khớp');
+  try { enterApp(await api('/api/setup', {body: {username: $('suUser').value.trim(), password: $('suPw').value}})); }
+  catch (err) { loginFail(err.message); }
+});
+// Nút con mắt: giữ để xem mật khẩu, thả ra thì ẩn (giống Windows 10)
+$('lgEye').addEventListener('pointerdown', e => { e.preventDefault(); $('lgPw').type = 'text'; });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('lgEye').addEventListener(ev, () => $('lgPw').type = 'password'));
+function tick() { const d = new Date(); $('lgTime').textContent = d.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}); $('lgDate').textContent = d.toLocaleDateString('vi-VN', {weekday: 'long', day: 'numeric', month: 'long'}); }
+tick(); setInterval(tick, 15000);
+
+function enterApp(r) {
+  ME = r.user; $('lgPw').value = ''; $('login').classList.add('off');
+  $('uName').textContent = `${ME.name} · ${ROLE_LBL[ME.role]}`; $('uIni').textContent = ini(ME);
+  $('uMenuHead').textContent = `${ME.username} · ${ROLE_LBL[ME.role]}`;
+  $('dbLbl').textContent = 'SQLite: ' + (r.db || '').replace(/^sqlite:\/\/\//, '');
+  $('dataNote').textContent = 'Bản 1 · dữ liệu lưu trên máy này.';
+  applyRole(); refreshStatus(); route();
+}
+function applyRole() {
+  document.querySelectorAll('[data-perm]').forEach(e => { if (e.tagName === 'A') e.hidden = !can(e.dataset.perm); else e.disabled = !can(e.dataset.perm); });
+  document.querySelectorAll('[data-noperm]').forEach(e => e.hidden = can(e.dataset.noperm));
+  $('drop').classList.toggle('off', !can('import'));
+}
+
+// ---------- Menu tài khoản ----------
+$('bUser').addEventListener('click', e => { e.stopPropagation(); $('uMenu').hidden = !$('uMenu').hidden; });
+document.addEventListener('click', e => { if (!e.target.closest('#uMenu')) $('uMenu').hidden = true; });
+$('mOut').addEventListener('click', safe(async () => { await api('/api/logout', {body: {}}); showLogin(); }));
+$('mData').addEventListener('click', safe(async () => { const r = await api('/api/open_folder', {body: {}}); toast('Thư mục dữ liệu: ' + r.path); }));
+$('mPw').addEventListener('click', safe(async () => {
+  const v = await dialog('Đổi mật khẩu', `<label for="pwOld">Mật khẩu hiện tại</label><input id="pwOld" type="password"><label for="pwNew" style="margin-top:8px">Mật khẩu mới</label><input id="pwNew" type="password"><label for="pwNew2" style="margin-top:8px">Nhập lại</label><input id="pwNew2" type="password">`, 'Đổi');
+  if (!v) return; if (v.pwNew !== v.pwNew2) return toast('Hai lần nhập mật khẩu mới không khớp');
+  toast((await api('/api/password', {body: {old: v.pwOld, new: v.pwNew}})).msg);
+}));
+
+// ---------- Điều hướng ----------
+const VIEWS = [...document.querySelectorAll('section[data-v]')].map(s => s.dataset.v);
+const LOADERS = {};                 // hàm nạp dữ liệu khi mở từng mục
+function route() {
+  if (!ME) return;
+  let v = location.hash.slice(1);
+  if (!VIEWS.includes(v) || document.querySelector(`nav a[href="#${v}"]`)?.hidden) v = 'lapghep';
+  document.querySelectorAll('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === v));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + v));
+  $('tview').textContent = document.querySelector(`nav a[href="#${v}"]`)?.textContent || '';
+  $('main').scrollTop = 0;
+  safe(LOADERS[v] || (() => {}))();
+}
+window.addEventListener('hashchange', route);
+async function refreshStatus() {
+  const s = await api('/api/summary').catch(() => null); if (!s) return;
+  $('flow').innerHTML = [[s.files, 'file log'], [s.rows, 'dòng đã đọc'], [s.issues, 'lỗi, cảnh báo'], [s.params, 'thông số'], [s.values, 'giá trị trong CSDL'], [s.sessions, 'lần thử'], [s.components, 'thành phần']]
+    .map(([n, l]) => `<span><b>${Number(n || 0).toLocaleString('vi-VN')}</b> ${l}</span>`).join('');
+}
+// Mở thư mục chứa file trong File Explorer
+async function openFolder(path) { await safe(api)('/api/open_folder', {body: {path}}); }
+async function exportTo(url) { const r = await api(url); toast(r.msg, 8000); openFolder(r.path); }
+
+// ---------- Cấu hình lắp ghép ----------
+let aSel = null, aParam = '';
+LOADERS.lapghep = async () => {
+  const comps = await api('/api/components');
+  $('aList').innerHTML = comps.map(c => `<option value="${esc(c)}">`).join('');
+  if (!$('aDate').value) $('aDate').value = today();
+  if (!$('eDate').value) $('eDate').value = today();
+  if (!$('aCode').value && comps.length) $('aCode').value = comps.find(c => /^DC/i.test(c)) || comps[0];
+  await renderAsm();
+};
+async function renderAsm() {
+  const code = $('aCode').value.trim().toUpperCase();
+  if (!code) { $('aFlow').innerHTML = ''; $('aPanel').innerHTML = '<p class="note">Nhập mã thành phần.</p>'; return; }
+  const root = await api(`/api/asm?code=${encodeURIComponent(code)}&at=${$('aDate').value}`);
+  if (!aSel || ![...root.chain, ...root.kids].includes(aSel)) aSel = code;
+  const node = (c, cls = '') => `<button class="anode ${cls} ${c === aSel ? 'sel' : ''}" data-c="${esc(c)}"><small>${esc(c.replace(/\d.*$/, ''))}</small><b>${esc(c)}</b><span>${root.counts[c] ?? 0} lần thử</span></button>`;
+  const kids = root.kids.length ? `<div class="acol">${root.kids.map(k => node(k)).join('')}</div><span class="aar">→</span>` : '';
+  $('aFlow').innerHTML = kids + root.chain.map((c, i) => node(c, i === 0 ? 'root' : '')).join('<span class="aar">→</span>');
+  const d = aSel === code ? root : await api(`/api/asm?code=${encodeURIComponent(aSel)}&at=${$('aDate').value}`);
+  if (!d.params.includes(aParam)) aParam = d.param;
+  const d2 = d.param === aParam ? d : await api(`/api/asm?code=${encodeURIComponent(aSel)}&at=${$('aDate').value}&param=${encodeURIComponent(aParam)}`);
+  $('eChild').value = aSel;
+  // Lịch sử lắp ghép dạng dòng thời gian
+  const H = d2.history, t = s => s ? new Date(s.replace(' ', 'T')).getTime() : Date.now();
+  let tl = '<p class="note">Chưa có lịch sử lắp ghép.</p>';
+  if (H.length) {
+    const t0 = Math.min(...H.map(h => t(h.tu_ngay))), t1 = Math.max(Date.now(), ...H.map(h => t(h.den_ngay))), W = x => ((x - t0) / (t1 - t0 || 1) * 100).toFixed(2);
+    const ticks = d2.stats.map(s => s.started_at).filter(Boolean).map(s => `<em style="left:${W(t(s))}%"></em>`).join('');
+    tl = `<div class="tl">${H.map(h => `<div><span>${h.thanh_phan === aSel ? 'Lắp vào' : 'Chứa'} <b>${esc(h.thanh_phan === aSel ? h.lap_vao : h.thanh_phan)}</b></span><i><i class="${h.den_ngay ? '' : 'open'}" style="left:${W(t(h.tu_ngay))}%;width:${(W(t(h.den_ngay)) - W(t(h.tu_ngay))).toFixed(2)}%"></i>${ticks}</i><span class="note">${esc((h.tu_ngay || '').slice(0, 10))} → ${esc(h.den_ngay ? h.den_ngay.slice(0, 10) : 'nay')}${h.nguoi_cap_nhat ? ' · ' + esc(h.nguoi_cap_nhat) : ''}</span></div>`).join('')}</div><p class="note">Thanh xanh là đang lắp. Vạch nhỏ là thời điểm các lần thử.</p>`;
+  }
+  const st = d2.stats, mx = Math.max(...st.map(s => Math.abs(s.mean || 0)), 1e-9);
+  $('aPanel').innerHTML = `<div class="apanel"><h2>${esc(aSel)}</h2>
+    <p>${d2.parent ? `Đang lắp vào <b>${esc(d2.parent)}</b>.` : 'Hiện không lắp vào thành phần nào.'}</p>
+    <h3>Lịch sử lắp ghép</h3>${tl}
+    <h3>Data thử nghiệm</h3>
+    ${d2.params.length ? `<div style="max-width:360px"><label for="aParam">Thông số</label><select id="aParam">${d2.params.map(p => `<option ${p === aParam ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
+    <div class="bars" style="margin-top:12px">${st.map((s, i) => `<div><b title="${esc(s.session)}">${esc(s.session)}</b><i class="${i === st.length - 1 ? 'first' : ''}" style="width:${(Math.abs(s.mean || 0) / mx * 100).toFixed(1)}%"></i><span>${fmt(s.mean)} ${esc(s.unit || '')}</span></div>`).join('')}</div>
+    ${table([['session', 'Lần thử'], ['started_at', 'Bắt đầu', r => esc((r.started_at || '').slice(0, 16))], ['chain', 'Cấu hình lúc thử'], ['n', 'Số giá trị'], ['min', 'Min'], ['max', 'Max'], ['mean', 'Trung bình'], ['std', 'Độ lệch chuẩn']], st)}`
+    : '<p class="note">Chưa có lần thử nào gắn với thành phần này.</p>'}</div>`;
+  $('aParam')?.addEventListener('change', e => { aParam = e.target.value; safe(renderAsm)(); });
+}
+$('aFlow').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { aSel = b.dataset.c; safe(renderAsm)(); } });
+let aT; $('aCode').addEventListener('input', () => { clearTimeout(aT); aT = setTimeout(() => { aSel = null; safe(renderAsm)(); }, 400); });
+$('aDate').addEventListener('change', () => safe(renderAsm)());
+$('bAsm').addEventListener('click', safe(async () => {
+  const r = await api('/api/asm', {body: {child: $('eChild').value, parent: $('eParent').value, date: $('eDate').value}});
+  $('eMsg').textContent = r.msg; toast(r.msg); $('eParent').value = ''; await LOADERS.lapghep(); refreshStatus();
+}));
+
+// ---------- Quét động cơ, Update ----------
+let SCAN = null;                    // {scan_id, engine, rows}
+LOADERS.quet = async () => { if (!SCAN) renderScan(); };
+$('bPick').addEventListener('click', safe(async () => { const r = await api('/api/pick_folder', {body: {}}); if (r.folder) $('sDir').value = r.folder; }));
+$('bScan').addEventListener('click', safe(async () => {
+  $('sMsg').textContent = 'Đang quét…';
+  try { SCAN = await api('/api/scan', {body: {engine: $('sEng').value, folder: $('sDir').value}}); }
+  finally { $('sMsg').textContent = ''; }
+  renderScan(); refreshStatus();
+}));
+function renderScan() {
+  const R = SCAN?.rows || [], c = f => R.filter(f).length;
+  const pend = c(r => r.status === 'pending');
+  $('sKpi').innerHTML = SCAN ? [[R.length, 'file khớp đúng mã'], [c(r => r.status === 'exists'), 'đã có trong DB'], [pend, 'đủ điều kiện, chờ Update'], [c(r => r.status === 'saved'), 'vừa lưu'], [c(r => r.status === 'fail'), 'không đạt, bỏ qua']]
+    .map(([n, l], i) => `<div><b class="big" ${i === 2 && n ? 'style="color:var(--red)"' : i === 4 && n ? 'style="color:var(--err)"' : ''}>${n}</b><span>${l}</span></div>`).join('') : '';
+  const DB = {exists: 'Có', pending: 'Chưa', fail: 'Chưa', saved: '<span class="ok">Vừa lưu</span>'};
+  $('sTbl').innerHTML = !SCAN ? '<p class="note">Chưa quét.</p>' : table([
+    ['rel', 'Path', r => `<span class="pathcell">${esc(r.rel)}</span>`],
+    ['tag', 'Tag động cơ', r => r.status === 'pending' ? `<select data-tag="${r.i}" ${can('scan') ? '' : 'disabled'}>${r.conflict && !r.tag ? '<option value="">Chọn tag…</option>' : ''}${r.candidates.map(t => `<option ${t === r.tag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${r.conflict ? '<div class="note perm">Path hoặc đầu file có mã khác, hãy chọn đúng tag</div>' : ''}` : esc(r.tag || '')],
+    ['chain', 'Cấu hình lúc thử', r => r.chain?.length ? esc(r.chain.join(' → ')) : '<span class="note">—</span>'],
+    ['first_ts', 'Bắt đầu', r => esc(r.first_ts || '')],
+    ['reasons', 'Kiểm tra điều kiện', r => r.status === 'fail' ? `<span class="q2">${esc(r.reasons.join('; '))}</span>` : 'Đạt'],
+    ['status', 'Có trong DB', r => DB[r.status] || esc(r.status)],
+    ['i', 'Thao tác', r => r.status === 'pending' ? `<button class="sm" data-up="${r.i}" ${can('scan') && r.tag ? '' : 'disabled'}>Update</button>` : ''],
+  ], R, {empty: `Không có file nào có mã ${esc(SCAN.engine)} trong path.`});
+  $('bUpAll').disabled = !can('scan') || !R.some(r => r.status === 'pending' && r.tag);
+  const bad = R.filter(r => r.status === 'fail');
+  $('sErr').innerHTML = !SCAN ? '<p class="note">Chưa có.</p>' : table([['rel', 'File', r => `<span class="pathcell">${esc(r.path)}</span>`], ['reasons', 'Lý do', r => esc(r.reasons.join('; '))]], bad, {empty: 'Không có file lỗi.'});
+  $('bCopyErr').disabled = $('bRepErr').disabled = !bad.length;
+}
+$('sTbl').addEventListener('change', safe(async e => {
+  const s = e.target.closest('select[data-tag]'); if (!s) return;
+  const r = SCAN.rows[+s.dataset.tag]; r.tag = s.value || null;
+  // Tag đổi thì cấu hình lắp ghép lúc thử cũng đổi theo
+  r.chain = r.tag && r.first_ts ? (await api('/api/chain', {body: {tag: r.tag, date: r.first_ts}})).chain : [];
+  renderScan();
+}));
+async function doUpdate(idx) {
+  const items = idx.map(i => ({i, tag: SCAN.rows[i].tag}));
+  const res = (await api('/api/update', {body: {scan_id: SCAN.scan_id, items}})).results;
+  let ok = 0; const msgs = [];
+  res.forEach(x => { const r = SCAN.rows[x.i]; if (x.ok) { r.status = 'saved'; r.tag = x.tag; ok++; } else msgs.push(`${r.rel}: ${x.msg}`); });
+  renderScan(); refreshStatus();
+  toast(`Đã lưu ${ok}/${res.length} file vào DB` + (msgs.length ? `. Không lưu: ${msgs.join(' | ')}` : ''), 8000);
+}
+$('sTbl').addEventListener('click', e => { const b = e.target.closest('button[data-up]'); if (b) safe(doUpdate)([+b.dataset.up]); });
+$('bUpAll').addEventListener('click', () => safe(doUpdate)(SCAN.rows.filter(r => r.status === 'pending' && r.tag).map(r => r.i)));
+$('bCopyErr').addEventListener('click', safe(async () => { const bad = SCAN.rows.filter(r => r.status === 'fail'); await copyText(bad.map(r => r.path).join('\r\n')); toast(`Đã sao chép ${bad.length} path vào clipboard`); }));
+$('bRepErr').addEventListener('click', safe(() => exportTo(`/api/scan_report?scan_id=${SCAN.scan_id}`)));
+
+// ---------- Nhập file ----------
+LOADERS.nhap = async () => {
+  const S = await api('/api/sessions');
+  $('sessTbl').innerHTML = table([['session', 'Lần thử'], ['equipment', 'Thiết bị'], ['started_at', 'Bắt đầu', r => esc((r.started_at || '').slice(0, 16))], ['files', 'Số file'], ['rows', 'Số dòng'],
+    ['x', '', r => can('delete') ? `<button class="alt sm" data-del="${esc(r.session)}">Xóa</button>` : '']], S);
+};
+async function importFiles(files) {
+  if (!can('import') || !files.length) return;
+  const f = new FormData();
+  [...files].forEach(x => f.append('files', x));
+  f.append('session', $('fSess').value.trim()); f.append('equipment', $('fEq').value.trim());
+  f.append('type', $('fType').value); f.append('auto', $('fAuto').checked ? '1' : '0');
+  $('impOut').innerHTML = '<p class="note">Đang nhập…</p>';
+  const r = await api('/api/import', {form: f}).catch(e => { $('impOut').innerHTML = ''; throw e; });
+  const ST = {imported: '<span class="ok">Đã nhập</span>', skipped: 'Bỏ qua (đã có)', rejected: '<span class="q2">Từ chối</span>', error: '<span class="q2">Lỗi</span>'};
+  $('impOut').innerHTML = table([['file', 'File'], ['status', 'Kết quả', x => (ST[x.status] || esc(x.status)) + (x.reason ? `<div class="note">${esc(x.reason)}</div>` : '')], ['rows', 'Dòng'], ['columns', 'Cột'], ['measurements', 'Giá trị'], ['errors', 'Lỗi'], ['warns', 'Cảnh báo']], r.results);
+  $('fFile').value = ''; LOADERS.nhap(); refreshStatus();
+}
+$('fFile').addEventListener('change', e => safe(importFiles)(e.target.files));
+$('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+$('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
+$('drop').addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); safe(importFiles)(e.dataTransfer.files); });
+$('sessTbl').addEventListener('click', safe(async e => {
+  const b = e.target.closest('button[data-del]'); if (!b) return;
+  if (!await dialog('Xóa lần thử', `<p>Xóa <b>${esc(b.dataset.del)}</b> cùng toàn bộ giá trị đo? Có thể quét và Update lại sau.</p>`, 'Xóa', true)) return;
+  toast((await api('/api/sessions/' + encodeURIComponent(b.dataset.del), {method: 'DELETE'})).msg); LOADERS.nhap(); refreshStatus();
+}));
+
+// ---------- Kiểm tra ----------
+LOADERS.kiemtra = async () => {
+  const F = await api('/api/files'), cur = $('kFile').value;
+  $('kFile').innerHTML = F.map(f => `<option value="${f.id}">${esc(f.file_name)} · ${esc(f.session)} · ${f.errors} lỗi, ${f.warns} cảnh báo</option>`).join('');
+  if (F.some(f => String(f.id) === cur)) $('kFile').value = cur;
+  await renderIssues(F);
+};
+async function renderIssues(F) {
+  const id = $('kFile').value; if (!id) { $('kOut').innerHTML = '<p class="note">Chưa có file nào trong CSDL.</p>'; return; }
+  F = F || await api('/api/files');
+  const f = F.find(x => String(x.id) === id), I = await api('/api/issues?file_id=' + id), c = l => I.filter(i => i.level === l).length;
+  $('kOut').innerHTML = `<div class="kpis"><div><b class="big">${Number(f.n_rows || 0).toLocaleString('vi-VN')}</b><span>dòng x ${f.n_columns} cột</span></div><div><b class="big" style="color:var(--err)">${c('ERROR')}</b><span>lỗi</span></div><div><b class="big">${c('WARN')}</b><span>cảnh báo</span></div><div><b class="big">${c('INFO')}</b><span>thông tin</span></div></div>
+    <p class="note">Nhập lúc ${esc((f.imported_at || '').slice(0, 16))} bởi ${esc(f.imported_by || '')}.</p>
+    ${table([['level', 'Mức', r => `<span class="tag ${esc(r.level)}">${esc(r.level)}</span>`], ['rule', 'Quy tắc'], ['column_name', 'Cột'], ['row_no', 'Dòng'], ['count', 'Số lượng'], ['message', 'Mô tả']], I, {empty: 'Không có lỗi.'})}`;
+}
+$('kFile').addEventListener('change', () => safe(renderIssues)());
+$('bExpIss').addEventListener('click', safe(() => exportTo('/api/export?kind=issues')));
+
+// ---------- Tra cứu, biểu đồ ----------
+const qOn = new Set();
+LOADERS.tracuu = async () => {
+  const E = await api('/api/equipments'), cur = $('qEq').value;
+  $('qEq').innerHTML = '<option value="">Tất cả</option>' + E.map(e => `<option>${esc(e)}</option>`).join('');
+  $('qEq').value = E.includes(cur) ? cur : (E[0] || '');
+  await qEqChanged();
+};
+async function qEqChanged() {
+  const eq = $('qEq').value, cur = $('qParam').value;
+  const P = await api('/api/params_of?equipment=' + encodeURIComponent(eq));
+  $('qParam').innerHTML = P.map(p => `<option>${esc(p)}</option>`).join('');
+  if (P.includes(cur)) $('qParam').value = cur;
+  const S = (await api('/api/sessions')).filter(s => !eq || s.equipment === eq);
+  qOn.clear(); S.slice(-3).forEach(s => qOn.add(s.session));
+  $('qSess').innerHTML = S.map(s => `<button data-s="${esc(s.session)}">${esc(s.session)}</button>`).join('') || '<span class="note">Chưa có lần thử.</span>';
+  await drawQuery();
+}
+async function drawQuery() {
+  $('qSess').querySelectorAll('button').forEach(b => b.classList.toggle('on', qOn.has(b.dataset.s)));
+  const p = $('qParam').value, ss = [...$('qSess').querySelectorAll('button.on')].map(b => b.dataset.s);
+  if (!p || !ss.length) { $('chart').innerHTML = ''; $('qStats').innerHTML = $('qRows').innerHTML = '<p class="note">Chọn thông số và lần thử.</p>'; return; }
+  const d = await api(`/api/series?param=${encodeURIComponent(p)}&sessions=${encodeURIComponent(ss.join(','))}&good=${$('qGood').value}&equipment=${encodeURIComponent($('qEq').value)}`);
+  lineChart($('chart'), d.series, ss);
+  $('qStats').innerHTML = table([['session', 'Lần thử'], ['unit', 'Đơn vị'], ['n', 'Số giá trị'], ['min', 'Min'], ['max', 'Max'], ['mean', 'Trung bình'], ['std', 'Độ lệch chuẩn']], d.stats);
+  $('qRows').innerHTML = table([['row_no', 'Dòng'], ['ts', 'Thời gian'], ['value_num', 'Giá trị'], ['value_text', 'Giá trị gốc (chữ hoặc số rất lớn)'], ['unit', 'Đơn vị'], ['quality', 'Chất lượng', r => r.quality ? `<span class="q${r.quality}">${r.quality}</span>` : '0']], d.rows);
+}
+// Biểu đồ đường SVG đơn giản, không cần thư viện ngoài (chạy offline)
+function lineChart(svg, series, order) {
+  const W = svg.clientWidth || 900, H = +svg.getAttribute('height'), m = {l: 64, r: 16, t: 12, b: 30};
+  const keys = order.filter(k => series[k]); const all = keys.flatMap(k => series[k].y);
+  if (!all.length) { svg.innerHTML = `<text x="20" y="40" fill="currentColor">Không có giá trị số.</text>`; return; }
+  const xs = keys.flatMap(k => series[k].x), x0 = Math.min(...xs), x1 = Math.max(...xs) || 1;
+  let y0 = Math.min(...all), y1 = Math.max(...all); if (y0 === y1) { y0 -= 1; y1 += 1; }
+  const X = v => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  const ticks = [0, .25, .5, .75, 1].map(f => y0 + f * (y1 - y0));
+  const grid = ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--grey)">${fmt(v)}</text>`).join('');
+  const xt = [0, .5, 1].map(f => x0 + f * (x1 - x0)).map(v => `<text x="${X(v)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--grey)">${fmt(v, 1)} phút</text>`).join('');
+  const lines = keys.map((k, i) => { const s = series[k], last = i === keys.length - 1;
+    return `<polyline fill="none" stroke="${last ? 'var(--red)' : 'var(--grey)'}" stroke-opacity="${last ? 1 : .55}" stroke-width="${last ? 2 : 1.2}" points="${s.x.map((x, j) => `${X(x).toFixed(1)},${Y(s.y[j]).toFixed(1)}`).join(' ')}"><title>${esc(k)}</title></polyline>`; }).join('');
+  const lg = keys.map((k, i) => `<tspan fill="${i === keys.length - 1 ? 'var(--red)' : 'var(--grey)'}">■ ${esc(k)}  </tspan>`).join('');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = grid + xt + lines + `<text x="${m.l}" y="${m.t + 4}" font-size="12">${lg}</text>`;
+}
+$('qEq').addEventListener('change', () => safe(qEqChanged)());
+$('qParam').addEventListener('change', () => safe(drawQuery)());
+$('qGood').addEventListener('change', () => safe(drawQuery)());
+$('qSess').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b) return; qOn.has(b.dataset.s) ? qOn.delete(b.dataset.s) : qOn.add(b.dataset.s); safe(drawQuery)(); });
+$('bExpStats').addEventListener('click', safe(() => exportTo(`/api/export?kind=stats&param=${encodeURIComponent($('qParam').value)}&sessions=${encodeURIComponent([...qOn].join(','))}`)));
+
+// ---------- So sánh lịch sử ----------
+LOADERS.sosanh = async () => {
+  const E = await api('/api/equipments'), cur = $('cEq').value;
+  $('cEq').innerHTML = E.map(e => `<option>${esc(e)}</option>`).join('');
+  if (E.includes(cur)) $('cEq').value = cur;
+  await cEqChanged();
+};
+async function cEqChanged() {
+  const cur = $('cParam').value, P = await api('/api/params_of?equipment=' + encodeURIComponent($('cEq').value));
+  $('cParam').innerHTML = P.map(p => `<option>${esc(p)}</option>`).join('');
+  if (P.includes(cur)) $('cParam').value = cur;
+  await drawCompare();
+}
+async function drawCompare() {
+  const p = $('cParam').value; if (!p) { $('cChart').innerHTML = ''; $('cOut').innerHTML = '<p class="note">Chưa có dữ liệu.</p>'; return; }
+  const D = await api(`/api/compare?param=${encodeURIComponent(p)}&equipment=${encodeURIComponent($('cEq').value)}`);
+  const svg = $('cChart'), W = svg.clientWidth || 900, H = +svg.getAttribute('height'), m = {l: 80, r: 80, t: 14, b: 44};
+  if (D.length) {
+    let y0 = Math.min(...D.map(d => d.min)), y1 = Math.max(...D.map(d => d.max)); if (y0 === y1) { y0 -= 1; y1 += 1; }
+    const X = i => m.l + (D.length === 1 ? .5 : i / (D.length - 1)) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = [0, .5, 1].map(f => y0 + f * (y1 - y0)).map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--grey)">${fmt(v)}</text>`).join('')
+      + `<polyline fill="none" stroke="var(--red)" stroke-width="1.5" points="${D.map((d, i) => `${X(i)},${Y(d.mean)}`).join(' ')}"/>`
+      + D.map((d, i) => `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(d.min)}" y2="${Y(d.max)}" stroke="var(--grey)" stroke-width="2"/><circle cx="${X(i)}" cy="${Y(d.mean)}" r="4.5" fill="var(--red)"><title>${esc(d.session)}: ${fmt(d.mean)}</title></circle><text x="${X(i)}" y="${H - 24}" text-anchor="middle" font-size="11" fill="var(--grey)">${esc((d.started_at || '').slice(0, 10))}</text><text x="${X(i)}" y="${H - 10}" text-anchor="middle" font-size="11">${esc(d.session.length > 18 ? d.session.slice(0, 17) + '…' : d.session)}</text>`).join('');
+  } else svg.innerHTML = '';
+  $('cOut').innerHTML = table([['session', 'Lần thử'], ['started_at', 'Ngày thử', r => esc((r.started_at || '').slice(0, 16))], ['unit', 'Đơn vị'], ['n', 'Số giá trị'], ['min', 'Min'], ['max', 'Max'], ['mean', 'Trung bình'], ['std', 'Độ lệch chuẩn'], ['delta_mean_vs_first', 'Chênh so với lần đầu'], ['delta_pct', 'Chênh (%)']], D);
+}
+$('cEq').addEventListener('change', () => safe(cEqChanged)());
+$('cParam').addEventListener('change', () => safe(drawCompare)());
+$('bExpCmp').addEventListener('click', safe(() => exportTo(`/api/export?kind=compare&param=${encodeURIComponent($('cParam').value)}&equipment=${encodeURIComponent($('cEq').value)}`)));
+
+// ---------- Thông số chuẩn ----------
+LOADERS.thongso = async () => {
+  const d = await api('/api/params');
+  $('pTbl').innerHTML = table([['code', 'Mã'], ['aliases', 'Alias'], ['std_unit', 'Đơn vị chuẩn'], ['valid_min', 'Ngưỡng dưới'], ['valid_max', 'Ngưỡng trên'], ['data_type', 'Kiểu']], d.params);
+  $('uTbl').innerHTML = table([['from_unit', 'Từ'], ['to_unit', 'Sang'], ['factor', 'Hệ số'], ['offset', 'Cộng thêm']], d.conv, {empty: 'Chưa có quy tắc.'});
+};
+$('pTbl').addEventListener('click', e => { const tr = e.target.closest('tr'); if (!tr || !tr.cells[0] || tr.parentElement.tagName !== 'TBODY') return; $('pCode').value = tr.cells[0].textContent; $('pUnit').value = tr.cells[2].textContent; $('pMin').value = tr.cells[3].textContent.replace(/\./g, '').replace(',', '.'); $('pMax').value = tr.cells[4].textContent.replace(/\./g, '').replace(',', '.'); });
+$('bParam').addEventListener('click', safe(async () => {
+  toast((await api('/api/params', {body: {code: $('pCode').value, alias: $('pAlias').value, unit: $('pUnit').value, min: $('pMin').value, max: $('pMax').value}})).msg);
+  $('pAlias').value = ''; LOADERS.thongso();
+}));
+
+// ---------- Tài khoản ----------
+const PERM_ROWS = [['read', 'Xem, tra cứu, biểu đồ, xuất Excel'], ['scan', 'Quét động cơ, Update vào DB'], ['import', 'Nhập file'], ['assembly', 'Cập nhật lắp ghép'], ['params', 'Sửa thông số chuẩn, alias'], ['delete', 'Xóa lần thử'], ['users', 'Quản lý tài khoản'], ['backup', 'Sao lưu'], ['restore', 'Phục hồi']];
+LOADERS.taikhoan = async () => {
+  $('rTbl').innerHTML = `<table><thead><tr><th>Quyền</th><th>Viewer</th><th>Engineer</th><th>Admin</th></tr></thead><tbody>${PERM_ROWS.map(([p, l]) => `<tr><td>${l}</td>${['viewer', 'engineer', 'admin'].map(r => `<td>${ROLE_PERMS[r].includes(p) ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const U = await api('/api/users');
+  $('usTbl').innerHTML = table([['username', 'Tài khoản', r => `<b>${esc(r.username)}</b>`], ['name', 'Họ tên'],
+    ['role', 'Vai trò', r => `<select data-role="${esc(r.username)}" ${r.username === ME.username ? 'disabled' : ''}>${Object.keys(ROLE_LBL).map(k => `<option value="${k}" ${k === r.role ? 'selected' : ''}>${ROLE_LBL[k]}</option>`).join('')}</select>`],
+    ['active', 'Trạng thái', r => r.active ? 'Đang dùng' : '<span class="q2">Đã khóa</span>'],
+    ['x', 'Thao tác', r => r.username === ME.username ? '<span class="note">Tài khoản của bạn</span>' : `<button class="alt sm" data-act="toggle" data-u="${esc(r.username)}">${r.active ? 'Khóa' : 'Mở khóa'}</button><button class="alt sm" data-act="password" data-u="${esc(r.username)}">Đặt lại mật khẩu</button>`]], U);
+};
+$('usTbl').addEventListener('change', safe(async e => { const s = e.target.closest('select[data-role]'); if (!s) return; await api('/api/users', {body: {action: 'role', username: s.dataset.role, role: s.value}}); toast(`Đã đổi vai trò ${s.dataset.role}`); }));
+$('usTbl').addEventListener('click', safe(async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const body = {action: b.dataset.act, username: b.dataset.u};
+  if (b.dataset.act === 'password') { const v = await dialog(`Đặt lại mật khẩu cho ${b.dataset.u}`, '<label for="rpw">Mật khẩu mới (từ 6 ký tự)</label><input id="rpw" type="password">', 'Đặt lại'); if (!v) return; body.password = v.rpw; }
+  await api('/api/users', {body}); toast('Đã cập nhật ' + b.dataset.u); LOADERS.taikhoan();
+}));
+$('bAddUser').addEventListener('click', safe(async () => {
+  await api('/api/users', {body: {action: 'add', username: $('nUser').value.trim().toLowerCase(), name: $('nName').value.trim(), password: $('nPass').value, role: $('nRole').value}});
+  toast('Đã thêm ' + $('nUser').value); ['nUser', 'nName', 'nPass'].forEach(i => $(i).value = ''); LOADERS.taikhoan();
+}));
+
+// ---------- Sao lưu, phục hồi ----------
+LOADERS.saoluu = async () => {
+  const d = await api('/api/backups?dir=' + encodeURIComponent($('bkDir').value.trim()));
+  if (!$('bkDir').placeholder) $('bkDir').placeholder = d.dir;
+  $('bkTbl').innerHTML = `<p class="note">Thư mục: ${esc(d.dir)}</p>` + table([['name', 'File'], ['at', 'Thời gian'], ['size', 'Dung lượng', r => (r.size / 1048576).toFixed(1) + ' MB'],
+    ['x', '', r => can('restore') ? `<button class="red sm" data-rs="${esc(r.path)}">Phục hồi</button>` : '']], d.files, {empty: 'Chưa có bản sao lưu nào trong thư mục này.'});
+};
+$('bBkPick').addEventListener('click', safe(async () => { const r = await api('/api/pick_folder', {body: {}}); if (r.folder) { $('bkDir').value = r.folder; LOADERS.saoluu(); } }));
+$('bBkList').addEventListener('click', () => safe(LOADERS.saoluu)());
+$('bBk').addEventListener('click', safe(async () => { toast((await api('/api/backup', {body: {dir: $('bkDir').value.trim()}})).msg, 8000); LOADERS.saoluu(); }));
+async function restore(path) {
+  if (!path) return toast('Chọn file sao lưu');
+  if (!await dialog('Phục hồi CSDL', `<p>Ghi đè CSDL hiện tại bằng:<br><code>${esc(path)}</code></p><p>Dữ liệu nhập sau thời điểm sao lưu sẽ không còn trong CSDL. Chương trình giữ lại một bản DB hiện tại trước khi ghi đè. Sau khi phục hồi cần đăng nhập lại.</p>`, 'Phục hồi', true)) return;
+  const r = await api('/api/restore', {body: {path}}); SCAN = null;
+  toast(r.msg, 10000); showLogin();
+}
+$('bkTbl').addEventListener('click', e => { const b = e.target.closest('button[data-rs]'); if (b) safe(restore)(b.dataset.rs); });
+$('bRs').addEventListener('click', () => safe(restore)($('rsPath').value.trim()));
+
+// ---------- Nhật ký ----------
+const ACT = {login: 'Đăng nhập', login_failed: 'Đăng nhập sai', logout: 'Đăng xuất', import: 'Nhập file', scan: 'Quét', assembly: 'Lắp ghép', backup: 'Sao lưu', restore: 'Phục hồi', export: 'Xuất Excel', delete_session: 'Xóa lần thử', param_upsert: 'Sửa thông số', user_add: 'Thêm tài khoản', user_role: 'Đổi vai trò', user_toggle: 'Khóa/mở tài khoản', user_password: 'Đặt lại mật khẩu', change_password: 'Đổi mật khẩu', scan_report: 'Lưu báo cáo lỗi'};
+LOADERS.nhatky = async () => {
+  $('logTbl').innerHTML = table([['at', 'Thời gian', r => esc((r.at || '').slice(0, 19))], ['username', 'Người dùng'], ['action', 'Thao tác', r => esc(ACT[r.action] || r.action)], ['object_id', 'Đối tượng'], ['detail', 'Chi tiết', r => `<span class="note">${esc(r.detail)}</span>`]], await api('/api/audit'));
+};
+
+// ---------- Khởi động ----------
+(async () => {
+  const me = await fetch('/api/me').then(r => r.json()).catch(() => ({}));
+  if (me.user) enterApp(me); else showLogin();
+})();
+</script>
+</body>
+</html>

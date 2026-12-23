@@ -1,0 +1,195 @@
+# ETDMS Bản 1 – Hệ thống quản lý dữ liệu thử nghiệm (một máy, SQLite)
+
+Thiết kế chi tiết: [docs/THIET_KE.md](docs/THIET_KE.md)
+
+## Phần mềm desktop (Bản 1)
+
+Giao diện kiểu ứng dụng Windows 10, có đăng nhập và phân quyền. Toàn bộ dữ liệu nằm trên máy này,
+chương trình chỉ nghe trên 127.0.0.1 nên máy khác trong mạng không truy cập được.
+
+### Chạy từ mã nguồn (Windows)
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m etdms.desktop          rem hoặc bấm đúp run_dev.bat
+```
+
+Lần chạy đầu tiên màn hình đăng nhập yêu cầu tạo tài khoản quản trị. Sau đó admin thêm tài khoản
+Engineer, Viewer trong mục Tài khoản.
+
+### Đóng gói thành exe
+
+Bấm đúp `build_exe.bat` (hoặc `pyinstaller --noconfirm --clean ETDMS.spec`). Kết quả:
+
+```
+dist\ETDMS\ETDMS.exe        file chạy
+dist\ETDMS\_internal\       thư viện đi kèm, không xóa
+dist\ETDMS\data\            tạo ra khi chạy lần đầu: DB, kho file gốc, sao lưu, file xuất, nhật ký
+```
+
+- Nên chép cả thư mục `dist\ETDMS` ra chỗ khác (vd `D:\ETDMS`) rồi dùng ở đó, không dùng trực tiếp trong `dist`.
+  PyInstaller xóa sạch `dist\ETDMS` mỗi lần build. `build_exe.bat` đã tự chuyển `dist\ETDMS\data` ra
+  `data_giu_lai\` trước khi build và trả lại sau đó, nhưng chạy `pyinstaller` bằng tay thì không có bước này.
+- Máy khác dùng được ngay, không cần cài Python.
+- Cửa sổ ứng dụng dùng Microsoft Edge WebView2, có sẵn trên Windows 10/11 đã cập nhật.
+  Máy thiếu WebView2 thì chương trình mở bằng trình duyệt mặc định.
+- Đặt exe trong thư mục không ghi được (vd `C:\Program Files`) thì dữ liệu chuyển sang `%LOCALAPPDATA%\ETDMS`.
+- Muốn để dữ liệu chỗ khác: đặt biến môi trường `ETDMS_DATA_DIR`, vd `D:\ETDMS_data`.
+- Khi cập nhật phiên bản mới: thay `ETDMS.exe` và `_internal`, giữ nguyên thư mục `data`.
+- Đổi biểu tượng: đặt file `.ico` và sửa dòng `icon=` trong `ETDMS.spec`.
+
+### Thư mục dữ liệu
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `data\etdms.db` | CSDL SQLite |
+| `data\archive\` | bản sao file log gốc, đặt tên theo SHA-256 |
+| `data\backup\` | bản sao lưu (mặc định; có thể chọn ổ cứng ngoài trên giao diện) |
+| `data\export\`, `data\reports\` | file Excel xuất ra, báo cáo lỗi khi quét |
+| `data\uploads\` | file nhập bằng mục Nhập file |
+| `data\secret.key` | khóa phiên đăng nhập, không chia sẻ |
+| `data\etdms.log` | nhật ký chạy chương trình, xem khi có lỗi |
+
+Bản 1 không mã hóa: ai mở được thư mục `data` đều đọc được DB. Cần bảo mật thì dùng Bản 2 (chưa làm).
+
+### Cấu trúc mã nguồn
+
+```
+run_etdms.py           điểm vào cho PyInstaller
+ETDMS.spec             cấu hình đóng gói
+etdms/desktop.py       khởi động: máy chủ cục bộ + cửa sổ ứng dụng
+etdms/paths.py         đường dẫn đúng cả khi chạy mã nguồn lẫn exe
+etdms/config.py        cấu hình, vị trí các thư mục dữ liệu
+etdms/web/app.py       API (đăng nhập, quét, Update, lắp ghép, tra cứu, sao lưu...)
+etdms/web/static/      giao diện
+etdms/*.py             lõi xử lý: parser, kiểm tra, chuẩn hóa, lưu DB, truy vấn, lắp ghép
+etdms/cli.py           dòng lệnh, dùng chung lõi với giao diện
+```
+
+## Mock data và kiểm thử
+
+- `mock_data/LOG/` là log giả cho DC32, DC33, DC320. Bảng `mock_data/MO_TA.md` ghi mỗi file thử nhánh nào trong flowchart
+  (hợp lệ, lỗi, trùng nội dung, xung đột tag, đơn vị degF, đơn vị lạ, 203 cột, số 10^20) và kết quả mong đợi.
+  `mock_data/lap_ghep.csv` là cấu hình lắp ghép DC → LK → TP mẫu. Sinh lại: `python tools/make_mock_data.py`.
+- Mở phần mềm có sẵn data mẫu: `python tools/nap_du_lieu_mau.py` rồi `python -m etdms.desktop`,
+  đăng nhập `admin / admin123` (hoặc `kythuat1 / kythuat123`, `xem1 / xem12345`). Chỉ dùng để thử.
+  Sau đó vào Quét động cơ, nhập `DC32`, thư mục `mock_data\LOG`, bấm Quét để thử Update và xung đột tag.
+- Test tự động: `pip install pytest` rồi `pytest -q` (15 test: quét, Update, xung đột tag, file trùng, đơn vị,
+  độ lệch chuẩn, số 10^20, lắp ghép, phân quyền, sao lưu và phục hồi).
+- GitHub Actions (`.github/workflows/ci.yml`): mỗi lần đẩy code sẽ chạy test trên Windows và Linux, rồi build
+  `ETDMS.exe`. Tải exe: tab Actions → lần chạy mới nhất → mục Artifacts → `ETDMS-windows`.
+
+## Dòng lệnh (tùy chọn)
+
+### Cài đặt
+
+```bash
+pip install -r requirements.txt
+```
+
+Mặc định dùng SQLite `data/etdms.db` tại thư mục đang chạy (chung DB với giao diện khi chạy cùng thư mục). Dùng PostgreSQL:
+
+```bash
+pip install "psycopg[binary]"
+export ETDMS_DB_URL=postgresql+psycopg://user:pass@host:5432/etdms   # Windows: set ETDMS_DB_URL=...
+```
+
+## Dùng nhanh
+
+```bash
+# 1. Tạo CSDL. Lần đầu sẽ hỏi mật khẩu cho tài khoản admin
+python -m etdms init-db
+
+# 2. Đăng nhập (phiên 8 giờ) và tạo tài khoản
+python -m etdms login admin
+python -m etdms user-add kythuat1 --role engineer --full-name "Kỹ thuật 1"
+python -m etdms user-add xem1 --role viewer
+
+# 3. Khai báo lắp ghép (ngày bắt đầu). Chuyển DC32 sang LK6: lệnh tự đóng lần lắp cũ
+python -m etdms asm-set LK5 TP4 --from 2025-12-01
+python -m etdms asm-set DC32 LK5 --from 2026-01-01
+python -m etdms asm-set DC32 LK6 --from 2026-05-21
+python -m etdms asm-set DC32 - --from 2026-12-01        # tháo ra
+
+# 4. Quét thư mục theo số động cơ: chỉ xem trước, chưa lưu
+python -m etdms scan "D:/LOG" --engine DC32 --copy      # --copy: đưa path file lỗi vào clipboard
+
+# 5. Update vào DB các file đủ điều kiện
+python -m etdms update "D:/LOG" --engine DC32 --all
+python -m etdms update "D:/LOG" --engine DC32 --file "DC32/DC33_de_nham.csv" --tag "DC32/DC33_de_nham.csv=DC33"
+
+# 6. Tra cứu
+python -m etdms asm-show DC32                           # chuỗi lắp ghép, lịch sử, data theo lần thử
+python -m etdms asm-show LK5 --at 2026-03-01 --param ENGINE_TEMP
+python -m etdms compare ENGINE_TEMP --equipment DC32 --out so_sanh.xlsx
+python -m etdms query --equipment DC32 --param ENGINE_TEMP --wide
+
+# 7. Sao lưu và phục hồi (admin)
+python -m etdms backup D:/backup/etdms_20261223.db
+python -m etdms restore D:/backup/etdms_20261223.db
+```
+
+Mọi lệnh có `--help`. Không muốn gõ mật khẩu (chạy tự động): đặt biến môi trường `ETDMS_PASSWORD`.
+
+## Quét động cơ và Update
+
+- Chỉ lấy file có đúng nguyên mã trong path: DC32 khớp `DC32/...`, `..._DC32_...`, không khớp `DC320`.
+- File đã có trong DB (so SHA-256 nội dung) được bỏ qua, kể cả khi bị copy sang thư mục khác.
+- Điều kiện tạm thời: định dạng hỗ trợ, có dòng dữ liệu, có cột thời gian, không có thời gian lỗi, có cột số. File không đạt được ghi vào `bao_cao_loi_<động cơ>_<thời điểm>.csv`.
+- Path hoặc đầu file có 2 mã động cơ (vd file `DC33_...` nằm trong thư mục `DC32/`) là xung đột tag: `update --all` bỏ qua file đó cho tới khi chọn bằng `--tag PATH=MÃ`. Tag chỉ được chọn trong các mã có trong path hoặc đầu file.
+- Mỗi file thành một lần thử (mã = tên file), tag = số động cơ.
+
+## Lắp ghép
+
+Data của LK, TP là các lần thử của động cơ đang lắp trong nó vào ngày thử. Chuyển DC32 từ LK5 sang LK6 không làm đổi data cũ của LK5. Chương trình chặn lắp vòng, chặn ngày lắp trước ngày lắp hiện tại.
+
+## Phân quyền
+
+| Vai trò | Quyền |
+|---|---|
+| viewer | xem, tra cứu, xuất file |
+| engineer | + quét, Update, nhập file, cập nhật lắp ghép |
+| admin | + thông số chuẩn, alias, đơn vị, xóa lần thử, tài khoản, sao lưu, phục hồi |
+
+Mật khẩu băm PBKDF2. Mọi thao tác ghi vào `audit_log` kèm tên người dùng, gồm cả đăng nhập sai.
+
+Lưu ý bảo mật: với SQLite, ai mở được thư mục chứa file `.db` vẫn copy và đọc được, phân quyền trong phần mềm không chặn được. Khi nhiều người dùng, đặt DB trên PostgreSQL ở máy chủ (`ETDMS_DB_URL=postgresql+psycopg://...`).
+
+## Phục hồi
+
+`restore` kiểm tra file sao lưu (đúng SQLite, `integrity_check`, đủ bảng), chép DB hiện tại ra `*_truoc_phuc_hoi_*.db`, rồi mới ghi đè. Sau đó quét và Update lại các file nhập sau thời điểm sao lưu. PostgreSQL: dùng `pg_dump` / `pg_restore`.
+
+## Dùng từ Python
+
+```python
+from etdms import models, query
+engine = models.get_engine("sqlite:///etdms.db")
+df = query.stats(engine, params=["ENGINE_TEMP"], equipment="ENG-01")   # Min/Max/Mean/Std theo lần thử
+```
+
+## Thêm định dạng log mới
+
+Tạo `etdms/parsers/myformat.py`:
+
+```python
+from . import ParsedTable, register
+
+@register("abc")                      # đuôi file .abc
+def parse_abc(path) -> ParsedTable:
+    df = ...                           # đọc file thành DataFrame, dtype=str, dòng đầu là tên cột
+    return ParsedTable(df=df, parser_name="", columns_raw=list(df.columns), meta={})
+```
+
+Rồi thêm `myformat` vào dòng `from . import delimited, excel, dat` cuối `parsers/__init__.py`.
+
+## Chạy thử với dữ liệu mẫu
+
+```bash
+python tests/make_sample.py sample_data     # 2 file 203 cột x 18.000 dòng + 1 file xlsx
+python -m etdms init-db
+python -m etdms import sample_data/run1_2026-01-10.csv --session RUN1 --equipment ENG-01 --auto-params
+```
+
+Kết quả đã chạy: mỗi file 203 x 18.000 (3,6 triệu giá trị) nhập khoảng 30 giây vào SQLite. Thống kê toàn CSDL khoảng 5 giây. Cột chứa số 10^20 (vượt 64-bit) nhập không lỗi.

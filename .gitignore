@@ -1,0 +1,15 @@
+# Dữ liệu khi chạy (DB, sao lưu, nhật ký) - không đưa lên git
+data/
+data_giu_lai/
+*.db
+*.log
+secret.key
+# Python, môi trường ảo, đóng gói
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+sample_data/

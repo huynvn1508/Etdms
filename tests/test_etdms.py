@@ -1,0 +1,195 @@
+"""Kiểm thử ETDMS Bản 1 theo các nhánh của flowchart quét động cơ.
+
+Chạy:  pip install pytest  rồi  pytest -q
+Các test trong phần "Luồng giao diện" chạy theo thứ tự, dùng chung một CSDL tạm.
+"""
+import math
+import sqlite3
+
+import numpy as np
+import pytest
+
+from etdms import models, query
+from etdms.pipeline import import_file
+from etdms.scan import code_regex, scan_folder, session_code_for
+
+
+# ======================= Kiểm thử đơn vị (mỗi test một CSDL riêng) =======================
+@pytest.fixture()
+def db(tmp_path):
+    eng = models.get_engine(f"sqlite:///{(tmp_path / 't.db').as_posix()}")
+    models.init_db(eng)
+    return eng, models.make_session_factory(eng)
+
+
+def test_khop_dung_ma_dong_co():
+    rx = code_regex("DC32")
+    assert rx.search("LOG/DC32/run.csv") and rx.search("2026_DC32_chay.csv")
+    assert not rx.search("LOG/DC320/run.csv") and not rx.search("XDC32.csv")
+
+
+def test_ma_lan_thu_co_tien_to_tag():
+    from pathlib import Path
+    assert session_code_for(Path("x/2026_DC32_run.csv"), "DC32") == "2026_DC32_run"
+    assert session_code_for(Path("x/run1.csv"), "DC32") == "DC32_run1"
+
+
+def test_quet_dc32_dung_cac_nhanh(db, mock_dir):
+    _, SF = db
+    with SF() as s:
+        rows = {r.rel: r for r in scan_folder(s, mock_dir / "LOG", "DC32")}
+    assert not any("DC320" in k for k in rows), "DC320 không được lấy khi quét DC32"
+    assert rows["DC32/2026-01-10_DC32_chay_thu.csv"].status == "pending"
+    assert rows["DC32/DC33_chay_thu_de_nham.csv"].conflict
+    assert rows["DC32/2026-08-01_DC32_dau_file_ghi_DC33.csv"].conflict          # mã khác ở dòng chú thích
+    fails = {k for k, r in rows.items() if r.status == "fail"}
+    assert fails == {f"DC32/loi/{n}" for n in ("DC32_rong.csv", "DC32_khong_co_thoi_gian.csv",
+                                                "DC32_thoi_gian_hong.csv", "DC32_chi_co_chu.csv", "DC32_bien_ban.docx")}
+
+
+def test_chon_thang_thu_muc_dc32(db, mock_dir):
+    """Chọn thẳng thư mục .../DC32: file bên trong vẫn được lấy (so khớp đường dẫn đầy đủ)."""
+    _, SF = db
+    with SF() as s:
+        rows = scan_folder(s, mock_dir / "LOG" / "DC32" / "sao_chep", "DC32")
+    assert len(rows) == 1 and rows[0].status == "pending"
+
+
+def test_so_lon_10_mu_20_khong_tran(db, mock_dir):
+    eng, SF = db
+    r = import_file(eng, SF, mock_dir / "LOG/DC32/2026-11-12_DC32_203_cot.csv", "S1", "DC32", auto_params=True)
+    assert r["status"] == "imported" and r["columns"] == 203
+    with sqlite3.connect(eng.url.database) as c:
+        txt = c.execute("SELECT value_text FROM measurement WHERE raw_name='Counter_ID' AND row_no=1").fetchone()[0]
+    assert txt == str(10 ** 20)                                  # giữ nguyên chuỗi gốc
+
+
+def test_do_lech_chuan_voi_gia_tri_lon(db, mock_dir):
+    """Bộ đếm 10^20 + 65536*i: công thức cũ sumsq - n*mean^2 ra sai hàng triệu lần."""
+    eng, SF = db
+    import_file(eng, SF, mock_dir / "LOG/DC33/2026-02-01_DC33_chay_thu.csv", "S1", "DC33", auto_params=True)
+    st = query.stats(eng, params=["COUNTER_ID"])
+    v = np.array([float(10 ** 20 + 65536 * i) for i in range(1800)])
+    assert math.isclose(st["std"].iloc[0], v.std(ddof=1), rel_tol=1e-3)
+
+
+def test_doi_don_vi_va_don_vi_la(db, mock_dir):
+    eng, SF = db
+    L = mock_dir / "LOG/DC32"
+    import_file(eng, SF, L / "2026-01-10_DC32_chay_thu.csv", "A", "DC32", auto_params=True)
+    import_file(eng, SF, L / "2026-10-05_DC32_nhiet_do_F.csv", "B", "DC32", auto_params=True)
+    r = import_file(eng, SF, L / "2026-07-07_DC32_don_vi_la.csv", "C", "DC32", auto_params=True)
+    assert any(i["rule"] == "unit" and i["level"] == "ERROR" for i in r["issues"])
+    st = query.stats(eng, params=["ENGINE_TEMP"], good_only=True).set_index("session")
+    assert st.loc["B", "unit"] == "degC" and 79 < st.loc["B", "mean"] < 81      # degF đã đổi sang degC
+    assert "C" not in st.index                                                  # đơn vị lạ bị loại
+    allst = query.stats(eng, params=["ENGINE_TEMP"], group_by_session=False)
+    assert "trộn đơn vị" in allst["unit"].iloc[0]
+
+
+def test_khong_ghi_nham_sang_dong_co_khac(db, mock_dir):
+    eng, SF = db
+    import_file(eng, SF, mock_dir / "LOG/DC33/2026-02-01_DC33_chay_thu.csv", "RUN1", "DC33", auto_params=True)
+    with pytest.raises(ValueError):
+        import_file(eng, SF, mock_dir / "LOG/DC32/2026-03-15_DC32_chay_thu.txt", "RUN1", "DC32", auto_params=True)
+
+
+def test_file_trung_noi_dung_bi_bo_qua(db, mock_dir):
+    eng, SF = db
+    L = mock_dir / "LOG/DC32"
+    assert import_file(eng, SF, L / "2026-01-10_DC32_chay_thu.csv", "A", "DC32", auto_params=True)["status"] == "imported"
+    r = import_file(eng, SF, L / "sao_chep/2026-01-10_DC32_chay_thu_ban_sao.csv", "B", "DC32", auto_params=True)
+    assert r["status"] == "skipped"
+
+
+# ======================= Luồng giao diện (API), chạy theo thứ tự =======================
+@pytest.fixture(scope="module")
+def client():
+    from etdms.web.app import app
+    app.config["TESTING"] = True
+    return app.test_client()
+
+
+def login(c, user, pw):
+    c.post("/api/logout")
+    return c.post("/api/login", json={"username": user, "password": pw})
+
+
+def test_api_lan_dau_tao_admin_va_tai_khoan(client):
+    assert client.get("/api/me").json["need_setup"] is True
+    assert client.post("/api/setup", json={"username": "admin", "password": "admin123"}).status_code == 200
+    for u, r in (("kythuat1", "engineer"), ("xem1", "viewer")):
+        assert client.post("/api/users", json={"action": "add", "username": u, "name": u, "password": u + "pw1",
+                                               "role": r}).status_code == 200
+    assert [u["username"] for u in client.get("/api/login_users").json] == ["admin", "kythuat1", "xem1"]
+    assert login(client, "admin", "sai").status_code == 401
+
+
+def test_api_lap_ghep(client, mock_dir):
+    import csv
+    login(client, "kythuat1", "kythuat1pw1")
+    for row in csv.DictReader(open(mock_dir / "lap_ghep.csv", encoding="utf-8")):
+        r = client.post("/api/asm", json={"child": row["thanh_phan"], "parent": row["lap_vao"], "date": row["tu_ngay"]})
+        assert r.status_code == 200, r.json
+    # Lắp vòng lặp bị chặn
+    assert client.post("/api/asm", json={"child": "TP3", "parent": "DC32", "date": "2026-12-01"}).status_code == 400
+    d = client.get("/api/asm?code=DC32&at=2026-03-01").json
+    assert d["chain"] == ["DC32", "LK5", "TP4"]
+    assert client.get("/api/asm?code=DC32&at=2026-12-01").json["chain"] == ["DC32", "LK6", "TP3"]
+
+
+def test_api_quet_va_update(client, mock_dir):
+    login(client, "kythuat1", "kythuat1pw1")
+    sc = client.post("/api/scan", json={"engine": "DC32", "folder": str(mock_dir / "LOG")}).json
+    rows = {r["rel"]: r for r in sc["rows"]}
+    ok = [r for r in sc["rows"] if r["status"] == "pending" and not r["conflict"]]
+    res = client.post("/api/update", json={"scan_id": sc["scan_id"], "items": [{"i": r["i"], "tag": "DC32"} for r in ok]}).json
+    saved = [x for x in res["results"] if x["ok"]]
+    assert len(saved) == len(ok) - 1                       # bản sao trùng nội dung bị bỏ qua
+    # Xung đột tag: không chọn tag thì không lưu; chọn tag ngoài danh sách cũng bị từ chối
+    conf = rows["DC32/DC33_chay_thu_de_nham.csv"]
+    bad = client.post("/api/update", json={"scan_id": sc["scan_id"], "items": [{"i": conf["i"], "tag": "DC99"}]}).json
+    assert not bad["results"][0]["ok"]
+    good = client.post("/api/update", json={"scan_id": sc["scan_id"], "items": [{"i": conf["i"], "tag": "DC33"}]}).json
+    assert good["results"][0]["ok"]
+    sess = {s["session"]: s["equipment"] for s in client.get("/api/sessions").json}
+    assert sess["DC33_chay_thu_de_nham"] == "DC33"
+    # Quét lại: các file đã lưu hiện "đã có trong DB"
+    again = client.post("/api/scan", json={"engine": "DC32", "folder": str(mock_dir / "LOG")}).json
+    assert {r["rel"] for r in again["rows"] if r["status"] == "exists"} >= {"DC32/2026-01-10_DC32_chay_thu.csv",
+                                                                             "DC32/sao_chep/2026-01-10_DC32_chay_thu_ban_sao.csv"}
+    rep = client.get(f"/api/scan_report?scan_id={again['scan_id']}").json
+    assert rep["path"].endswith(".csv")
+
+
+def test_api_tra_cuu_so_sanh(client):
+    login(client, "xem1", "xem1pw1")
+    cmp = client.get("/api/compare?param=ENGINE_TEMP&equipment=DC32").json
+    assert len(cmp) >= 5 and all(r["unit"] == "degC" for r in cmp)      # file đơn vị lạ bị loại
+    tp3 = client.get("/api/asm?code=TP3&at=2026-12-23").json
+    assert tp3["counts"]["TP3"] >= 3                                     # lần thử của DC32 khi lắp trong LK6
+
+
+def test_api_phan_quyen(client):
+    login(client, "xem1", "xem1pw1")
+    assert client.post("/api/scan", json={"engine": "DC32", "folder": "."}).status_code == 403
+    assert client.post("/api/asm", json={"child": "DC32", "parent": "LK5", "date": "2026-12-20"}).status_code == 403
+    login(client, "kythuat1", "kythuat1pw1")
+    assert client.post("/api/params", json={"code": "X"}).status_code == 403
+    assert client.delete("/api/sessions/DC33_chay_thu_de_nham").status_code == 403
+    assert client.get("/api/users").status_code == 403
+    assert client.post("/api/backup", json={}).status_code == 403
+    assert client.get("/api/me", headers={"Host": "evil.example"}).status_code == 403
+
+
+def test_api_sao_luu_phuc_hoi(client):
+    login(client, "admin", "admin123")
+    n0 = len(client.get("/api/sessions").json)
+    assert client.post("/api/backup", json={}).status_code == 200
+    path = client.get("/api/backups").json["files"][0]["path"]
+    assert client.delete("/api/sessions/DC33_chay_thu_de_nham").status_code == 200
+    assert len(client.get("/api/sessions").json) == n0 - 1
+    assert client.post("/api/restore", json={"path": __file__}).status_code == 400      # không phải SQLite
+    assert client.post("/api/restore", json={"path": path}).status_code == 200
+    login(client, "admin", "admin123")
+    assert len(client.get("/api/sessions").json) == n0
