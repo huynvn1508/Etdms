@@ -1,0 +1,10 @@
+{
+  "description": "Quản lý dữ liệu thử nghiệm động cơ với tra cứu lắp ghép, kiểm tra file log, biểu đồ và so sánh lịch sử cho kỹ sư và quản trị viên.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

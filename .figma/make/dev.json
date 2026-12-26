@@ -1,0 +1,4 @@
+{
+  "installOn": ["make-preview/package.json", "make-preview/pnpm-lock.yaml"],
+  "restartOn": ["index.html", "demo/**", "mock_data/**", "make-preview/index.html", "make-preview/src/**", "make-preview/public/**", "make-preview/vite.config.ts", "make-preview/.figma/make/site.json"]
+}
