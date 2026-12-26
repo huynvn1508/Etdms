@@ -4,6 +4,8 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
+from sqlalchemy import text
+
 REQUIRED_TABLES = {"test_session", "source_file", "measurement", "app_user"}
 
 
@@ -54,3 +56,26 @@ def restore_sqlite_file(db_path: str | Path, src: str | Path, user: str | None) 
                   (datetime.now().isoformat(" "), user, "restore",
                    json.dumps({"from": src.name, "safety": safety.name if safety else None}, ensure_ascii=False)))
     return safety
+
+
+# Bản cũ chưa bật khóa ngoại: import --force xóa source_file nhưng để lại dòng con. SQLite dùng lại id vừa xóa,
+# nên dòng cũ hoặc mồ côi (không còn file), hoặc nằm lẫn với dòng mới của cùng file (trùng cột và số dòng).
+_STALE = {
+    "measurement": "source_file_id, raw_name, row_no",
+    "validation_issue": "source_file_id, level, rule, column_name, row_no, message",
+}
+
+
+def _stale_where(table: str) -> str:
+    return (f"source_file_id NOT IN (SELECT id FROM source_file) "
+            f"OR id NOT IN (SELECT MAX(id) FROM {table} GROUP BY {_STALE[table]})")
+
+
+def count_stale_rows(conn) -> dict[str, int]:
+    return {t: conn.execute(text(f"SELECT COUNT(*) FROM {t} WHERE {_stale_where(t)}")).scalar() for t in _STALE}
+
+
+def delete_stale_rows(conn) -> None:
+    """Xóa dòng mồ côi và dòng trùng, giữ dòng ghi sau cùng. Sao lưu DB trước khi gọi."""
+    for t in _STALE:
+        conn.execute(text(f"DELETE FROM {t} WHERE {_stale_where(t)}"))

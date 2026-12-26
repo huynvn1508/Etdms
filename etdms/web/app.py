@@ -6,19 +6,26 @@ Mọi API kiểm tra đăng nhập và quyền theo vai trò giống bản dòng
 """
 import csv
 import io
+import logging
 import os
+import queue
+import re
 import secrets
 import shutil
 import subprocess
 import sys
+import threading
+import time
 import uuid
 from datetime import datetime
 from functools import wraps
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pandas as pd
 from flask import Flask, jsonify, request, send_from_directory, session
 from sqlalchemy import delete, func, select, text
+from sqlalchemy.exc import OperationalError
 
 from .. import assembly as asm
 from .. import auth, config, models, query, report
@@ -36,8 +43,13 @@ app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 ** 3   # cho phép tải lên file l
 ENGINE = models.get_engine(config.DB_URL)
 models.init_db(ENGINE)                         # lần chạy đầu: tạo bảng
 SF = models.make_session_factory(ENGINE)
+auth.drop_engineer_role(SF)                    # DB cũ còn vai trò engineer: chuyển thành viewer
 PICK_FOLDER = None                             # cửa sổ desktop gán hàm chọn thư mục (xem desktop.py)
 SCANS: dict[str, dict] = {}          # kết quả quét đang chờ Update, theo mã quét
+SERVER_MODE = False                  # True khi chạy máy chủ LAN (xem server.py)
+ALLOWED_HOSTS = {"127.0.0.1", "localhost"}       # địa chỉ được phép dùng để mở trang; server.py thêm địa chỉ LAN
+WRITE_LOCK = threading.Lock()        # nhập file và phục hồi DB xếp hàng, mỗi lúc một việc
+MAX_JSON = 1024 * 1024               # yêu cầu thường tối đa 1 MB; chỉ nhập file mới được lớn hơn
 
 
 def _secret_key() -> bytes:
@@ -55,17 +67,26 @@ def _secret_key() -> bytes:
 
 
 app.secret_key = _secret_key()
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict", PERMANENT_SESSION_LIFETIME=8 * 3600)
+app.config.update(SESSION_COOKIE_NAME="etdms_session", SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict", PERMANENT_SESSION_LIFETIME=8 * 3600)
 
 
-# ---------- Bảo vệ máy chủ cục bộ ----------
+# ---------- Bảo vệ máy chủ ----------
 @app.before_request
-def _only_local():
-    """Chỉ phục vụ yêu cầu gửi tới 127.0.0.1/localhost. Trang web lạ trỏ tên miền về 127.0.0.1
-    (DNS rebinding) sẽ có Host khác và bị từ chối."""
-    host = (request.host or "").split(":")[0]
-    if host not in ("127.0.0.1", "localhost"):
-        return jsonify(error="Chỉ truy cập từ máy này"), 403
+def _guard():
+    """Chỉ phục vụ yêu cầu gửi tới đúng địa chỉ của máy chủ. Trang web lạ trỏ tên miền về máy này
+    (DNS rebinding) sẽ có Host khác và bị từ chối. Lệnh ghi phải xuất phát từ chính trang này."""
+    if (request.host or "").split(":")[0].lower() not in ALLOWED_HOSTS:
+        return jsonify(error="Địa chỉ truy cập không hợp lệ"), 403
+    origin = request.headers.get("Origin")
+    if request.method not in ("GET", "HEAD") and origin and urlsplit(origin).netloc.lower() != request.host.lower():
+        return jsonify(error="Yêu cầu đến từ trang khác"), 403
+    if request.path != "/api/import" and (request.content_length or 0) > MAX_JSON:
+        return jsonify(error="Yêu cầu quá lớn"), 413
+
+
+def is_local() -> bool:
+    """True khi người dùng ngồi tại chính máy chạy chương trình."""
+    return request.remote_addr in ("127.0.0.1", "::1")
 
 
 @app.after_request
@@ -88,6 +109,14 @@ def _api_err(e):
     return jsonify(error=str(e)), e.code
 
 
+@app.errorhandler(OperationalError)
+def _db_err(e):
+    logging.getLogger("etdms").exception("Lỗi CSDL")
+    if "locked" in str(e.orig):
+        return jsonify(error="CSDL đang bận ghi dữ liệu, thử lại sau ít phút"), 503
+    return jsonify(error="Lỗi CSDL, xem nhật ký etdms.log"), 500
+
+
 @app.errorhandler(asm.AssemblyError)
 def _asm_err(e):
     return jsonify(error=str(e)), 400
@@ -103,9 +132,56 @@ def df_json(df: pd.DataFrame):
     return df.astype(object).where(df.notna(), None).to_dict("records")
 
 
+# Phiên đăng nhập giữ trong bộ nhớ máy chủ; cookie chỉ mang mã phiên ngẫu nhiên. Nhờ vậy hủy phiên có hiệu lực
+# ngay, và người có secret.key cũng không tự tạo được phiên. Khởi động lại chương trình thì phải đăng nhập lại.
+LOGINS: dict[str, tuple[int, float]] = {}        # mã phiên -> (id tài khoản, hết hạn)
+SESSION_SECONDS = auth.SESSION_HOURS * 3600
+
+
+def start_session(uid: int) -> None:
+    now = time.time()
+    for k in [k for k, (_, exp) in list(LOGINS.items()) if exp < now]:
+        LOGINS.pop(k, None)
+    end_session()
+    sid = secrets.token_urlsafe(32)
+    LOGINS[sid] = (uid, now + SESSION_SECONDS)
+    session.permanent = True
+    session["sid"] = sid
+
+
+def end_session() -> None:
+    LOGINS.pop(session.get("sid"), None)
+    session.clear()
+
+
+def revoke_user(uid: int) -> None:
+    """Hủy mọi phiên của một tài khoản (đổi mật khẩu, đổi vai trò, khóa)."""
+    for k in [k for k, (i, _) in list(LOGINS.items()) if i == uid]:
+        LOGINS.pop(k, None)
+
+
+# Chống dò mật khẩu: sai MAX_FAILS lần liên tiếp thì khóa cặp (máy, tài khoản) đó LOCK_SECONDS giây.
+# Tính theo từng máy để người khác không cố ý nhập sai làm admin bị khóa.
+MAX_FAILS, LOCK_SECONDS = 5, 300
+FAILS: dict[tuple, tuple[int, float]] = {}       # (IP, tài khoản) -> (số lần sai, lúc sai gần nhất)
+FAILS_LOCK = threading.Lock()
+
+
+def _reserve_attempt(key) -> None:
+    """Tính trước lần thử này là sai rồi mới kiểm tra mật khẩu, để gửi nhiều yêu cầu cùng lúc không lách được."""
+    now = time.monotonic()
+    with FAILS_LOCK:
+        for k in [k for k, (_, at) in FAILS.items() if now - at > LOCK_SECONDS]:
+            del FAILS[k]
+        n, at = FAILS.get(key, (0, now))
+        if n >= MAX_FAILS:
+            raise ApiError(f"Nhập sai quá {MAX_FAILS} lần. Thử lại sau {int(LOCK_SECONDS - (now - at)) // 60 + 1} phút", 429)
+        FAILS[key] = (n + 1, now)
+
+
 def current_user():
-    uid = session.get("uid")
-    if not uid:
+    uid, exp = LOGINS.get(session.get("sid"), (None, 0))
+    if not uid or exp < time.time():
         return None
     with SF() as db:
         u = db.get(AppUser, uid)
@@ -127,13 +203,52 @@ def need(perm):
     return deco
 
 
+AUDIT_Q: queue.Queue = queue.Queue()
+
+
+def _audit_worker():
+    while True:
+        row = AUDIT_Q.get()
+        try:
+            while True:
+                try:
+                    with SF() as db, db.begin():
+                        db.add(AuditLog(**row))
+                    break
+                except OperationalError as e:            # DB đang bận nhập file lớn: chờ rồi ghi lại
+                    if "locked" not in str(e.orig):
+                        raise
+                    time.sleep(1)
+        except Exception:  # noqa: BLE001 - không để lỗi một dòng làm dừng luồng ghi nhật ký
+            logging.getLogger("etdms").exception("Không ghi được nhật ký: %s", row)
+        finally:
+            AUDIT_Q.task_done()
+
+
+threading.Thread(target=_audit_worker, daemon=True, name="audit").start()
+
+
 def log(user, action, **detail):
-    with SF() as db, db.begin():
-        db.add(AuditLog(username=user, action=action, detail=detail or None))
+    """Ghi nhật ký ở luồng nền, để đăng nhập, xuất file không phải chờ khi admin đang nhập file lớn."""
+    AUDIT_Q.put(dict(at=models.utcnow(), username=str(user or "")[:100], action=action, detail=detail or None))
+
+
+def flush_audit(timeout: float = 10) -> None:
+    end = time.monotonic() + timeout
+    while AUDIT_Q.unfinished_tasks and time.monotonic() < end:
+        time.sleep(0.02)
 
 
 def body():
-    return request.get_json(silent=True) or {}
+    b = request.get_json(silent=True)
+    return b if isinstance(b, dict) else {}
+
+
+def file_result(path: Path):
+    """Bản một máy: báo đường dẫn file vừa lưu. Máy chủ LAN: đưa link để trình duyệt tải file về máy người dùng."""
+    if SERVER_MODE:
+        return jsonify(url=f"/api/download/{path.parent.name}/{path.name}", msg=f"Đang tải {path.name}")
+    return jsonify(path=str(path), msg=f"Đã lưu: {path}")
 
 
 def parse_date(s):
@@ -155,25 +270,28 @@ def index():
 @app.post("/api/login")
 def api_login():
     b = body()
+    name, pw = str(b.get("username") or "")[:100], str(b.get("password") or "")
+    key = (request.remote_addr, name)
+    _reserve_attempt(key)
     with SF() as db:
-        u = db.scalar(select(AppUser).where(AppUser.username == b.get("username", "")))
-        # viewer vào thẳng không cần mật khẩu; engineer và admin phải đúng mật khẩu
+        u = db.scalar(select(AppUser).where(AppUser.username == name))
+        # viewer vào thẳng không cần mật khẩu; admin phải đúng mật khẩu
         ok = u is not None and bool(u.active) and (not auth.needs_password(u.role)
-                                                   or auth.verify_password(b.get("password", ""), u.password_hash))
+                                                   or auth.verify_password(pw, u.password_hash))
     if not ok:
-        log(b.get("username"), "login_failed")
+        log(name, "login_failed", ip=request.remote_addr)
         raise ApiError("Sai tài khoản hoặc mật khẩu", 401)
-    session.clear()
-    session.permanent = True
-    session["uid"] = u.id
-    log(u.username, "login")
+    with FAILS_LOCK:
+        FAILS.pop(key, None)
+    start_session(u.id)
+    log(u.username, "login", ip=request.remote_addr)
     return api_me()
 
 
 @app.post("/api/logout")
 def api_logout():
     u = current_user()
-    session.clear()
+    end_session()
     if u:
         log(u.username, "logout")
     return jsonify(ok=True)
@@ -195,7 +313,6 @@ LAST_PING: float | None = None          # lần cuối trang gửi tín hiệu (
 def api_ping():
     """Trang đang mở gọi mỗi 15 giây. Không cần đăng nhập, không trả dữ liệu."""
     global LAST_PING
-    import time
     LAST_PING = time.monotonic()
     return jsonify(ok=True)
 
@@ -205,21 +322,24 @@ def api_me():
     u = current_user()
     if not u:
         with SF() as db:
-            return jsonify(user=None, need_setup=not auth.has_users(db))
+            return jsonify(user=None, need_setup=not auth.has_users(db), min_password=auth.MIN_PASSWORD)
     return jsonify(user={"username": u.username, "name": u.full_name or u.username, "role": u.role,
                          "perms": sorted(auth.ROLE_PERMS[u.role])}, edition=config.EDITION,
-                   db=ENGINE.url.render_as_string(hide_password=True))
+                   server=SERVER_MODE, local=is_local(), min_password=auth.MIN_PASSWORD,
+                   db=ENGINE.url.render_as_string(hide_password=True) if not SERVER_MODE or u.role == "admin" else None)
 
 
 @app.post("/api/setup")
 def api_setup():
     """Lần chạy đầu tiên: tạo admin. Chỉ chạy được khi DB chưa có tài khoản nào."""
     b = body()
+    if not is_local():
+        raise ApiError("Máy chủ chưa có tài khoản. Hãy tạo tài khoản quản trị ngay tại máy chủ", 403)
     with SF() as db, db.begin():
         if auth.has_users(db):
             raise ApiError("Đã có tài khoản, không thể khởi tạo lại", 403)
-        if len(b.get("password", "")) < 6 or not b.get("username"):
-            raise ApiError("Cần tên tài khoản và mật khẩu từ 6 ký tự")
+        if len(b.get("password", "")) < auth.MIN_PASSWORD or not b.get("username"):
+            raise ApiError(f"Cần tên tài khoản và mật khẩu từ {auth.MIN_PASSWORD} ký tự")
         db.add(AppUser(username=b["username"], full_name="Quản trị", role="admin",
                        password_hash=auth.hash_password(b["password"])))
     return api_login()
@@ -250,6 +370,8 @@ def api_scan(u):
         raise ApiError(f"Không tìm thấy thư mục: {folder}")
     if not engine_code:
         raise ApiError("Nhập số động cơ")
+    if not re.fullmatch(r"[\w-]{1,50}", engine_code):      # mã này còn dùng để đặt tên file báo cáo
+        raise ApiError("Số động cơ chỉ gồm chữ, số, dấu - và _")
     with SF() as db:
         rows = scan_folder(db, folder, engine_code)
         out = []
@@ -292,8 +414,9 @@ def api_update(u):
             results.append({"i": it["i"], "ok": False, "msg": f"Tag phải là một trong: {', '.join(r.candidates)}"})
             continue
         try:
-            res = import_file(ENGINE, SF, r.path, session_code=session_code_for(r.path, tag), equipment_code=tag,
-                              test_type="test", user=u.username, auto_params=True, source_path=r.path.resolve())
+            with WRITE_LOCK:
+                res = import_file(ENGINE, SF, r.path, session_code=session_code_for(r.path, tag), equipment_code=tag,
+                                  test_type="test", user=u.username, auto_params=True, source_path=r.path.resolve())
         except Exception as e:  # noqa: BLE001  1 file lỗi không chặn các file khác
             results.append({"i": it["i"], "ok": False, "msg": str(e)})
             continue
@@ -323,13 +446,25 @@ def api_scan_report(u):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(data)
     log(u.username, "scan_report", file=out.name)
-    return jsonify(path=str(out), msg=f"Đã lưu báo cáo lỗi: {out}")
+    return file_result(out)
+
+
+@app.get("/api/download/<kind>/<name>")
+@need("read")
+def api_download(u, kind, name):
+    """Tải file đã xuất (export) hoặc báo cáo lỗi (reports) về máy người dùng."""
+    folder = {d.name: d for d in (Path(config.EXPORT_DIR), Path(config.REPORT_DIR))}.get(kind)
+    if folder is None:
+        raise ApiError("Không có file này", 404)
+    return send_from_directory(folder, name, as_attachment=True)      # tự chặn ../
 
 
 @app.post("/api/open_folder")
 @need("read")
 def api_open_folder(u):
     """Mở thư mục chứa file trong File Explorer. Chỉ cho các thư mục của chương trình."""
+    if not is_local():
+        raise ApiError("Chỉ mở được thư mục khi ngồi tại máy chủ", 403)
     p = Path(body().get("path") or config.DATA_DIR).resolve()
     allowed = [config.DATA_DIR.resolve(), Path(config.BACKUP_DIR).resolve()]
     if not any(p == a or a in p.parents for a in allowed):
@@ -376,7 +511,8 @@ def api_import(u):
         dst = up / name
         f.save(dst)
         try:
-            r = import_file(ENGINE, SF, dst, sess, eq, request.form.get("type") or "test", u.username, auto)
+            with WRITE_LOCK:
+                r = import_file(ENGINE, SF, dst, sess, eq, request.form.get("type") or "test", u.username, auto)
         except Exception as e:  # noqa: BLE001
             r = {"file": name, "status": "error", "reason": str(e)}
         out.append({k: r.get(k) for k in ("file", "status", "reason", "rows", "columns", "measurements",
@@ -528,7 +664,7 @@ def api_export(u):
     out.parent.mkdir(parents=True, exist_ok=True)
     report.export({kind: df}, out)
     log(u.username, "export", kind=kind, file=out.name)
-    return jsonify(path=str(out), msg=f"Đã xuất: {out}")
+    return file_result(out)
 
 
 @app.get("/api/issues")
@@ -618,8 +754,8 @@ def api_user_save(u):
             if not b.get("username"):
                 raise ApiError("Nhập tên tài khoản")
             pw = b.get("password") or ""
-            if auth.needs_password(b["role"]) and len(pw) < 6:
-                raise ApiError("Mật khẩu tối thiểu 6 ký tự")
+            if auth.needs_password(b["role"]) and len(pw) < auth.MIN_PASSWORD:
+                raise ApiError(f"Mật khẩu tối thiểu {auth.MIN_PASSWORD} ký tự")
             # viewer không dùng mật khẩu: không lưu gì, để sau này nâng quyền buộc phải đặt mật khẩu mới
             db.add(AppUser(username=b["username"], full_name=b.get("name"), role=b["role"],
                            password_hash=auth.hash_password(pw) if auth.needs_password(b["role"]) else None))
@@ -629,21 +765,26 @@ def api_user_save(u):
             if t.username == u.username:
                 raise ApiError("Không tự đổi quyền, khóa hay đặt lại mật khẩu của chính mình ở đây")
             if act == "role" and b.get("role") in auth.ROLE_PERMS:
-                # Nâng từ vai trò không mật khẩu (viewer) lên engineer/admin: bắt buộc đặt mật khẩu mới,
+                # Nâng từ vai trò không mật khẩu (viewer) lên admin: bắt buộc đặt mật khẩu mới,
                 # để không có tài khoản nào có quyền ghi mà đăng nhập không cần mật khẩu.
                 if auth.needs_password(b["role"]) and not auth.needs_password(t.role):
-                    if len(b.get("password") or "") < 6:
-                        raise ApiError("Nâng quyền từ Viewer cần đặt mật khẩu mới từ 6 ký tự")
+                    if len(b.get("password") or "") < auth.MIN_PASSWORD:
+                        raise ApiError(f"Nâng quyền từ Viewer cần đặt mật khẩu mới từ {auth.MIN_PASSWORD} ký tự")
                     t.password_hash = auth.hash_password(b["password"])
                 t.role = b["role"]
             elif act == "toggle":
                 t.active = 0 if t.active else 1
-            elif act == "password" and len(b.get("password", "")) >= 6:
+            elif act == "password":
+                if len(b.get("password") or "") < auth.MIN_PASSWORD:
+                    raise ApiError(f"Mật khẩu tối thiểu {auth.MIN_PASSWORD} ký tự")
                 t.password_hash = auth.hash_password(b["password"])
             else:
                 raise ApiError("Thao tác không hợp lệ")
+            changed = t.id
         db.add(AuditLog(username=u.username, action="user_" + act, object_id=b.get("username"),
                         detail={"role": b.get("role")}))
+    if act != "add":
+        revoke_user(changed)          # vai trò, mật khẩu, trạng thái đổi: phải đăng nhập lại
     return jsonify(ok=True)
 
 
@@ -657,10 +798,12 @@ def api_my_password(u):
             raise ApiError("Tài khoản Viewer không dùng mật khẩu")
         if not auth.verify_password(b.get("old", ""), me.password_hash):
             raise ApiError("Mật khẩu cũ không đúng")
-        if len(b.get("new", "")) < 6:
-            raise ApiError("Mật khẩu mới tối thiểu 6 ký tự")
+        if len(b.get("new", "")) < auth.MIN_PASSWORD:
+            raise ApiError(f"Mật khẩu mới tối thiểu {auth.MIN_PASSWORD} ký tự")
         me.password_hash = auth.hash_password(b["new"])
         db.add(AuditLog(username=u.username, action="change_password"))
+    revoke_user(u.id)                 # các máy khác đang dùng tài khoản này phải đăng nhập lại
+    start_session(u.id)
     return jsonify(msg="Đã đổi mật khẩu")
 
 
@@ -668,6 +811,7 @@ def api_my_password(u):
 @app.get("/api/audit")
 @need("read")
 def api_audit(u):
+    flush_audit(1)
     df = pd.read_sql("SELECT at, username, action, object_id, detail FROM audit_log ORDER BY id DESC LIMIT 500", ENGINE)
     df["detail"] = df["detail"].astype(str).replace({"None": "", "null": ""})
     return jsonify(df_json(df))
@@ -708,8 +852,11 @@ def api_restore(u):
     err = check_sqlite_backup(src)
     if err:
         raise ApiError(err)
-    ENGINE.dispose()
-    safety = restore_sqlite_file(ENGINE.url.database, src, u.username)
+    with WRITE_LOCK:
+        ENGINE.dispose()
+        safety = restore_sqlite_file(ENGINE.url.database, src, u.username)
+        auth.drop_engineer_role(SF)
     SCANS.clear()
+    LOGINS.clear()                    # tài khoản trong bản sao lưu có thể khác: mọi người đăng nhập lại
     session.clear()
     return jsonify(msg=f"Đã phục hồi từ {src.name}. Bản trước khi phục hồi: {Path(safety).name}. Đăng nhập lại.")

@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import Parameter, ParameterAlias, UnitConversion
+from .timeparse import parse_times
 
 
 def norm_alias(name: str) -> str:
@@ -78,8 +79,7 @@ class Standardizer:
     def to_long(self, df: pd.DataFrame, units: dict, time_col: str | None):
         """Trả về (long_df, issues). long_df có các cột khớp bảng measurement."""
         issues = []
-        ts = (pd.to_datetime(df[time_col], errors="coerce", format="mixed")
-              if time_col else pd.Series(pd.NaT, index=df.index))
+        ts = (parse_times(df[time_col])[0] if time_col else pd.Series(pd.NaT, index=df.index))
         if getattr(ts.dt, "tz", None) is not None:
             ts = ts.dt.tz_convert("UTC").dt.tz_localize(None)
         parts = []

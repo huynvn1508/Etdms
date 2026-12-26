@@ -57,7 +57,7 @@ def import_file(engine, SessionFactory, path, session_code, equipment_code=None,
         # 1. Parse
         pt = parse_file(path)
         # 2. Validate
-        issues = validate_table(pt.df, pt.time_col)
+        issues = validate_table(pt.df, pt.time_col) + pt.notes
         if any(i["level"] == "ERROR" and i["rule"] == "empty" for i in issues):
             return {"file": path.name, "status": "rejected", "issues": issues}
         # 3. Standardize

@@ -17,6 +17,7 @@ from sqlalchemy import select
 from .models import Equipment, SourceFile, TestSession
 from .parsers import _REGISTRY, parse_file
 from .pipeline import sha256_of
+from .timeparse import parse_times
 from .validate import validate_table
 
 TIME_HINT_ERRORS = {"no_time_column", "bad_timestamp", "empty"}
@@ -103,7 +104,7 @@ def scan_folder(db, root: str | Path, engine: str) -> list[ScanRow]:
             r.conflict = any(c != engine for c in found)
             r.tag = None if r.conflict else engine
             if pt.time_col:
-                ts = pd.to_datetime(pt.df[pt.time_col], errors="coerce", format="mixed").dropna()
+                ts = parse_times(pt.df[pt.time_col])[0].dropna()
                 r.first_ts = ts.iloc[0].to_pydatetime().replace(tzinfo=None) if len(ts) else None
         rows.append(r)
     return rows

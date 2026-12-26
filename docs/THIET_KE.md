@@ -80,8 +80,8 @@ Cùng một mã nguồn chạy cả SQLite và PostgreSQL, chỉ đổi `ETDMS_D
 
 ## 5. Triển khai, bảo mật, sao lưu
 
-- Máy chủ PostgreSQL riêng; người dùng chỉ truy cập qua ứng dụng, không cấp quyền ghi trực tiếp vào CSDL.
-- Vai trò: `admin` (quản lý danh mục, người dùng), `engineer` (nhập, ánh xạ), `viewer` (tra cứu, báo cáo).
+- Một máy chủ LAN (`etdms/server.py`) giữ SQLite; người dùng chỉ truy cập qua trình duyệt, không chia sẻ thư mục dữ liệu. Chuyển sang PostgreSQL khi cần nhiều người ghi cùng lúc.
+- Vai trò: `admin` (mọi thao tác ghi), `viewer` (tra cứu, báo cáo).
 - Sao lưu: SQLite dùng `etdms backup`; PostgreSQL dùng `pg_dump -Fc` hằng ngày và WAL archiving. Kho file gốc sao lưu cùng lịch.
 - Audit log ghi mọi thao tác nhập, ánh xạ, thêm người dùng.
 

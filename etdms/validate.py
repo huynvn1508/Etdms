@@ -3,6 +3,8 @@ Trả về danh sách issue (dict) để lưu vào bảng validation_issue. Khô
 import numpy as np
 import pandas as pd
 
+from .timeparse import parse_times
+
 INT64_MAX = 2**63 - 1
 
 
@@ -23,11 +25,14 @@ def validate_table(df: pd.DataFrame, time_col: str | None) -> list[dict]:
 
     # 2. Thời gian: không parse được, trùng, không tăng dần
     if time_col:
-        ts = pd.to_datetime(df[time_col], errors="coerce", format="mixed")
+        ts, order = parse_times(df[time_col])
         bad = int(ts.isna().sum() - df[time_col].isna().sum())
         if bad:
             issues.append(_issue("ERROR", "bad_timestamp", f"{bad} giá trị thời gian không đọc được",
                                  column=time_col, count=bad))
+        if order == "ambiguous":
+            issues.append(_issue("WARN", "ambiguous_date", "Không rõ ngày/tháng hay tháng/ngày "
+                                 f"(vd {df[time_col].dropna().iloc[0]!r}), đã hiểu là ngày/tháng", column=time_col))
         dts = int(ts.dropna().duplicated().sum())
         if dts:
             issues.append(_issue("WARN", "duplicate_timestamp", f"{dts} thời điểm bị lặp",

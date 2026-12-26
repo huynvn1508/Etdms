@@ -225,7 +225,7 @@ code{font-family:Consolas,monospace;font-size:14px}
 <!-- Lần chạy đầu tiên: tạo tài khoản quản trị -->
 <form class="lgsetup" id="setupForm" autocomplete="off">
 <input id="suUser" placeholder="Tên tài khoản quản trị" value="admin" aria-label="Tên tài khoản">
-<input id="suPw" type="password" placeholder="Mật khẩu (từ 6 ký tự)" aria-label="Mật khẩu">
+<input id="suPw" type="password" placeholder="Mật khẩu (từ 10 ký tự)" aria-label="Mật khẩu">
 <input id="suPw2" type="password" placeholder="Nhập lại mật khẩu" aria-label="Nhập lại mật khẩu">
 <button type="submit">Tạo tài khoản và vào phần mềm</button>
 </form>
@@ -283,7 +283,7 @@ code{font-family:Consolas,monospace;font-size:14px}
 </div>
 <div class="ecmp" id="eCmp"></div>
 <p class="note">Lần thử trước ngày áp dụng vẫn gắn với cấu hình "Trước". Lần thử từ ngày đó gắn với cấu hình "Sau".</p>
-<p class="note perm" data-noperm="assembly">Cần quyền Engineer hoặc Admin để cập nhật lắp ghép.</p>
+<p class="note perm" data-noperm="assembly">Cần quyền Admin để cập nhật lắp ghép.</p>
 <div class="row"><button id="bAsm" data-perm="assembly">Cập nhật</button><span class="note" id="eMsg"></span></div>
 </details>
 </section>
@@ -301,7 +301,7 @@ code{font-family:Consolas,monospace;font-size:14px}
 <div class="kpis" id="sKpi" style="margin-top:16px"></div>
 <h3>Danh sách file theo path</h3>
 <div class="scroll" id="sTbl"><p class="note">Chưa quét.</p></div>
-<p class="note perm" data-noperm="scan">Tài khoản của bạn chỉ được xem. Cần quyền Engineer hoặc Admin để quét và Update.</p>
+<p class="note perm" data-noperm="scan">Tài khoản của bạn chỉ được xem. Cần quyền Admin để quét và Update.</p>
 <div class="row"><button id="bUpAll" data-perm="scan" disabled>Update tất cả</button></div>
 <h3>Báo cáo lỗi</h3>
 <div id="sErr"><p class="note">Chưa có.</p></div>
@@ -317,7 +317,7 @@ code{font-family:Consolas,monospace;font-size:14px}
 <div><label for="fType">Loại</label><select id="fType"><option value="test">Thử nghiệm</option><option value="operation">Vận hành</option><option value="maintenance">Bảo dưỡng</option></select></div>
 </div>
 <p><label style="display:inline;color:inherit"><input type="checkbox" id="fAuto" checked> Tự tạo thông số cho cột chưa ánh xạ</label></p>
-<p class="note perm" data-noperm="import">Tài khoản của bạn chỉ được xem. Cần quyền Engineer hoặc Admin để nhập file.</p>
+<p class="note perm" data-noperm="import">Tài khoản của bạn chỉ được xem. Cần quyền Admin để nhập file.</p>
 <div class="drop" id="drop">
 <p style="margin:0 auto 10px">Kéo thả file vào đây, hoặc</p>
 <input type="file" id="fFile" multiple accept=".csv,.txt,.tsv,.dat,.log,.xlsx,.xls" style="max-width:360px;margin:auto">
@@ -389,7 +389,7 @@ code{font-family:Consolas,monospace;font-size:14px}
 <div><label for="nUser">Tài khoản</label><input id="nUser" autocomplete="off"></div>
 <div><label for="nName">Họ tên</label><input id="nName" autocomplete="off"></div>
 <div id="nPassBox"><label for="nPass">Mật khẩu</label><input id="nPass" type="password" autocomplete="new-password"></div>
-<div><label for="nRole">Vai trò</label><select id="nRole"><option value="viewer">Viewer</option><option value="engineer" selected>Engineer</option><option value="admin">Admin</option></select></div>
+<div><label for="nRole">Vai trò</label><select id="nRole"><option value="viewer" selected>Viewer</option><option value="admin">Admin</option></select></div>
 </div>
 <div class="row"><button id="bAddUser">Thêm tài khoản</button></div>
 </section>
@@ -424,10 +424,9 @@ code{font-family:Consolas,monospace;font-size:14px}
 // =====================================================================
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const ROLE_LBL = {viewer: 'Viewer', engineer: 'Engineer', admin: 'Admin'};
+const ROLE_LBL = {viewer: 'Viewer', admin: 'Admin'};
 const ROLE_PERMS = {
   viewer: ['read'],
-  engineer: ['read', 'scan', 'import', 'assembly'],
   admin: ['read', 'scan', 'import', 'assembly', 'params', 'delete', 'users', 'backup', 'restore'],
 };
 let ME = null;                      // tài khoản đang đăng nhập
@@ -530,8 +529,11 @@ function enterApp(r) {
   $('uName').textContent = `${ME.name} · ${ROLE_LBL[ME.role]}`; $('uIni').textContent = ini(ME);
   $('uMenuHead').textContent = `${ME.username} · ${ROLE_LBL[ME.role]}`;
   $('mPw').hidden = ME.role === 'viewer';                       // viewer không dùng mật khẩu
-  $('dbLbl').textContent = 'SQLite: ' + (r.db || '').replace(/^sqlite:\/\/\//, '');
-  $('dataNote').textContent = 'Bản 1 · dữ liệu lưu trên máy này.';
+  $('dbLbl').textContent = r.db ? 'SQLite: ' + r.db.replace(/^sqlite:\/\/\//, '') : 'Máy chủ: ' + location.host;
+  $('dataNote').textContent = r.server ? `Máy chủ LAN · dữ liệu lưu tại ${location.hostname}.` : 'Bản 1 · dữ liệu lưu trên máy này.';
+  $('mData').hidden = !r.local;                                 // mở thư mục chỉ có nghĩa khi ngồi tại máy chủ
+  $('bPick').hidden = $('bBkPick').hidden = !!r.server;
+  $('sDir').placeholder = r.server ? 'Đường dẫn trên máy chủ, vd D:\\LOG' : 'vd D:\\LOG';
   applyRole(); refreshStatus(); route();
 }
 function applyRole() {
@@ -572,7 +574,11 @@ async function refreshStatus() {
 }
 // Mở thư mục chứa file trong File Explorer
 async function openFolder(path) { await safe(api)('/api/open_folder', {body: {path}}); }
-async function exportTo(url) { const r = await api(url); toast(r.msg, 8000); openFolder(r.path); }
+async function exportTo(url) {
+  const r = await api(url); toast(r.msg, 8000);
+  if (!r.url) return openFolder(r.path);
+  const a = document.createElement('a'); a.href = r.url; a.download = ''; document.body.append(a); a.click(); a.remove();   // máy chủ LAN: tải về máy này
+}
 
 // ---------- Cấu hình lắp ghép ----------
 let aSel = null, aParam = '';
@@ -706,8 +712,15 @@ $('sTbl').addEventListener('change', safe(async e => {
   renderScan();
 }));
 async function doUpdate(idx) {
-  const items = idx.map(i => ({i, tag: SCAN.rows[i].tag}));
-  const res = (await api('/api/update', {body: {scan_id: SCAN.scan_id, items}})).results;
+  // Gửi từng file một: thấy được tiến độ và trình duyệt không ngắt vì chờ quá lâu
+  const res = [], todo = idx.map(i => ({i, tag: SCAN.rows[i].tag})), scan_id = SCAN.scan_id;
+  try {
+    for (const it of todo) {
+      $('sMsg').textContent = `Đang lưu ${res.length + 1}/${todo.length}…`;
+      try { res.push(...(await api('/api/update', {body: {scan_id, items: [it]}})).results); }
+      catch (e) { if (!ME) throw e; res.push({i: it.i, ok: false, msg: e.message}); }
+    }
+  } finally { $('sMsg').textContent = ''; }
   let ok = 0; const msgs = [];
   res.forEach(x => { const r = SCAN.rows[x.i]; if (x.ok) { r.status = 'saved'; r.tag = x.tag; ok++; } else msgs.push(`${r.rel}: ${x.msg}`); });
   renderScan(); refreshStatus();
@@ -860,7 +873,7 @@ $('bParam').addEventListener('click', safe(async () => {
 // ---------- Tài khoản ----------
 const PERM_ROWS = [['read', 'Xem, tra cứu, biểu đồ, xuất Excel'], ['scan', 'Quét động cơ, Update vào DB'], ['import', 'Nhập file'], ['assembly', 'Cập nhật lắp ghép'], ['params', 'Sửa thông số chuẩn, alias'], ['delete', 'Xóa lần thử'], ['users', 'Quản lý tài khoản'], ['backup', 'Sao lưu'], ['restore', 'Phục hồi']];
 LOADERS.taikhoan = async () => {
-  $('rTbl').innerHTML = `<table><thead><tr><th>Quyền</th><th>Viewer</th><th>Engineer</th><th>Admin</th></tr></thead><tbody>${PERM_ROWS.map(([p, l]) => `<tr><td>${l}</td>${['viewer', 'engineer', 'admin'].map(r => `<td>${ROLE_PERMS[r].includes(p) ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  $('rTbl').innerHTML = `<table><thead><tr><th>Quyền</th><th>Viewer</th><th>Admin</th></tr></thead><tbody>${PERM_ROWS.map(([p, l]) => `<tr><td>${l}</td>${['viewer', 'admin'].map(r => `<td>${ROLE_PERMS[r].includes(p) ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const U = await api('/api/users');
   $('usTbl').innerHTML = table([['username', 'Tài khoản', r => `<b>${esc(r.username)}</b>`], ['name', 'Họ tên'],
     ['role', 'Vai trò', r => `<select data-role="${esc(r.username)}" ${r.username === ME.username ? 'disabled' : ''}>${Object.keys(ROLE_LBL).map(k => `<option value="${k}" ${k === r.role ? 'selected' : ''}>${ROLE_LBL[k]}</option>`).join('')}</select>`],
@@ -871,9 +884,9 @@ LOADERS.taikhoan = async () => {
 $('usTbl').addEventListener('change', safe(async e => {
   const s = e.target.closest('select[data-role]'); if (!s) return;
   const old = s.querySelector('option[selected]')?.value, body = {action: 'role', username: s.dataset.role, role: s.value};
-  // Nâng từ Viewer (không mật khẩu) lên Engineer/Admin: phải đặt mật khẩu mới
+  // Nâng từ Viewer (không mật khẩu) lên Admin: phải đặt mật khẩu mới
   if (old === 'viewer' && s.value !== 'viewer') {
-    const v = await dialog(`Đặt mật khẩu cho ${s.dataset.role}`, `<p class="note">Viewer đăng nhập không cần mật khẩu. Lên ${ROLE_LBL[s.value]} cần mật khẩu từ 6 ký tự.</p><label for="rpw2">Mật khẩu mới</label><input id="rpw2" type="password">`, 'Đổi vai trò');
+    const v = await dialog(`Đặt mật khẩu cho ${s.dataset.role}`, `<p class="note">Viewer đăng nhập không cần mật khẩu. Lên ${ROLE_LBL[s.value]} cần mật khẩu từ 10 ký tự.</p><label for="rpw2">Mật khẩu mới</label><input id="rpw2" type="password">`, 'Đổi vai trò');
     if (!v) { s.value = old; return; }
     body.password = v.rpw2;
   }
@@ -883,7 +896,7 @@ $('usTbl').addEventListener('change', safe(async e => {
 $('usTbl').addEventListener('click', safe(async e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const body = {action: b.dataset.act, username: b.dataset.u};
-  if (b.dataset.act === 'password') { const v = await dialog(`Đặt lại mật khẩu cho ${b.dataset.u}`, '<label for="rpw">Mật khẩu mới (từ 6 ký tự)</label><input id="rpw" type="password">', 'Đặt lại'); if (!v) return; body.password = v.rpw; }
+  if (b.dataset.act === 'password') { const v = await dialog(`Đặt lại mật khẩu cho ${b.dataset.u}`, '<label for="rpw">Mật khẩu mới (từ 10 ký tự)</label><input id="rpw" type="password">', 'Đặt lại'); if (!v) return; body.password = v.rpw; }
   await api('/api/users', {body}); toast('Đã cập nhật ' + b.dataset.u); LOADERS.taikhoan();
 }));
 $('nRole').addEventListener('change', () => $('nPassBox').hidden = $('nRole').value === 'viewer');   // viewer không cần mật khẩu

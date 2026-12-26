@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     BigInteger, DateTime, Float, ForeignKey, Index, Integer, String, Text,
-    UniqueConstraint, create_engine, JSON,
+    UniqueConstraint, create_engine, event, JSON,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -146,7 +146,7 @@ class AppUser(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     username: Mapped[str] = mapped_column(String(100), unique=True)
     full_name: Mapped[str | None] = mapped_column(String(255))
-    role: Mapped[str] = mapped_column(String(20), default="viewer")  # admin / engineer / viewer
+    role: Mapped[str] = mapped_column(String(20), default="viewer")  # admin / viewer
     password_hash: Mapped[str | None] = mapped_column(String(255))
     active: Mapped[int] = mapped_column(Integer, default=1)
 
@@ -200,7 +200,14 @@ class AuditLog(Base):
 
 # ---------- Kết nối ----------
 def get_engine(url: str | None = None):
-    return create_engine(url or config.DB_URL, future=True)
+    engine = create_engine(url or config.DB_URL, future=True)
+    if engine.dialect.name == "sqlite":
+        # SQLite mặc định KHÔNG thực thi khóa ngoại, nên ON DELETE CASCADE không chạy nếu thiếu lệnh này
+        @event.listens_for(engine, "connect")
+        def _fk_on(dbapi_conn, _record):
+            dbapi_conn.execute("PRAGMA foreign_keys=ON")
+            dbapi_conn.execute("PRAGMA busy_timeout=60000")     # chờ lượt ghi tới 60 giây thay vì 5
+    return engine
 
 
 def init_db(engine) -> None:

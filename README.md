@@ -33,7 +33,7 @@ python -m etdms.desktop          rem hoặc bấm đúp run_dev.bat
 ```
 
 Lần chạy đầu tiên màn hình đăng nhập yêu cầu tạo tài khoản quản trị. Sau đó admin thêm tài khoản
-Engineer, Viewer trong mục Tài khoản.
+Viewer hoặc Admin trong mục Tài khoản.
 
 ### Chạy trên macOS
 
@@ -86,7 +86,37 @@ dist\ETDMS\data\            tạo ra khi chạy lần đầu: DB, kho file gốc
 | `data\secret.key` | khóa phiên đăng nhập, không chia sẻ |
 | `data\etdms.log` | nhật ký chạy chương trình, xem khi có lỗi |
 
-Bản 1 không mã hóa: ai mở được thư mục `data` đều đọc được DB. Cần bảo mật thì dùng Bản 2 (chưa làm).
+DB không mã hóa: ai mở được thư mục `data` đều đọc được. Không chia sẻ thư mục này qua mạng; nhiều người dùng chung thì chạy máy chủ LAN bên dưới.
+
+## Dùng chung qua LAN: một máy chủ
+
+Một máy giữ DB và file log, các máy khác mở bằng trình duyệt, không cần cài gì.
+
+```
+Máy admin   ──HTTPS──┐
+Máy viewer  ──HTTPS──┼──► Máy chủ ETDMS ──► data\ (DB, file gốc, sao lưu) trên ổ cứng của máy chủ
+Máy viewer  ──HTTPS──┘        kiểm tra phiên và quyền ở từng yêu cầu
+```
+
+1. Chọn một máy bật suốt giờ làm việc, nên đặt IP cố định. Cài như mục "Chạy từ mã nguồn".
+2. Trên máy đó chạy `run_server.bat` (hoặc `python -m etdms.server`; bản đóng gói: `ETDMS.exe --server`).
+   Cửa sổ hiện địa chỉ cho các máy khác, ví dụ `https://192.168.1.10:8000/`.
+3. Mở `https://127.0.0.1:8000/` ngay tại máy chủ để tạo tài khoản admin đầu tiên. Máy khác không tạo được tài khoản này.
+4. Mở cổng trên tường lửa Windows, chạy một lần bằng quyền quản trị:
+   `netsh advfirewall firewall add rule name="ETDMS" dir=in action=allow protocol=TCP localport=8000 profile=private,domain remoteip=localsubnet`
+5. Chứng chỉ HTTPS do phần mềm tự tạo nên trình duyệt sẽ cảnh báo. Để hết cảnh báo, chép `data\tls\cert.pem`
+   (KHÔNG chép `key.pem`) sang từng máy, đổi đuôi thành `.crt`, mở ra và cài vào "Trusted Root Certification Authorities".
+   Đổi IP máy chủ thì chứng chỉ được tạo lại và phải cài lại.
+6. Bật BitLocker trên máy chủ và trên ổ chứa bản sao lưu. Phần mềm chưa tự mã hóa bản sao lưu.
+
+Cần biết:
+
+- Thư mục `data` phải nằm trên ổ cứng của máy chủ. Phần mềm từ chối chạy nếu nó nằm trên ổ mạng.
+- Ô "Thư mục chứa log" ở mục Quét là đường dẫn trên máy chủ. File nằm ở máy admin thì dùng mục Nhập file.
+- Các lần nhập xếp hàng, mỗi lúc một file. Người khác vẫn xem và đăng nhập được trong lúc nhập.
+- Nhập sai mật khẩu 5 lần thì máy đó phải chờ 5 phút. Đăng xuất, đổi mật khẩu hoặc khóa tài khoản thì phiên cũ mất hiệu lực ngay.
+- Tắt hoặc khởi động lại máy chủ thì mọi người phải đăng nhập lại.
+- Đổi cổng: `--port 9000`. Truy cập bằng tên khác: đặt `ETDMS_ALLOWED_HOSTS=ten-may.cong-ty.local`.
 
 ### Cấu trúc mã nguồn
 
@@ -94,6 +124,7 @@ Bản 1 không mã hóa: ai mở được thư mục `data` đều đọc đư�
 run_etdms.py           điểm vào cho PyInstaller
 ETDMS.spec             cấu hình đóng gói
 etdms/desktop.py       khởi động: máy chủ cục bộ + cửa sổ ứng dụng
+etdms/server.py        khởi động: máy chủ LAN (HTTPS, chỉ nhận đúng địa chỉ)
 etdms/paths.py         đường dẫn đúng cả khi chạy mã nguồn lẫn exe
 etdms/config.py        cấu hình, vị trí các thư mục dữ liệu
 etdms/web/app.py       API (đăng nhập, quét, Update, lắp ghép, tra cứu, sao lưu...)
@@ -108,9 +139,9 @@ etdms/cli.py           dòng lệnh, dùng chung lõi với giao diện
   (hợp lệ, lỗi, trùng nội dung, xung đột tag, đơn vị degF, đơn vị lạ, 203 cột, số 10^20) và kết quả mong đợi.
   `mock_data/lap_ghep.csv` là cấu hình lắp ghép DC → LK → TP mẫu. Sinh lại: `python tools/make_mock_data.py`.
 - Mở phần mềm có sẵn data mẫu: `python tools/nap_du_lieu_mau.py` rồi `python -m etdms.desktop`,
-  đăng nhập `admin / admin123` (hoặc `kythuat1 / kythuat123`, `xem1 / xem12345`). Chỉ dùng để thử.
+  đăng nhập `admin / admin12345` (hoặc `xem1`, không cần mật khẩu). Chỉ dùng để thử.
   Sau đó vào Quét động cơ, nhập `DC32`, thư mục `mock_data\LOG`, bấm Quét để thử Update và xung đột tag.
-- Test tự động: `pip install pytest` rồi `pytest -q` (15 test: quét, Update, xung đột tag, file trùng, đơn vị,
+- Test tự động: `pip install pytest` rồi `pytest -q` ( quét, Update, xung đột tag, file trùng, đơn vị,
   độ lệch chuẩn, số 10^20, lắp ghép, phân quyền, sao lưu và phục hồi).
 - GitHub Actions (`.github/workflows/ci.yml`): mỗi lần đẩy code sẽ chạy test trên Windows và Linux
   (bước tự build exe tạm tắt).
@@ -138,7 +169,6 @@ python -m etdms init-db
 
 # 2. Đăng nhập (phiên 8 giờ) và tạo tài khoản
 python -m etdms login admin
-python -m etdms user-add kythuat1 --role engineer --full-name "Kỹ thuật 1"
 python -m etdms user-add xem1 --role viewer
 
 # 3. Khai báo lắp ghép (ngày bắt đầu). Chuyển DC32 sang LK6: lệnh tự đóng lần lắp cũ
@@ -163,9 +193,16 @@ python -m etdms query --equipment DC32 --param ENGINE_TEMP --wide
 # 7. Sao lưu và phục hồi (admin)
 python -m etdms backup D:/backup/etdms_20261223.db
 python -m etdms restore D:/backup/etdms_20261223.db
+python -m etdms check-db            # tìm dòng thừa do import --force của bản cũ; thêm --fix để sao lưu rồi xóa
 ```
 
 Mọi lệnh có `--help`. Không muốn gõ mật khẩu (chạy tự động): đặt biến môi trường `ETDMS_PASSWORD`.
+
+Cách hiểu file log:
+
+- Ngày `10/04/2026`: thứ tự ngày/tháng quyết định một lần cho cả cột. Nếu cả hai cách đều hợp lệ thì hiểu là ngày/tháng và ghi cảnh báo `ambiguous_date`.
+- Số `80,5` được đổi thành `80.5`. `1,234` trong file phân cách bằng dấu phẩy mà không có căn cứ khác thì giữ dạng chữ và ghi cảnh báo `ambiguous_decimal`.
+- Hai cột trùng tên giữ đơn vị riêng theo vị trí cột; cột sau có thêm hậu tố `__2`.
 
 ## Quét động cơ và Update
 
@@ -193,14 +230,13 @@ Data của LK, TP là các lần thử của động cơ đang lắp trong nó v
 | Vai trò | Quyền |
 |---|---|
 | viewer | xem, tra cứu, xuất file |
-| engineer | + quét, Update, nhập file, cập nhật lắp ghép |
-| admin | + thông số chuẩn, alias, đơn vị, xóa lần thử, tài khoản, sao lưu, phục hồi |
+| admin | + quét, Update, nhập file, cập nhật lắp ghép, thông số chuẩn, alias, đơn vị, xóa lần thử, tài khoản, sao lưu, phục hồi |
 
-Viewer đăng nhập không cần mật khẩu: chọn tài khoản rồi bấm Đăng nhập. Engineer và admin vẫn cần mật khẩu. Nâng một tài khoản từ viewer lên engineer hoặc admin bắt buộc đặt mật khẩu mới. Quyền của viewer bị chặn ở phía máy chủ, không chỉ ẩn nút.
+Viewer đăng nhập không cần mật khẩu: chọn tài khoản rồi bấm Đăng nhập. Admin cần mật khẩu từ 10 ký tự. Nâng một tài khoản từ viewer lên admin bắt buộc đặt mật khẩu mới. Vai trò engineer đã bỏ: tài khoản engineer trong DB cũ tự chuyển thành viewer khi mở phần mềm. Quyền của viewer bị chặn ở phía máy chủ, không chỉ ẩn nút.
 
 Mật khẩu băm PBKDF2. Mọi thao tác ghi vào `audit_log` kèm tên người dùng, gồm cả đăng nhập sai.
 
-Lưu ý bảo mật: với SQLite, ai mở được thư mục chứa file `.db` vẫn copy và đọc được, phân quyền trong phần mềm không chặn được. Khi nhiều người dùng, đặt DB trên PostgreSQL ở máy chủ (`ETDMS_DB_URL=postgresql+psycopg://...`).
+Lưu ý bảo mật: với SQLite, ai mở được thư mục chứa file `.db` vẫn copy và đọc được, phân quyền trong phần mềm không chặn được. Khi nhiều người dùng, chạy máy chủ LAN và không chia sẻ thư mục `data`.
 
 ## Phục hồi
 
