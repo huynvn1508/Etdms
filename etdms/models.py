@@ -146,7 +146,7 @@ class AppUser(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     username: Mapped[str] = mapped_column(String(100), unique=True)
     full_name: Mapped[str | None] = mapped_column(String(255))
-    role: Mapped[str] = mapped_column(String(20), default="viewer")  # admin / engineer / viewer
+    role: Mapped[str] = mapped_column(String(20), default="viewer")  # admin / viewer
     password_hash: Mapped[str | None] = mapped_column(String(255))
     active: Mapped[int] = mapped_column(Integer, default=1)
 
@@ -206,6 +206,7 @@ def get_engine(url: str | None = None):
         @event.listens_for(engine, "connect")
         def _fk_on(dbapi_conn, _record):
             dbapi_conn.execute("PRAGMA foreign_keys=ON")
+            dbapi_conn.execute("PRAGMA busy_timeout=60000")     # chờ lượt ghi tới 60 giây thay vì 5
     return engine
 
 

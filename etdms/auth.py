@@ -1,6 +1,6 @@
 """Đăng nhập và phân quyền.
 
-- Mật khẩu băm PBKDF2-SHA256, 200.000 vòng, salt ngẫu nhiên.
+- Mật khẩu băm PBKDF2-SHA256, 600.000 vòng (mật khẩu đặt từ bản cũ: 200.000), salt ngẫu nhiên.
 - `etdms login` tạo phiên 8 giờ: token ngẫu nhiên ghi vào ~/.etdms_session (chỉ chủ tài khoản đọc được),
   DB chỉ giữ băm của token.
 - Mỗi lệnh kiểm tra quyền theo vai trò trước khi chạy.
@@ -19,14 +19,15 @@ from sqlalchemy import select
 
 from .models import AppUser, AuditLog, UserSession
 
-# Quyền theo vai trò (người dùng đã chốt: engineer chỉ thêm file và cập nhật lắp ghép)
+# Quyền theo vai trò: chỉ admin được ghi vào DB, viewer chỉ xem, tra cứu và xuất file
 ROLE_PERMS = {
     "viewer": {"read"},
-    "engineer": {"read", "scan", "import", "assembly"},
     "admin": {"read", "scan", "import", "assembly", "params", "delete", "users", "backup", "restore"},
 }
 SESSION_FILE = Path(os.environ.get("ETDMS_SESSION_FILE", Path.home() / ".etdms_session"))
 SESSION_HOURS = 8
+MIN_PASSWORD = 10
+PBKDF2_ROUNDS = 600_000
 
 
 class AuthError(Exception):
@@ -44,14 +45,14 @@ def needs_password(role: str) -> bool:
 
 def hash_password(pw: str) -> str:
     salt = os.urandom(16)
-    return salt.hex() + "$" + hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, 200_000).hex()
+    return f"{PBKDF2_ROUNDS}${salt.hex()}$" + hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, PBKDF2_ROUNDS).hex()
 
 
 def verify_password(pw: str, stored: str | None) -> bool:
     if not stored or "$" not in stored:
         return False
-    salt, h = stored.split("$", 1)
-    calc = hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), 200_000).hex()
+    *rounds, salt, h = stored.split("$")             # bản cũ chỉ có salt$hash, dùng 200.000 vòng
+    calc = hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), int(rounds[0]) if rounds else 200_000).hex()
     return hmac.compare_digest(calc, h)
 
 
@@ -107,3 +108,14 @@ def require(db, perm: str) -> AppUser:
 
 def has_users(db) -> bool:
     return db.scalar(select(AppUser.id).limit(1)) is not None
+
+
+def drop_engineer_role(SF) -> int:
+    """Vai trò engineer đã bỏ: tài khoản cũ chuyển thành viewer. Admin nâng lại lên admin nếu cần."""
+    with SF() as db, db.begin():
+        old = db.scalars(select(AppUser).where(AppUser.role == "engineer")).all()
+        for u in old:
+            u.role, u.password_hash = "viewer", None
+            db.add(AuditLog(username="hệ thống", action="user_role", object_id=u.username,
+                            detail={"from": "engineer", "role": "viewer"}))
+        return len(old)

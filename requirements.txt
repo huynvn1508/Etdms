@@ -3,6 +3,8 @@ pandas>=2.1
 SQLAlchemy>=2.0
 openpyxl>=3.1
 flask>=3.0
+cheroot>=10.0            # máy chủ LAN (python -m etdms.server)
+cryptography>=42         # tạo chứng chỉ HTTPS cho máy chủ LAN
 pywebview>=5.0          # cửa sổ ứng dụng (dùng Microsoft Edge WebView2 có sẵn trên Windows 10/11)
 # Chỉ cần khi đóng gói exe:
 # pyinstaller>=6.0

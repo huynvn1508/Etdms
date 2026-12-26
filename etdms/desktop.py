@@ -75,6 +75,7 @@ def _run_in_browser(url: str, server, webapp, log) -> None:
     except KeyboardInterrupt:
         pass
     server.shutdown()
+    webapp.flush_audit()
 
 
 def main() -> None:
@@ -116,6 +117,7 @@ def main() -> None:
         _run_in_browser(url, server, webapp, log)
         return
     server.shutdown()
+    webapp.flush_audit()
     log.info("Đã đóng ETDMS")
 
 

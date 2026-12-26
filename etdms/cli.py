@@ -2,8 +2,7 @@
 
 Mọi lệnh (trừ init-db lần đầu, login, logout) đều kiểm tra đăng nhập và quyền theo vai trò:
   viewer   : xem, tra cứu, xuất file
-  engineer : + quét động cơ, Update vào DB, nhập file, cập nhật lắp ghép
-  admin    : + thông số chuẩn, xóa lần thử, tài khoản, sao lưu, phục hồi
+  admin    : + quét động cơ, Update vào DB, nhập file, cập nhật lắp ghép, thông số chuẩn, xóa lần thử, tài khoản, sao lưu, phục hồi
 """
 import argparse
 import getpass
@@ -175,8 +174,8 @@ def run(a, engine, SF):
                 auth.require(db, "users")
             else:  # lần đầu: tạo admin
                 pw = _password(f"Đặt mật khẩu cho {a.admin}: ")
-                if len(pw) < 6:
-                    sys.exit("Mật khẩu tối thiểu 6 ký tự")
+                if len(pw) < auth.MIN_PASSWORD:
+                    sys.exit(f"Mật khẩu tối thiểu {auth.MIN_PASSWORD} ký tự")
                 db.add(AppUser(username=a.admin, full_name="Quản trị", role="admin", password_hash=auth.hash_password(pw)))
                 print(f"Đã tạo tài khoản admin '{a.admin}'.")
             defaults = [("degF", "degC", 5 / 9, -32 * 5 / 9), ("K", "degC", 1, -273.15), ("bar", "kPa", 100, 0),
@@ -392,8 +391,8 @@ def run(a, engine, SF):
 
     elif a.cmd == "user-add":
         pw = _password(f"Mật khẩu cho {a.username}: ")
-        if len(pw) < 6:
-            sys.exit("Mật khẩu tối thiểu 6 ký tự")
+        if len(pw) < auth.MIN_PASSWORD:
+            sys.exit(f"Mật khẩu tối thiểu {auth.MIN_PASSWORD} ký tự")
         with SF() as db, db.begin():
             db.add(AppUser(username=a.username, full_name=a.full_name, role=a.role, password_hash=auth.hash_password(pw)))
             db.add(AuditLog(username=user, action="user_add", object_type="app_user", object_id=a.username,

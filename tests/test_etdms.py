@@ -118,17 +118,17 @@ def login(c, user, pw):
 
 def test_api_lan_dau_tao_admin_va_tai_khoan(client):
     assert client.get("/api/me").json["need_setup"] is True
-    assert client.post("/api/setup", json={"username": "admin", "password": "admin123"}).status_code == 200
-    for u, r in (("kythuat1", "engineer"), ("xem1", "viewer")):
+    assert client.post("/api/setup", json={"username": "admin", "password": "admin12345"}).status_code == 200
+    for u, r in (("quantri2", "admin"), ("xem1", "viewer")):
         assert client.post("/api/users", json={"action": "add", "username": u, "name": u, "password": u + "pw1",
                                                "role": r}).status_code == 200
-    assert [u["username"] for u in client.get("/api/login_users").json] == ["admin", "kythuat1", "xem1"]
+    assert [u["username"] for u in client.get("/api/login_users").json] == ["admin", "quantri2", "xem1"]
     assert login(client, "admin", "sai").status_code == 401
 
 
 def test_api_lap_ghep(client, mock_dir):
     import csv
-    login(client, "kythuat1", "kythuat1pw1")
+    login(client, "quantri2", "quantri2pw1")
     for row in csv.DictReader(open(mock_dir / "lap_ghep.csv", encoding="utf-8")):
         r = client.post("/api/asm", json={"child": row["thanh_phan"], "parent": row["lap_vao"], "date": row["tu_ngay"]})
         assert r.status_code == 200, r.json
@@ -140,7 +140,7 @@ def test_api_lap_ghep(client, mock_dir):
 
 
 def test_api_quet_va_update(client, mock_dir):
-    login(client, "kythuat1", "kythuat1pw1")
+    login(client, "quantri2", "quantri2pw1")
     sc = client.post("/api/scan", json={"engine": "DC32", "folder": str(mock_dir / "LOG")}).json
     rows = {r["rel"]: r for r in sc["rows"]}
     ok = [r for r in sc["rows"] if r["status"] == "pending" and not r["conflict"]]
@@ -175,7 +175,8 @@ def test_api_phan_quyen(client):
     login(client, "xem1", "xem1pw1")
     assert client.post("/api/scan", json={"engine": "DC32", "folder": "."}).status_code == 403
     assert client.post("/api/asm", json={"child": "DC32", "parent": "LK5", "date": "2026-12-20"}).status_code == 403
-    login(client, "kythuat1", "kythuat1pw1")
+    assert client.post("/api/update", json={}).status_code == 403
+    assert client.post("/api/import", data={}).status_code == 403
     assert client.post("/api/params", json={"code": "X"}).status_code == 403
     assert client.delete("/api/sessions/DC33_chay_thu_de_nham").status_code == 403
     assert client.get("/api/users").status_code == 403
@@ -184,7 +185,7 @@ def test_api_phan_quyen(client):
 
 
 def test_api_sao_luu_phuc_hoi(client):
-    login(client, "admin", "admin123")
+    login(client, "admin", "admin12345")
     n0 = len(client.get("/api/sessions").json)
     assert client.post("/api/backup", json={}).status_code == 200
     path = client.get("/api/backups").json["files"][0]["path"]
@@ -192,7 +193,7 @@ def test_api_sao_luu_phuc_hoi(client):
     assert len(client.get("/api/sessions").json) == n0 - 1
     assert client.post("/api/restore", json={"path": __file__}).status_code == 400      # không phải SQLite
     assert client.post("/api/restore", json={"path": path}).status_code == 200
-    login(client, "admin", "admin123")
+    login(client, "admin", "admin12345")
     assert len(client.get("/api/sessions").json) == n0
 
 
@@ -234,7 +235,7 @@ def test_chen_thay_thao_giu_lich_su(db):
 
 
 def test_api_chen_thay_thao(client):
-    login(client, "kythuat1", "kythuat1pw1")
+    login(client, "quantri2", "quantri2pw1")
     for a, b in (("A1", "B1"), ("B1", "C1")):
         assert client.post("/api/asm", json={"child": a, "parent": b, "date": "2026-01-01"}).status_code == 200
     r = client.post("/api/asm", json={"op": "insert", "lower": "A1", "upper": "B1", "new": "X1", "date": "2026-02-01"})
@@ -253,22 +254,22 @@ def test_viewer_khong_can_mat_khau(client):
     """Viewer vào thẳng không cần mật khẩu nhưng vẫn chỉ được xem; nâng quyền phải đặt mật khẩu."""
     client.post("/api/logout")
     lu = {u["username"]: u for u in client.get("/api/login_users").json}
-    assert lu["xem1"]["no_password"] is True and lu["kythuat1"]["no_password"] is False
+    assert lu["xem1"]["no_password"] is True and lu["quantri2"]["no_password"] is False
     assert client.post("/api/login", json={"username": "xem1"}).status_code == 200
     assert client.post("/api/asm", json={"child": "A1", "parent": "C1", "date": "2026-12-01"}).status_code == 403
     assert client.post("/api/password", json={"old": "", "new": "abcdef"}).status_code == 400
     client.post("/api/logout")
-    assert client.post("/api/login", json={"username": "kythuat1"}).status_code == 401
-    # Admin thêm viewer không mật khẩu, rồi nâng lên engineer: thiếu mật khẩu bị từ chối
-    login(client, "admin", "admin123")
+    assert client.post("/api/login", json={"username": "quantri2"}).status_code == 401
+    # Admin thêm viewer không mật khẩu, rồi nâng lên admin: thiếu mật khẩu bị từ chối
+    login(client, "admin", "admin12345")
     assert client.post("/api/users", json={"action": "add", "username": "xem2", "role": "viewer"}).status_code == 200
-    assert client.post("/api/users", json={"action": "add", "username": "kt2", "role": "engineer"}).status_code == 400
-    assert client.post("/api/users", json={"action": "role", "username": "xem2", "role": "engineer"}).status_code == 400
-    assert client.post("/api/users", json={"action": "role", "username": "xem2", "role": "engineer",
-                                           "password": "moi123"}).status_code == 200
+    assert client.post("/api/users", json={"action": "add", "username": "kt2", "role": "admin"}).status_code == 400
+    assert client.post("/api/users", json={"action": "role", "username": "xem2", "role": "admin"}).status_code == 400
+    assert client.post("/api/users", json={"action": "role", "username": "xem2", "role": "admin",
+                                           "password": "matkhaumoi1"}).status_code == 200
     client.post("/api/logout")
     assert client.post("/api/login", json={"username": "xem2"}).status_code == 401
-    assert login(client, "xem2", "moi123").status_code == 200
+    assert login(client, "xem2", "matkhaumoi1").status_code == 200
 
 
 # ======================= Lỗi làm sai số liệu khi nhập =======================
