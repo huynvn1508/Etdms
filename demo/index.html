@@ -277,22 +277,24 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <section data-v="nhap">
 <h2>Nhập file log</h2>
 <p>Hỗ trợ CSV, TXT, DAT (phân cách bằng <code>,</code> <code>;</code> tab, <code>|</code> hoặc khoảng trắng) và XLSX. Dòng đầu là tên cột; đơn vị viết trong ngoặc như <code>Engine Temp [degF]</code> sẽ được tự tách.</p>
-<div class="grid">
-<div><label for="fSess">Mã lần thử nghiệm</label><input id="fSess" value="RUN4"></div>
-<div><label for="fEq">Mã thiết bị</label><input id="fEq" value="ENG-01"></div>
+<p>Chọn một hoặc nhiều file, nhập mã linh kiện rồi bấm Nhập. Ngày giờ được tự lấy từ file.</p>
+<p class="note perm" data-need="import">Tài khoản của bạn chỉ được xem. Cần quyền Engineer hoặc Admin để nhập file.</p>
+<div class="drop" id="drop">
+<p style="margin:0 auto 10px">Kéo thả các file vào đây, hoặc</p>
+<input type="file" id="fFile" multiple accept=".csv,.txt,.tsv,.dat,.log,.xlsx,.xls" style="max-width:360px;margin:auto">
+</div>
+<div class="grid" style="margin-top:14px">
+<div><label for="fEq">Mã linh kiện (cho mọi file)</label><input id="fEq" placeholder="vd DC32" autocomplete="off"></div>
 <div><label for="fType">Loại</label><select id="fType"><option>Thử nghiệm</option><option>Vận hành</option><option>Bảo dưỡng</option></select></div>
 </div>
 <p><label style="display:inline;color:inherit"><input type="checkbox" id="fAuto" checked> Tự tạo thông số cho cột chưa ánh xạ</label></p>
-<p class="note perm" data-need="import">Tài khoản của bạn chỉ được xem. Cần quyền Engineer hoặc Admin để nhập file.</p>
-<div class="drop" id="drop">
-<p style="margin:0 auto 10px">Kéo thả file vào đây, hoặc</p>
-<input type="file" id="fFile" multiple accept=".csv,.txt,.tsv,.dat,.log,.xlsx,.xls" style="max-width:360px;margin:auto">
-</div>
+<div id="impOut"></div>
+<div class="row"><button id="bImp" disabled>Nhập file</button><button class="alt" id="bImpClr" hidden>Xóa danh sách</button><span class="note" id="impMsg"></span></div>
 <div class="row">
-<button class="alt" id="bSample">Sinh thêm 1 file mẫu vào lần thử trên</button>
+<button class="alt" id="bSample">Thử với 3 file mẫu</button>
 <button class="alt" id="bBig">Thử tải nặng: 203 cột x 18.000 dòng</button>
 </div>
-<div id="impOut"></div>
+<div id="bigOut"></div>
 <h3>Các lần thử nghiệm trong CSDL</h3>
 <div id="sessTbl"></div>
 </section>
@@ -491,7 +493,7 @@ function parseText(text) {
   const sep = detectSep(lines);
   const header = splitLine(lines[0], sep);
   const rows = lines.slice(1).map(l => splitLine(l, sep));
-  return {header, rows, meta: {sep: sep === '\t' ? 'tab' : sep === 'ws' ? 'khoảng trắng' : sep, comments: comments.length}};
+  return {header, rows, comments, meta: {sep: sep === '\t' ? 'tab' : sep === 'ws' ? 'khoảng trắng' : sep, comments: comments.length}};
 }
 function parseXlsx(buf) {
   const wb = XLSX.read(buf, {type: 'array', cellDates: false, raw: false});
@@ -501,11 +503,11 @@ function parseXlsx(buf) {
 }
 const UNIT_RE = /^\s*(.*?)\s*[\[(]\s*([^\])]+?)\s*[\])]\s*$/;
 const NA = new Set(['', 'NA', 'NaN', 'nan', 'NULL', '-']);
-const parseTime = s => { if (!s) return NaN; s = String(s).trim(); if (/^\d{4}-\d\d-\d\d \d/.test(s)) s = s.replace(' ', 'T'); return Date.parse(s); };
+const parseTime = s => { if (!s) return NaN; s = String(s).trim(); const d = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(.*)$/.exec(s); if (d && +d[2] <= 12) s = `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')} ${d[4].trim() || '00:00'}`; if (/^\d{4}-\d\d-\d\d \d/.test(s)) s = s.replace(' ', 'T'); return Date.parse(s); };
 const median = a => { const b = Float64Array.from(a).sort(); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 
 // ---------- Quy trình: Parser -> Kiểm tra -> Chuẩn hóa -> Lưu ----------
-function ingest(name, parsed, sessCode, eq, type, auto, hash) {
+function ingest(name, parsed, sessCode, eq, type, auto, hash, start = 0) {
   const t0 = performance.now();
   const issues = [];
   const I = (level, rule, msg, col, count = 1) => issues.push({level, rule, msg, col, count});
@@ -530,7 +532,7 @@ function ingest(name, parsed, sessCode, eq, type, auto, hash) {
     if (bad) I('ERROR', 'bad_timestamp', `${bad} giá trị thời gian không đọc được`, cols[tc].name, bad);
     if (dup) I('WARN', 'duplicate_timestamp', `${dup} thời điểm bị lặp`, cols[tc].name, dup);
     if (unordered) I('INFO', 'unordered_time', 'Thời gian không tăng dần', cols[tc].name);
-  } else { I('INFO', 'no_time_column', 'Không có cột thời gian, dùng số thứ tự dòng (1 giây/dòng)'); for (let i = 0; i < nR; i++) T[i] = i * 1000; }
+  } else { I('INFO', 'no_time_column', 'Không có cột thời gian, dùng số thứ tự dòng (1 giây/dòng)'); for (let i = 0; i < nR; i++) T[i] = start + i * 1000; }
   // dòng trùng
   { const st = new Set(); let d = 0; for (const r of rows) { const k = r.join('\u0001'); if (st.has(k)) d++; else st.add(k); } if (d) I('WARN', 'duplicate_row', `${d} dòng trùng lặp hoàn toàn`, null, d); }
 
@@ -741,40 +743,138 @@ function renderAll() { if (typeof renderAsm === 'function') renderAsm(); renderF
 
 // ---------- Nhập file ----------
 async function sha(buf) { try { const h = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch { return null; } }
-async function handleFiles(list) {
-  const out = [];
-  for (const file of list) {
-    try {
-      const buf = await file.arrayBuffer(); const h = await sha(buf);
-      if (h && DB.hashes.has(h)) { out.push(`<p><b>Bỏ qua</b> ${esc(file.name)}: file này đã được nhập (trùng SHA-256).</p>`); continue; }
-      const ext = file.name.split('.').pop().toLowerCase();
-      let parsed;
-      if (['xlsx', 'xls', 'xlsm'].includes(ext)) { if (!window.XLSX) throw new Error('Không tải được thư viện đọc Excel'); parsed = parseXlsx(buf); }
-      else { let text; try { text = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch { text = new TextDecoder('windows-1258').decode(buf); } parsed = parseText(text); }
-      const F = ingest(file.name, parsed, $('fSess').value.trim() || 'RUN', $('fEq').value.trim() || 'EQ', $('fType').value, $('fAuto').checked, h);
-      out.push(F.rejected ? `<p><b>Từ chối</b> ${esc(file.name)}: file rỗng.</p>` : `<p><b>Đã nhập</b> ${esc(file.name)}: ${F.rows.toLocaleString('vi-VN')} dòng x ${F.cols} cột, ${F.vals.toLocaleString('vi-VN')} giá trị, ${F.issues.filter(i => i.level !== 'INFO').length} lỗi/cảnh báo, ${Math.round(F.ms)} ms.</p>`);
-    } catch (e) { out.push(`<p><b>Lỗi</b> ${esc(file.name)}: ${esc(e.message)}</p>`); }
-  }
-  $('impOut').innerHTML = out.join(''); qOn.clear(); renderAll();
+const impNum = v => (v ?? 0).toLocaleString('vi-VN');
+// Danh sách file chờ nhập. eq = mã riêng của file; để trống thì dùng mã chung ở ô phía trên
+let IMP = [], impBusy = false;
+const SRC_LBL = {content: 'từ dữ liệu trong file', header: 'từ phần đầu file', name: 'từ tên file', mtime: 'từ ngày sửa đổi của file, hãy kiểm tra lại'};
+const impEq = r => (r.eq || $('fEq').value).trim().toUpperCase();
+const impReady = () => IMP.filter(r => r.status === 'ready');
+// Mã trong tên hoặc đầu file cùng loại nhưng khác mã đã nhập, vd nhập DC32 cho file của DC33
+const impOther = r => { const eq = impEq(r), pre = (eq.match(/^[A-Z]+(?=\d+$)/) || [''])[0]; return pre && !r.codes.includes(eq) ? r.codes.filter(c => c.replace(/\d+$/, '') === pre) : []; };
+const localIso = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+function renderImp() {
+  const ST = {wait: 'Đang chờ đọc', reading: 'Đang đọc…', saving: 'Đang nhập…', imported: '<span class="ok">Đã nhập</span>', skipped: 'Bỏ qua', rejected: '<span class="q2">Từ chối</span>', error: '<span class="q2">Lỗi</span>'};
+  IMP.forEach((r, i) => r.i = i);
+  const cols = [
+    ['file', 'File', r => esc(r.file) + (r.rows ? `<div class="note">${impNum(r.rows)} dòng, ${impNum(r.columns)} cột</div>` : '')],
+    ['eq', 'Mã linh kiện', r => r.status === 'ready' ? `<input data-eq="${r.i}" value="${esc(r.eq)}" aria-label="Mã linh kiện của ${esc(r.file)}" autocomplete="off" style="width:120px"><div class="note perm" data-warn="${r.i}"></div>` : esc(r.equipment || '')],
+    ['start', 'Ngày giờ', r => r.status === 'ready' && r.start_source !== 'content'
+      ? `<input type="datetime-local" step="1" data-start="${r.i}" value="${esc(r.start || '')}" aria-label="Ngày giờ của ${esc(r.file)}"><div class="note">${esc(SRC_LBL[r.start_source] || 'không tìm thấy, hãy nhập')}</div>`
+      : r.start ? `${esc(r.start.replace('T', ' '))}<div class="note">${esc(SRC_LBL[r.start_source])}</div>` : ''],
+    ['status', 'Trạng thái', r => (r.status === 'ready' ? (r.reason ? '<span class="q2">Lỗi, bấm Nhập để thử lại</span>' : 'Sẵn sàng') : ST[r.status] || esc(r.status)) + (r.reason ? `<div class="note">${esc(r.reason)}</div>` : '')
+      + (r.status === 'imported' ? `<div class="note">Lần thử ${esc(r.session)}: ${impNum(r.measurements)} giá trị, ${r.errors} lỗi, ${r.warns} cảnh báo</div>` : '')],
+    ['x', '', r => r.status === 'ready' ? `<button class="alt sm" data-drop="${r.i}" ${impBusy ? 'disabled' : ''}>Bỏ</button>` : ''],
+  ];
+  $('impOut').innerHTML = !IMP.length ? '' : `<table class="stack"><thead><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${IMP.map(r => `<tr>${cols.map(c => `<td>${c[2](r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  syncImp();
 }
-$('fFile').addEventListener('change', e => { handleFiles([...e.target.files]); e.target.value = ''; });
+function syncImp() {          // cập nhật tại chỗ, không vẽ lại bảng để con trỏ không nhảy khi đang gõ
+  const R = impReady(), noEq = R.filter(r => !impEq(r)).length, noT = R.filter(r => !r.start).length;
+  document.querySelectorAll('#impOut [data-eq]').forEach(x => { x.placeholder = $('fEq').value.trim().toUpperCase() || 'Nhập mã'; });
+  document.querySelectorAll('#impOut [data-warn]').forEach(x => { const o = impOther(IMP[+x.dataset.warn]); x.textContent = o.length ? `File ghi mã ${o.join(', ')}` : ''; });
+  $('bImp').textContent = R.length ? `Nhập ${R.length} file` : 'Nhập file';
+  $('bImp').disabled = impBusy || !can('import') || !R.length || noEq > 0 || noT > 0;
+  $('bImpClr').hidden = !IMP.length; $('bImpClr').disabled = impBusy;
+  $('impMsg').textContent = impBusy || !R.length ? '' : noEq ? 'Nhập mã linh kiện để tiếp tục' : noT ? `${noT} file chưa có ngày giờ` : '';
+}
+// Ngày giờ trong một chuỗi (tên file, dòng chú thích đầu file). Số đứng trước năm hiểu là ngày/tháng
+const TIME_RX = '(?:[T_\\-. ]{0,3}(\\d{2}|\\d(?=[:h]))[:h_\\-.]?(\\d{2})(?:[:m_\\-.]?(\\d{2}))?(?!\\d|[\\-.]\\d))?';
+const DATE_RX = [['(?:^|\\D)((?:19|20)\\d{2})([\\-_./ ])(\\d{1,2})\\2(\\d{1,2})(?!\\d)' + TIME_RX, 1, 3, 4, 5], ['(?:^|\\D)((?:19|20)\\d{2})(\\d{2})(\\d{2})' + TIME_RX + '(?!\\d)', 1, 2, 3, 4],
+  ['(?:^|\\D)(\\d{1,2})([\\-_./ ])(\\d{1,2})\\2((?:19|20)\\d{2})(?!\\d)' + TIME_RX, 4, 3, 1, 5], ['(?:^|\\D)(\\d{2})(\\d{2})((?:19|20)\\d{2})(?!\\d)' + TIME_RX, 3, 2, 1, 4]].map(([r, ...g]) => [new RegExp(r, 'g'), ...g]);
+function findDate(text) {
+  for (const [rx, y, mo, d, h] of DATE_RX) for (const m of text.matchAll(rx)) {
+    const Y = +m[y], M = +m[mo] - 1, D = +m[d], H = [0, 1, 2].map(i => +(m[h + i] || 0));
+    const day = new Date(Y, M, D); if (day.getMonth() !== M || day.getDate() !== D) continue;
+    return H[0] < 24 && H[1] < 60 && H[2] < 60 ? new Date(Y, M, D, ...H).getTime() : day.getTime();
+  }
+  return NaN;
+}
+// Ngày giờ bắt đầu: cột thời gian -> đầu file -> tên file -> ngày sửa đổi của file
+function startOf(name, parsed, mtime) {
+  const head = (parsed.comments || []).filter(c => /date|time|start|begin|ngày|giờ|thời gian|bắt đầu/i.test(c) && !/calib|expir|due|hiệu chuẩn|hết hạn/i.test(c)).map(findDate).find(t => !isNaN(t));
+  const byName = findDate(stem(name));
+  const names = parsed.header.map(h => { const m = UNIT_RE.exec(h); return (m ? m[1] : String(h)).trim().toLowerCase().replace(/ /g, '_'); });
+  let tc = names.findIndex(n => ['timestamp', 'time', 'datetime', 'date_time', 'date', 'thoi_gian', 'thoigian'].includes(n));
+  const vals = c => parsed.rows.map(r => r[c]).filter(Boolean), clock = v => v.length && v.every(x => /^\s*\d{1,2}:\d{2}(:\d{2}([.,]\d+)?)?\s*$/.test(x));
+  if (tc < 0) { const v = vals(0); if (v.length && v.every(x => isNaN(+x) && !isNaN(parseTime(x)))) tc = 0; }
+  if (tc >= 0) {
+    let v = vals(tc), src = 'content';
+    if (v.length && v.every(x => !isNaN(+x))) { parsed.header[tc] = 'Elapsed ' + parsed.header[tc]; v = []; }    // số giây đếm, không phải ngày giờ
+    else if (clock(v)) {                                                   // chỉ có giờ: ghép với ngày ở đầu file, tên file
+      const day = head ?? byName; src = head != null ? 'header' : 'name';
+      if (isNaN(day)) { parsed.header[tc] = 'Clock ' + parsed.header[tc]; v = []; }
+      else { const d = localIso(day).slice(0, 10); let add = 0, last = NaN; parsed.rows.forEach(r => { if (!r[tc]) return; const t = parseTime(d + ' ' + r[tc].trim().padStart(5, '0').replace(/^(\d):/, '0$1:')); if (t < last - 432e5) add += 864e5; last = t; r[tc] = localIso(t + add).replace('T', ' '); }); v = vals(tc); }
+    }
+    let min = Infinity; for (const x of v) { const t = parseTime(x); if (t < min) min = t; }
+    if (isFinite(min)) return {start: localIso(min), start_source: src};
+  }
+  for (const [t, src] of [[head ?? NaN, 'header'], [byName, 'name'], [mtime ?? NaN, 'mtime']]) if (!isNaN(t)) return {start: localIso(t), start_source: src};
+  return {start: null, start_source: null};
+}
+function newSession(name, eq, start) {
+  const base = codeRe(eq).test(stem(name)) ? stem(name) : `${eq}_${stem(name)}`, used = c => DB.sessions.some(s => s.code === c);
+  if (!used(base)) return base;
+  const b2 = `${base}_${start.replace(/[-:]/g, '').replace('T', '_')}`; let c = b2, n = 1; while (used(c)) c = `${b2}_${++n}`; return c;
+}
+async function addFiles(files) {
+  if (!can('import') || !files.length) return;
+  if (impBusy) { toast('Đang xử lý, đợi xong rồi thêm file'); return; }
+  const add = [...files].map(x => ({file: x.name, blob: x, eq: '', codes: [], status: 'wait'}));
+  IMP.push(...add); impBusy = true;
+  try {
+    for (const r of add) {
+      r.status = 'reading'; renderImp();
+      try {
+        const buf = await r.blob.arrayBuffer(); r.hash = await sha(buf);
+        if (r.hash && DB.hashes.has(r.hash)) { r.status = 'skipped'; r.reason = 'Đã có trong DB'; continue; }
+        const p = await parseAny(r.file, buf); if (!p.rows.length) throw new Error('File rỗng');
+        Object.assign(r, startOf(r.file, p, r.blob.lastModified), {parsed: p, rows: p.rows.length, columns: p.header.length, status: 'ready'});
+        r.codes = [...new Set((stem(r.file) + ' ' + (p.comments || []).join(' ')).toUpperCase().match(/(?<![A-Z0-9])[A-Z]{1,6}\d{1,6}(?![A-Z0-9])/g) || [])];
+      } catch (e) { r.status = 'error'; r.reason = e.message; } finally { delete r.blob; }
+    }
+  } finally { impBusy = false; renderImp(); }
+}
+async function runImport() {
+  const todo = impReady(), type = $('fType').value; impBusy = true;
+  todo.forEach(r => { r.equipment = impEq(r); r.status = 'saving'; r.reason = ''; });
+  try {
+    for (const [k, r] of todo.entries()) {
+      renderImp(); $('impMsg').textContent = `Đang nhập ${k + 1}/${todo.length}`; await new Promise(f => setTimeout(f, 30));
+      if (r.hash && DB.hashes.has(r.hash)) { r.status = 'skipped'; r.reason = 'Trùng nội dung với file đã nhập'; continue; }
+      try {
+        r.session = newSession(r.file, r.equipment, r.start);
+        const F = ingest(r.file, r.parsed, r.session, r.equipment, type, $('fAuto').checked, r.hash, parseTime(r.start));
+        F.hash = r.hash; r.status = 'imported'; r.measurements = F.vals; r.errors = F.issues.filter(i => i.level === 'ERROR').length; r.warns = F.issues.filter(i => i.level === 'WARN').length;
+      } catch (e) { r.status = 'error'; r.reason = e.message; }
+      r.parsed = null;
+    }
+  } finally { impBusy = false; renderImp(); }
+  toast(`Đã nhập ${todo.filter(r => r.status === 'imported').length}/${todo.length} file`); qOn.clear(); renderAll();
+}
+$('fFile').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); });
+$('fEq').addEventListener('input', syncImp);
+$('impOut').addEventListener('input', e => { const d = e.target.dataset; if (d.eq) IMP[+d.eq].eq = e.target.value; else if (d.start) IMP[+d.start].start = e.target.value; else return; syncImp(); });
+$('impOut').addEventListener('click', e => { const b = e.target.closest('button[data-drop]'); if (b && !impBusy) { IMP.splice(+b.dataset.drop, 1); renderImp(); } });
+$('bImp').addEventListener('click', runImport);
+$('bImpClr').addEventListener('click', () => { IMP = []; renderImp(); });
 const drop = $('drop');
 drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (!can('import')) return; handleFiles([...e.dataTransfer.files]); });
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (!can('import')) return; addFiles([...e.dataTransfer.files]); });
 $('bSample').addEventListener('click', () => {
-  const code = $('fSess').value.trim() || 'RUN4'; const n = DB.sessions.length;
-  const d = new Date(2026, 8 + n % 3, 5 + n, 8);
-  const F = ingest(`${code.toLowerCase()}_mau_${DB.files.length + 1}.csv`, parseText(sampleCSV(1800, 26, 6 + n * 2, d, ';')), code, $('fEq').value.trim() || 'ENG-01', $('fType').value, $('fAuto').checked);
-  $('impOut').innerHTML = `<p><b>Đã nhập</b> ${esc(F.name)} vào ${esc(code)}: ${F.rows.toLocaleString('vi-VN')} dòng x ${F.cols} cột, ${Math.round(F.ms)} ms. Xem ở mục Kiểm tra và So sánh.</p>`;
-  qOn.clear(); renderAll();
+  const n = DB.files.length, d = new Date(2026, 8, 5 + n, 8), csv = k => sampleCSV(600, 26, 6 + k, new Date(d.getTime() + k * 864e5), ';');
+  // file 1: đủ ngày giờ trong file; file 2: chỉ có giờ, ngày ở tên file; file 3: không có cột thời gian
+  const two = csv(1).split('\n').map((l, i) => i ? l.replace(/^\S+ /, '') : l.replace('Timestamp', 'Time')).join('\n');
+  const three = csv(2).split('\n').map(l => l.slice(l.indexOf(';') + 1)).join('\n');
+  const D = k => localIso(d.getTime() + k * 864e5).slice(0, 10);
+  addFiles([new File([csv(0)], `log_mau_${n + 1}.csv`), new File([two], `log_mau_${D(1)}.csv`), new File([three], `log_mau_${D(2)}_0930.csv`)]);
 });
 $('bBig').addEventListener('click', () => {
-  $('impOut').innerHTML = '<p>Đang sinh và xử lý 3,6 triệu giá trị, có thể mất 10 đến 30 giây trên điện thoại...</p>';
+  $('bigOut').innerHTML = '<p>Đang sinh và xử lý 3,6 triệu giá trị, có thể mất 10 đến 30 giây trên điện thoại...</p>';
   setTimeout(() => {
     const t = performance.now(); const txt = sampleCSV(18000, 203, 12, new Date(2026, 11, 1, 8), ';'); const tg = performance.now() - t;
     const F = ingest('tai_nang_203x18000.csv', parseText(txt), 'RUN_BIG', 'ENG-01', 'Thử nghiệm', $('fAuto').checked);
-    $('impOut').innerHTML = `<p><b>Đã nhập</b> ${esc(F.name)}: ${F.rows.toLocaleString('vi-VN')} dòng x ${F.cols} cột = ${F.vals.toLocaleString('vi-VN')} giá trị. Xử lý ${(F.ms / 1000).toFixed(1)} giây (chưa tính ${(tg / 1000).toFixed(1)} giây sinh file). Cột Counter_ID chứa số 10^20 vẫn giữ nguyên.</p>`;
+    $('bigOut').innerHTML = `<p><b>Đã nhập</b> ${esc(F.name)}: ${F.rows.toLocaleString('vi-VN')} dòng x ${F.cols} cột = ${F.vals.toLocaleString('vi-VN')} giá trị. Xử lý ${(F.ms / 1000).toFixed(1)} giây (chưa tính ${(tg / 1000).toFixed(1)} giây sinh file). Cột Counter_ID chứa số 10^20 vẫn giữ nguyên.</p>`;
     qOn.clear(); renderAll();
   }, 50);
 });
@@ -1145,7 +1245,7 @@ $('bAsm').addEventListener('click', () => {
 });
 
 // ---------- Áp quyền lên giao diện ----------
-const PERM_EL = {scan: ['sDir', 'bScanSample', 'bUpAll'], import: ['fFile', 'bSample', 'bBig'], assembly: ['bAsm', 'eChild', 'eParent', 'eDate', 'eGap', 'eTarget', 'eNew'], params: ['bParam', 'pCode', 'pAlias', 'pUnit', 'pMin', 'pMax']};
+const PERM_EL = {scan: ['sDir', 'bScanSample', 'bUpAll'], import: ['fFile', 'fEq', 'bSample', 'bBig'], assembly: ['bAsm', 'eChild', 'eParent', 'eDate', 'eGap', 'eTarget', 'eNew'], params: ['bParam', 'pCode', 'pAlias', 'pUnit', 'pMin', 'pMax']};
 function applyRole() {
   for (const [p, ids] of Object.entries(PERM_EL)) ids.forEach(id => { const e = $(id); if (e) e.disabled = !can(p); });
   RULES.forEach(([k]) => { const e = $('rule_' + k); if (e) e.disabled = !can('rules'); });

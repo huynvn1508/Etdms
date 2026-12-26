@@ -310,19 +310,19 @@ code{font-family:Consolas,monospace;font-size:14px}
 
 <section data-v="nhap">
 <h2>Nhập file log</h2>
-<p>Dùng khi cần nhập file vào một lần thử tự đặt tên. Hỗ trợ CSV, TXT, DAT (phân cách bằng <code>,</code> <code>;</code> tab, <code>|</code> hoặc khoảng trắng) và XLSX. Đơn vị viết trong ngoặc như <code>Engine Temp [degF]</code> sẽ được tự tách.</p>
-<div class="grid">
-<div><label for="fSess">Mã lần thử nghiệm</label><input id="fSess" placeholder="vd DC32_RUN05"></div>
-<div><label for="fEq">Mã thiết bị (số động cơ)</label><input id="fEq" placeholder="vd DC32"></div>
+<p>Chọn một hoặc nhiều file, nhập mã linh kiện rồi bấm Nhập. Ngày giờ được tự lấy từ file. Hỗ trợ CSV, TXT, DAT và XLSX.</p>
+<p class="note perm" data-noperm="import">Tài khoản của bạn chỉ được xem. Cần quyền Admin để nhập file.</p>
+<div class="drop" id="drop">
+<p style="margin:0 auto 10px">Kéo thả các file vào đây, hoặc</p>
+<input type="file" id="fFile" multiple aria-label="Chọn file log" accept=".csv,.txt,.tsv,.dat,.log,.xlsx,.xls" style="max-width:360px;margin:auto">
+</div>
+<div class="grid" style="margin-top:14px">
+<div><label for="fEq">Mã linh kiện (cho mọi file)</label><input id="fEq" placeholder="vd DC32" autocomplete="off"></div>
 <div><label for="fType">Loại</label><select id="fType"><option value="test">Thử nghiệm</option><option value="operation">Vận hành</option><option value="maintenance">Bảo dưỡng</option></select></div>
 </div>
 <p><label style="display:inline;color:inherit"><input type="checkbox" id="fAuto" checked> Tự tạo thông số cho cột chưa ánh xạ</label></p>
-<p class="note perm" data-noperm="import">Tài khoản của bạn chỉ được xem. Cần quyền Admin để nhập file.</p>
-<div class="drop" id="drop">
-<p style="margin:0 auto 10px">Kéo thả file vào đây, hoặc</p>
-<input type="file" id="fFile" multiple accept=".csv,.txt,.tsv,.dat,.log,.xlsx,.xls" style="max-width:360px;margin:auto">
-</div>
-<div id="impOut"></div>
+<div class="scroll" id="impOut"></div>
+<div class="row"><button id="bImp" disabled>Nhập file</button><button class="alt" id="bImpClr" hidden>Xóa danh sách</button><span class="note" id="impMsg"></span></div>
 <h3>Các lần thử nghiệm trong CSDL</h3>
 <div class="scroll" id="sessTbl"></div>
 </section>
@@ -737,22 +737,87 @@ LOADERS.nhap = async () => {
   $('sessTbl').innerHTML = table([['session', 'Lần thử'], ['equipment', 'Thiết bị'], ['started_at', 'Bắt đầu', r => esc((r.started_at || '').slice(0, 16))], ['files', 'Số file'], ['rows', 'Số dòng'],
     ['x', '', r => can('delete') ? `<button class="alt sm" data-del="${esc(r.session)}">Xóa</button>` : '']], S);
 };
-async function importFiles(files) {
-  if (!can('import') || !files.length) return;
-  const f = new FormData();
-  [...files].forEach(x => f.append('files', x));
-  f.append('session', $('fSess').value.trim()); f.append('equipment', $('fEq').value.trim());
-  f.append('type', $('fType').value); f.append('auto', $('fAuto').checked ? '1' : '0');
-  $('impOut').innerHTML = '<p class="note">Đang nhập…</p>';
-  const r = await api('/api/import', {form: f}).catch(e => { $('impOut').innerHTML = ''; throw e; });
-  const ST = {imported: '<span class="ok">Đã nhập</span>', skipped: 'Bỏ qua (đã có)', rejected: '<span class="q2">Từ chối</span>', error: '<span class="q2">Lỗi</span>'};
-  $('impOut').innerHTML = table([['file', 'File'], ['status', 'Kết quả', x => (ST[x.status] || esc(x.status)) + (x.reason ? `<div class="note">${esc(x.reason)}</div>` : '')], ['rows', 'Dòng'], ['columns', 'Cột'], ['measurements', 'Giá trị'], ['errors', 'Lỗi'], ['warns', 'Cảnh báo']], r.results);
-  $('fFile').value = ''; LOADERS.nhap(); refreshStatus();
+// Danh sách file chờ nhập. eq = mã riêng của file; để trống thì dùng mã chung ở ô phía trên
+let IMP = [], impBusy = false;
+const SRC_LBL = {content: 'từ dữ liệu trong file', header: 'từ phần đầu file', name: 'từ tên file', mtime: 'từ ngày sửa đổi của file, hãy kiểm tra lại'};
+const impEq = r => (r.eq || $('fEq').value).trim().toUpperCase();
+const impReady = () => IMP.filter(r => r.status === 'ready');
+// Mã trong tên hoặc đầu file cùng loại nhưng khác mã đã nhập, vd nhập DC32 cho file của DC33
+const impOther = r => { const eq = impEq(r), pre = (eq.match(/^[A-Z]+(?=\d+$)/) || [''])[0]; return pre && !r.codes.includes(eq) ? r.codes.filter(c => c.replace(/\d+$/, '') === pre) : []; };
+const localIso = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+function renderImp() {
+  const ST = {wait: 'Đang chờ đọc', reading: 'Đang đọc…', saving: 'Đang nhập…', imported: '<span class="ok">Đã nhập</span>', skipped: 'Bỏ qua', rejected: '<span class="q2">Từ chối</span>', error: '<span class="q2">Lỗi</span>'};
+  $('impOut').innerHTML = !IMP.length ? '' : table([
+    ['file', 'File', r => esc(r.file) + (r.rows ? `<div class="note">${fmt(r.rows)} dòng, ${fmt(r.columns)} cột</div>` : '')],
+    ['eq', 'Mã linh kiện', r => r.status === 'ready' ? `<input data-eq="${r.i}" value="${esc(r.eq)}" aria-label="Mã linh kiện của ${esc(r.file)}" autocomplete="off" style="width:120px"><div class="note perm" data-warn="${r.i}"></div>` : esc(r.equipment || '')],
+    ['start', 'Ngày giờ', r => r.status === 'ready' && r.start_source !== 'content'
+      ? `<input type="datetime-local" step="1" data-start="${r.i}" value="${esc(r.start || '')}" aria-label="Ngày giờ của ${esc(r.file)}"><div class="note">${esc(SRC_LBL[r.start_source] || 'không tìm thấy, hãy nhập')}</div>`
+      : r.start ? `${esc(r.start.replace('T', ' '))}<div class="note">${esc(SRC_LBL[r.start_source])}</div>` : ''],
+    ['status', 'Trạng thái', r => (r.status === 'ready' ? (r.reason ? '<span class="q2">Lỗi, bấm Nhập để thử lại</span>' : 'Sẵn sàng') : ST[r.status] || esc(r.status)) + (r.reason ? `<div class="note">${esc(r.reason)}</div>` : '')
+      + (r.status === 'imported' ? `<div class="note">Lần thử ${esc(r.session)}: ${fmt(r.measurements)} giá trị, ${r.errors} lỗi, ${r.warns} cảnh báo</div>` : '')],
+    ['x', '', r => r.status === 'ready' ? `<button class="alt sm" data-drop="${r.i}" ${impBusy ? 'disabled' : ''}>Bỏ</button>` : ''],
+  ], IMP.map((r, i) => Object.assign(r, {i})));
+  syncImp();
 }
-$('fFile').addEventListener('change', e => safe(importFiles)(e.target.files));
+function syncImp() {          // cập nhật tại chỗ, không vẽ lại bảng để con trỏ không nhảy khi đang gõ
+  const R = impReady(), noEq = R.filter(r => !impEq(r)).length, noT = R.filter(r => !r.start).length;
+  document.querySelectorAll('#impOut [data-eq]').forEach(x => { x.placeholder = $('fEq').value.trim().toUpperCase() || 'Nhập mã'; });
+  document.querySelectorAll('#impOut [data-warn]').forEach(x => { const o = impOther(IMP[+x.dataset.warn]); x.textContent = o.length ? `File ghi mã ${o.join(', ')}` : ''; });
+  $('bImp').textContent = R.length ? `Nhập ${R.length} file` : 'Nhập file';
+  $('bImp').disabled = impBusy || !can('import') || !R.length || noEq > 0 || noT > 0;
+  $('bImpClr').hidden = !IMP.length; $('bImpClr').disabled = impBusy;
+  $('impMsg').textContent = impBusy || !R.length ? '' : noEq ? 'Nhập mã linh kiện để tiếp tục' : noT ? `${noT} file chưa có ngày giờ` : '';
+}
+async function addFiles(files) {
+  if (!can('import') || !files.length) return;
+  if (impBusy) return toast('Đang xử lý, đợi xong rồi thêm file');
+  const add = [...files].map(x => ({file: x.name, blob: x, eq: '', codes: [], status: 'wait'}));
+  IMP.push(...add); impBusy = true;
+  try {
+    for (const r of add) {
+      r.status = 'reading'; renderImp();
+      const f = new FormData(); f.append('file', r.blob); f.append('mtime', localIso(r.blob.lastModified));
+      try { Object.assign(r, await api('/api/import_check', {form: f})); } catch (e) { r.status = 'error'; r.reason = e.message; }
+      delete r.blob;
+    }
+  } finally { impBusy = false; renderImp(); }
+}
+async function runImport() {
+  const todo = impReady(); impBusy = true;
+  // Chốt mã ngay lúc bấm: sửa ô mã chung trong khi đang nhập không ảnh hưởng các file còn lại
+  todo.forEach(r => { r.equipment = impEq(r); r.status = 'saving'; r.reason = ''; });
+  const type = $('fType').value, auto = $('fAuto').checked;
+  try {
+    for (const [k, r] of todo.entries()) {
+      renderImp(); $('impMsg').textContent = `Đang nhập ${k + 1}/${todo.length}`;
+      try { Object.assign(r, await api('/api/import', {body: {token: r.token, equipment: r.equipment, start: r.start, type, auto}})); }
+      catch (e) { r.status = 'error'; r.reason = e.message; }
+      if (r.status === 'error') r.status = 'ready';       // file vẫn còn trên máy chủ, cho thử lại
+    }
+  } finally { impBusy = false; renderImp(); }
+  toast(`Đã nhập ${todo.filter(r => r.status === 'imported').length}/${todo.length} file`);
+  LOADERS.nhap(); refreshStatus();
+}
+$('fFile').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; await safe(addFiles)(fs); });
 $('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
 $('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
-$('drop').addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); safe(importFiles)(e.dataTransfer.files); });
+$('drop').addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); safe(addFiles)([...e.dataTransfer.files]); });
+$('fEq').addEventListener('input', syncImp);
+$('impOut').addEventListener('input', e => {
+  const d = e.target.dataset;
+  if (d.eq) IMP[+d.eq].eq = e.target.value; else if (d.start) IMP[+d.start].start = e.target.value; else return;
+  syncImp();
+});
+$('impOut').addEventListener('click', safe(async e => {
+  const b = e.target.closest('button[data-drop]'); if (!b || impBusy) return;
+  const [r] = IMP.splice(+b.dataset.drop, 1); renderImp();
+  await api('/api/import_cancel', {body: {token: r.token}});
+}));
+$('bImp').addEventListener('click', safe(runImport));
+$('bImpClr').addEventListener('click', safe(async () => {
+  const old = impReady(); IMP = []; renderImp();
+  for (const r of old) await api('/api/import_cancel', {body: {token: r.token}});
+}));
 $('sessTbl').addEventListener('click', safe(async e => {
   const b = e.target.closest('button[data-del]'); if (!b) return;
   if (!await dialog('Xóa lần thử', `<p>Xóa <b>${esc(b.dataset.del)}</b> cùng toàn bộ giá trị đo? Có thể quét và Update lại sau.</p>`, 'Xóa', true)) return;
