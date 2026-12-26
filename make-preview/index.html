@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETDMS — Quản lý dữ liệu thử nghiệm động cơ</title>
+<!--
+  Bố cục: màn đăng nhập hai cột, sau đó là thanh điều hướng và vùng làm việc dạng bảng.
+  Bảng màu: nền sáng xanh xám, xanh cobalt cho thao tác, cam cho cảnh báo; có giao diện tối.
+  Font: Segoe UI quen thuộc trên Windows, chữ số đồng độ rộng giúp đối chiếu nhanh.
+  Biểu đồ và bảng ưu tiên dữ liệu thật; toàn bộ ứng dụng chạy ngoại tuyến trong một tệp.
+-->
+<style>
+:root{color-scheme:light;--bg:#f3f6fa;--surface:#fff;--soft:#f3f7fc;--line:#dce4ef;--text:#12233d;--muted:#4e6079;--blue:#2455d6;--blue-bg:#e9f0ff;--good:#176448;--good-bg:#e6f5ee;--warn:#8a490b;--warn-bg:#fff1dc;--bad:#a12842;--bad-bg:#fdebf0;--shadow:0 8px 26px #1428420b}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101827;--surface:#172338;--soft:#1d2b42;--line:#34465f;--text:#f0f5ff;--muted:#b3c2d9;--blue:#a8bfff;--blue-bg:#243960;--good:#9ae4bb;--good-bg:#214636;--warn:#ffcd8e;--warn-bg:#4b3420;--bad:#ffb1bf;--bad-bg:#4e293b;--shadow:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.65}a{color:var(--blue)}:focus-visible{outline:3px solid #6b9bff;outline-offset:3px}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.2}h1{font-size:32px;letter-spacing:-.035em}h2{font-size:20px;letter-spacing:-.02em}h3{font-size:16px}small,.muted{font-size:14px;color:var(--muted)}code,.mono{font-family:Consolas,"Courier New",monospace}svg{vertical-align:middle;flex:none}button svg{width:18px;height:18px}button,.btn,input:not([type=checkbox]),select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);padding:0 13px;max-width:100%}button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:650;text-decoration:none}button:hover,.btn:hover{border-color:var(--blue);background:var(--blue-bg)}button.primary{color:#fff;background:#2455d6;border-color:#2455d6}button.primary:hover{background:#1943b2}button.danger{color:var(--bad)}button.icon{width:44px;padding:0}input,select{min-width:0}input[type=checkbox]{accent-color:#2455d6;width:17px;height:17px;margin:0}label.field{display:grid;gap:6px;font-weight:650;font-size:14px;min-width:0}label.field>small{font-weight:400}.check{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.row,.between,.actions,.tags{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.stack{display:grid;gap:16px;min-width:0}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;align-items:end}.grow{flex:1}.eyebrow{font-size:14px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}.badge{display:inline-flex;align-items:center;gap:6px;border-radius:5px;padding:3px 8px;font-size:12px;font-weight:750;white-space:nowrap;background:var(--blue-bg);color:var(--blue)}.badge.good{background:var(--good-bg);color:var(--good)}.badge.warn{background:var(--warn-bg);color:var(--warn)}.badge.bad{background:var(--bad-bg);color:var(--bad)}.dot{width:7px;height:7px;background:currentColor;border-radius:50%;display:inline-block}.notice{padding:12px 14px;border-radius:8px;background:var(--blue-bg);color:var(--blue);overflow-wrap:anywhere}.notice.bad{background:var(--bad-bg);color:var(--bad)}.empty{padding:30px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:9px}.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:19px;min-width:0}.cardhead{margin-bottom:16px}.tablebox{max-height:390px;overflow:auto;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:14px}th,td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}tr:last-child td{border-bottom:0}th{position:sticky;top:0;background:var(--soft);color:var(--muted);z-index:1;white-space:nowrap}td.num,th.num{text-align:right;white-space:nowrap}tr:hover td{background:var(--soft)}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.04em}.brandmark{width:36px;height:36px;border-radius:9px;background:#2455d6;color:#fff;display:grid;place-items:center}.brandmark svg{width:23px;height:23px}.brand small{display:block;font-weight:500;letter-spacing:0}.top{min-height:66px;padding:8px 28px;background:var(--surface);border-bottom:1px solid var(--line)}.top .split{height:24px;width:1px;background:var(--line);margin:0 7px}
+.login{min-height:calc(100svh - 110px);display:grid;grid-template-columns:1.12fr 1fr;background:var(--surface)}.hero{position:relative;isolation:isolate;overflow:hidden;background:#0e2142;color:#fff;padding:clamp(32px,5.4vw,80px);display:flex;flex-direction:column;justify-content:center;gap:16px}.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 69% 76%,#234477 0,transparent 60%),linear-gradient(#7ea4ef13 1px,transparent 1px),linear-gradient(90deg,#7ea4ef13 1px,transparent 1px);background-size:auto,32px 32px,32px 32px;mask-image:linear-gradient(#000 83%,#0009)}.hero .eyebrow{color:#a6c3ff;display:flex;gap:10px;align-items:center}.hero h1{font-size:clamp(35px,4vw,63px);line-height:1.04;max-width:580px}.hero p{color:#bacbeb;max-width:470px;font-size:16px}.hero-art{width:100%;max-width:570px;height:auto;aspect-ratio:560/252;margin:14px 0 0;display:block}.figure-meta{color:#bdd0f0;font-size:14px;border-top:1px solid #708db75e;padding-top:12px;max-width:570px}.figure-meta strong{color:#f0f5ff}.login-side{display:grid;place-items:center;padding:36px clamp(24px,6vw,92px)}.login-form{width:100%;max-width:440px}.login-form h2{font-size:36px;letter-spacing:-.045em;margin:7px 0 8px}.login-form form{display:grid;gap:15px;margin-top:26px}.login-form .primary{min-height:48px}.role-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.role-options button{min-height:72px;text-align:left;justify-content:flex-start;padding:10px 13px}.role-options button[aria-pressed=true]{border-color:var(--blue);background:var(--blue-bg);color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}.role-options span span{display:block}.role-options small{display:block;font-weight:500}.passwrap{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:7px}.login-help{margin-top:23px;padding-top:15px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:flex-start;color:var(--muted);font-size:14px}.login-help svg{width:17px;height:17px;margin-top:3px}.foot{min-height:44px;padding:6px 28px;background:var(--surface);border-top:1px solid var(--line)}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100svh - 66px)}aside{background:var(--surface);border-right:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;gap:5px}aside .navlabel{padding:0 10px;margin:5px 0;color:var(--muted);font-size:14px;font-weight:700}aside button{border:1px solid transparent;justify-content:flex-start;text-align:left;font-size:14px;padding:0 10px}aside button[aria-current=page]{color:var(--blue);background:var(--blue-bg);border-color:transparent}aside .sidefoot{margin-top:auto;padding:14px 10px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}main.work{padding:24px clamp(14px,2vw,32px) 34px;min-width:0;max-width:1680px;width:100%;margin:0 auto}.pagehead{margin-bottom:18px}.pagehead .eyebrow{margin-bottom:5px}.pagehead p{margin-top:5px}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px}.metric{padding:13px 15px}.metric strong{font-size:22px;display:block}.columns{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);gap:16px}.chart{position:relative;min-width:0}.chart canvas{width:100%;height:275px;display:block}.chart-tip{position:absolute;top:8px;left:54px;pointer-events:none;padding:5px 8px;background:var(--surface);border:1px solid var(--line);border-radius:6px;font-size:14px;box-shadow:var(--shadow);max-width:calc(100% - 60px)}.legend{display:flex;flex-wrap:wrap;gap:7px 15px;padding-top:7px;color:var(--muted);font-size:14px}.legend i{display:inline-block;width:12px;height:4px;vertical-align:middle;margin-right:5px;border-radius:3px}.chain{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.chain button{min-width:90px}.chain button[aria-pressed=true]{background:var(--blue-bg);color:var(--blue);border-color:var(--blue)}.drop{padding:24px 14px;border:1px dashed var(--blue);border-radius:9px;text-align:center;background:var(--soft)}.drop.over{background:var(--blue-bg)}.drop svg{width:26px;height:26px;color:var(--blue)}.drop p{margin:4px 0 12px}.tabs button[aria-pressed=true]{background:var(--blue-bg);color:var(--blue);border-color:var(--blue)}.status{position:fixed;right:20px;bottom:18px;z-index:3;max-width:calc(100% - 40px);background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:0 8px 32px #0003;border-radius:9px;padding:12px 16px;overflow-wrap:anywhere}.status:empty{display:none}dialog{width:min(450px,calc(100% - 30px));background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:23px;box-shadow:0 10px 50px #0005}dialog::backdrop{background:#081328a0}dialog p{margin:10px 0 20px}pre.paths{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1000px){.columns{grid-template-columns:1fr}.hero{padding:36px}.login-side{padding:30px}.shell{grid-template-columns:195px minmax(0,1fr)}}
+@media(max-width:720px){.top,.foot{padding-inline:13px}.top .split,.top .descriptor{display:none}.login{grid-template-columns:1fr}.hero{padding:26px 18px;gap:10px}.hero h1{font-size:36px}.hero-art{max-height:150px;margin:0}.figure-meta{padding-top:7px}.login-side{padding:23px 16px}.login-form h2{font-size:30px}.login-form form{margin-top:16px}.login-help{margin-top:16px}.shell{display:block}aside{border-right:0;border-bottom:1px solid var(--line);padding:7px;flex-direction:row;flex-wrap:wrap;gap:2px}aside .navlabel,aside .sidefoot{display:none}aside button{flex:1 1 145px}main.work{padding:16px 12px}.card{padding:13px}.chart canvas{height:245px}.pagehead h1{font-size:28px}}
+[hidden]{display:none!important}.top>.row{flex-wrap:nowrap}.top>.row:last-child{margin-left:auto;flex-shrink:0}.top .descriptor{white-space:nowrap}
+@media(min-width:1150px){.history-panels{grid-template-columns:minmax(0,1fr) minmax(0,1.16fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<dialog id="confirm" aria-labelledby="confirmTitle"><form method="dialog"><h2 id="confirmTitle">Xác nhận thao tác</h2><p id="confirmText"></p><div class="actions" style="justify-content:flex-end"><button value="cancel" autofocus>Hủy</button><button value="ok" class="primary">Xác nhận</button></div></form></dialog>
+<script>
+"use strict";
+const $=(s)=>document.querySelector(s);
+const esc=(s)=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const icons={
+ logo:'<path d="M2 14h5l3-8 4 13 3-8h5"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/>',moon:'<path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.7 8.7 0 1 0 20.5 14.2Z"/>',shield:'<path d="m12 22-3-2c-3-2-5-5-5-9V5l8-3 8 3v6c0 4-2 7-5 9l-3 2Z"/><path d="m9 12 2 2 4-4"/>',user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 5 0 0 1 14 0v2"/>',eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',chain:'<path d="M9 15l6-6m-7 3-2 2a3 3 0 0 0 4 4l2-2m0-8 2-2a3 3 0 0 1 4 4l-2 2"/>',files:'<path d="M5 3h9l5 5v13H5zM14 3v5h5M8 12h8m-8 4h8"/>',trend:'<path d="M4 4v16h16M7 15l4-5 4 3 5-6"/>',folder:'<path d="M3 7h7l2 2h9v10H3zm0 0V5h7l2 2h7v2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m9 3-1 3-3 1-2 3 2 2-1 3 2 3 3-1 2 4h3l1-3 3-1 2-3-2-2 1-3-2-3-3 1-2-4Z"/>',logout:'<path d="M10 4H4v16h6m3-8h8m-4-4 4 4-4 4"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/>',download:'<path d="M12 4v12m-5-5 5 5 5-5M4 17v3h16v-3"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>'
+};
+const icon=(name)=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+const badge=(text,tone="")=>`<span class="badge ${tone}"><span class="dot"></span>${esc(text)}</span>`;
+const field=(label,control)=>`<label class="field">${label}${control}</label>`;
+const input=(name,value="",attrs="")=>`<input name="${name}" value="${esc(value)}" ${attrs}>`;
+const opts=(items,value)=>items.map(i=>{const [v,l]=Array.isArray(i)?i:[i,i];return `<option value="${esc(v)}"${v===value?" selected":""}>${esc(l)}</option>`}).join("");
+const select=(name,items,value,attrs="")=>`<select name="${name}" ${attrs}>${opts(items,value)}</select>`;
+const empty=(text)=>`<div class="empty">${esc(text)}</div>`;
+const table=(cols,rows)=>rows.length?`<div class="tablebox" tabindex="0" role="region" aria-label="Bảng dữ liệu"><table><thead><tr>${cols.map(c=>`<th scope="col" ${Array.isArray(c)?'class="num"':""}>${Array.isArray(c)?c[0]:c}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td${Array.isArray(cols[i])?' class="num"':""}>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:empty("Không có dữ liệu phù hợp.");
+const card=(title,sub,body,action="")=>`<section class="card"><div class="between cardhead"><div><h2>${title}</h2>${sub?`<p class="muted">${sub}</p>`:""}</div>${action}</div>${body}</section>`;
+const num=(n,max=2)=>Number.isFinite(n)?new Intl.NumberFormat("vi-VN",{maximumFractionDigits:max}).format(n):"—";
+const withUnit=(n,u)=>Number.isFinite(n)?`${num(n)} ${u||""}`.trim():"—";
+const count=(n,unit)=>`${num(n,0)} ${unit}`;
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const fmtDate=(d)=>d?.slice(0,10).split("-").reverse().join("/")||"—";
+const pause=()=>new Promise(r=>setTimeout(r,25));
+const pages=[["search","search","Tra cứu, biểu đồ"],["history","trend","So sánh lịch sử"],["assembly","chain","Cấu hình lắp ghép"],["inspect","files","Xem thử file"],["scan","folder","Quét động cơ",true],["admin","settings","Quản trị",true]];
+const colors=["#3d75f2","#de7835","#168a76","#a06bd4","#c3446c","#2584a8"];
+const units=[{from:"degC",to:"°F",factor:1.8,offset:32},{from:"bar",to:"kPa",factor:100,offset:0}];
+const standards=[
+ {raw:"ENGINE_TEMP",name:"ENGINE_TEMP",unit:"degC",low:20,high:125},
+ {raw:"OIL_PRESSURE",name:"OIL_PRESSURE",unit:"bar",low:1,high:7},
+ {raw:"RPM",name:"RPM",unit:"rpm",low:600,high:6500}
+];
+const sampleDates=["2026-01-14","2026-03-06","2026-05-21","2026-06-18"];
+const sampleTrial=(engine,date,j)=>{const t=Array.from({length:121},(_,i)=>i*.5);return {id:`${engine}-${date}-01`,code:engine,date,path:`Thu_nghiem/${engine}/${date}.csv`,data:{t,timeUnit:"s",columns:["ENGINE_TEMP","OIL_PRESSURE","RPM"],series:[
+ t.map((_,i)=>engine==="DC32"&&j===2&&i===81?999:+(64+15*(1-Math.exp(-i/19))+j*2.4+2.6*Math.sin(i/10)+1.1*Math.sin(i*1.33)).toFixed(2)),
+ t.map((_,i)=>+(2.4+.8*(1-Math.exp(-i/17))+j*.14+.22*Math.sin(i/7)).toFixed(2)),
+ t.map((_,i)=>Math.round(950+2600*(1-Math.exp(-i/24))+j*95+160*Math.sin(i/8)))
+ ]}}};
+let db={engines:["DC32","DC33","DC320"],runs:[...sampleDates.map((d,i)=>sampleTrial("DC32",d,i)),sampleTrial("DC33","2026-04-09",1),sampleTrial("DC320","2026-06-02",2)],edges:[
+ {child:"DC32",parent:"LK5",date:"2026-01-01"},{child:"LK5",parent:"TP4",date:"2026-01-01"},{child:"LK6",parent:"TP4",date:"2026-01-01"},{child:"DC32",parent:"LK6",date:"2026-05-21"}
+ ],standards,units,accounts:[{name:"Admin",role:"admin",password:"admin123"},{name:"Viewer",role:"viewer",password:""}],audit:[{when:"2026-01-01T08:00:00",who:"Admin",text:"Khởi tạo dữ liệu mẫu."}]};
+let role=null,user="",page="search",loginRole="admin",loginName="",filter={code:"DC32",param:"ENGINE_TEMP",selected:null,unit:""},assembly={code:"DC32",date:today(),detail:"",draft:null},inspected=null,inspectErr="",inspectBusy=false,inspectJob=0,inspectParam="",scan={code:"DC32",folder:"Thu_nghiem",rows:[],busy:false,job:0},adminTab="standards",chartCleanup=()=>{},toastTimer;
+const admin=()=>role==="admin";
+function write(text,fn){if(!admin()){notify("Không có quyền ghi dữ liệu.");return false}fn();db.audit.unshift({when:new Date().toISOString(),who:user,text});return true}
+function notify(text){clearTimeout(toastTimer);$("#status").textContent=text;toastTimer=setTimeout(()=>$("#status").textContent="",4200)}
+function confirmAction(text){const d=$("#confirm");if(d.open)return Promise.resolve(false);$("#confirmText").textContent=text;d.returnValue="cancel";d.showModal();return new Promise(r=>d.addEventListener("close",()=>r(d.returnValue==="ok"),{once:true}))}
+const brand=()=>`<div class="brand"><span class="brandmark">${icon("logo")}</span>ETDMS</div>`;
+const themeBtn=()=>{const dark=document.documentElement.dataset.theme==="dark";return `<button type="button" class="icon" data-do="theme" aria-label="${dark?"Chế độ sáng":"Chế độ tối"}" title="${dark?"Chế độ sáng":"Chế độ tối"}">${icon(dark?"sun":"moon")}</button>`};
+function setTheme(){const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";const b=$('[data-do="theme"]');b.outerHTML=themeBtn();$('[data-do="theme"]').focus();refreshChart()}
+const blueprint=()=>`<svg class="hero-art" viewBox="0 0 560 252" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="metal" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#294b7a"/><stop offset="1" stop-color="#162e52"/></linearGradient><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0v7" stroke="#7ca7ef" stroke-opacity=".38" stroke-width="2"/></pattern></defs>
+<g stroke="#799acb" opacity=".55" stroke-width="1" fill="none"><path d="M36 30h488M36 207h488M36 30v14m488-14v14M36 193v14m488-14v14M16 126h528" stroke-dasharray="5 6"/><path d="M92 216v13m374-13v13m-374-6h374M283 15v204" stroke-dasharray="4 5"/><path d="M92 223l7-3m-7 3 7 3m367-3-7-3m7 3-7 3"/></g>
+<g stroke="#82a9e5" stroke-width="1.5" fill="url(#metal)"><path d="M111 79h47l17-19h69l20 13h67l15 10h52l42 16h43v55h-43l-42 16h-52l-15 10h-67l-20 13h-69l-17-19h-47l-21-20H66V99h24Z"/><path d="M96 98h58l20-19h65l20 13h69l17 10h51l39 16h48v16h-48l-39 16h-51l-17 10h-69l-20 13h-65l-20-19H96Z" fill="#0d2448"/><path d="M66 95h16v63H66zm38-24h13v111h-13zm70-15h12v140h-12zm56 0h12v140h-12zm109 21h11v99h-11zm52 0h10v99h-10zm86 20h12v59h-12z" fill="url(#hatch)"/><path d="M124 103h44l21-14h35l24 15h70l18 11h61l32 9h38v5h-38l-32 9h-61l-18 11h-70l-24 15h-35l-21-14h-44Z" fill="#274b80"/><path d="M52 117h97l35-7h124l20 10h78l27 3h67v8h-67l-27 3h-78l-20 10H184l-35-7H52Z" fill="#4675b8"/><path d="M192 88v77m13-77v77m14-77v77m47-66v54m12-54v54m12-54v54m12-54v54" stroke-opacity=".7"/></g>
+<g stroke="#f3a663" fill="none" stroke-width="1.3"><path d="M207 114V41l23-19h51M364 151v41l22 17h84"/><circle cx="207" cy="114" r="5" fill="#152f55"/><circle cx="364" cy="151" r="5" fill="#152f55"/></g>
+<g fill="#b9cdee" font-family="Consolas, monospace" font-size="14"><text x="289" y="26">01 / CỤM ĐỘNG CƠ</text><text x="393" y="203">02 / ĐIỂM ĐO</text></g>
+</svg>`;
+function loginView(){const names=db.accounts.filter(a=>a.role===loginRole).map(a=>a.name);if(!names.includes(loginName))loginName=names[0]||"";
+ return `<header class="top between"><div class="row">${brand()}<span class="split"></span><span class="descriptor muted">Hệ thống dữ liệu thử nghiệm động cơ</span></div><div class="row">${badge("Ngoại tuyến","good")}${themeBtn()}</div></header>
+ <main class="login"><section class="hero"><div class="eyebrow"><span class="dot"></span> KHÔNG GIAN KỸ THUẬT</div><h1>Dữ liệu thử nghiệm<br>động cơ</h1><p>Tra cứu lần thử, theo dõi thông số và kiểm tra cấu hình lắp ghép theo thời gian.</p>${blueprint()}<div class="figure-meta between"><span>HÌNH 01 <strong>· Mặt cắt minh họa</strong></span><span class="mono">ETDMS / 01</span></div></section>
+ <section class="login-side"><div class="login-form"><div class="eyebrow">TRUY CẬP HỆ THỐNG</div><h2>Đăng nhập</h2><p class="muted">Chọn vai trò và tài khoản để tiếp tục.</p>
+ <form data-form="login"><div class="stack" style="gap:6px"><strong>Vai trò</strong><div class="role-options" role="group" aria-label="Vai trò">${[["admin","Admin","Quản trị","shield"],["viewer","Viewer","Chỉ đọc","user"]].map(([r,n,d,i])=>`<button type="button" data-do="login-role" data-id="${r}" aria-pressed="${r===loginRole}">${icon(i)}<span><span>${n}</span><small>${d}</small></span></button>`).join("")}</div></div>
+ ${field("Tài khoản",select("account",names,loginName,"required"))}
+ ${loginRole==="admin"?`<div class="stack" style="gap:5px"><label class="field" for="password">Mật khẩu</label><div class="passwrap"><input id="password" type="password" name="password" required placeholder="Nhập mật khẩu" aria-describedby="password-hint" autocomplete="current-password"><button type="button" class="icon" id="reveal" aria-label="Giữ để xem mật khẩu" title="Giữ để xem mật khẩu">${icon("eye")}</button></div><small id="password-hint">Mật khẩu Admin mẫu: <code>admin123</code></small></div>`:""}
+ <p id="login-error" class="notice bad" role="alert" hidden></p><button class="primary" ${names.length?"":"disabled"}>Đăng nhập ${icon("arrow")}</button></form>
+ <p class="login-help">${icon("info")}<span>Dữ liệu mẫu chỉ lưu trong bộ nhớ và sẽ đặt lại khi tải lại trang.</span></p></div></section></main>
+ <footer class="foot between"><span class="muted">ETDMS <span aria-hidden="true">·</span> Phiên bản mẫu 1.0</span><span class="muted">Dữ liệu trong phiên</span></footer>`;
+}
+function render(focus=""){chartCleanup();chartCleanup=()=>{};if(!role){$("#app").innerHTML=loginView();const b=$("#reveal");if(b){const show=()=>$("#password").type="text",hide=()=>$("#password").type="password";b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);show()};b.onpointerup=b.onpointercancel=b.onlostpointercapture=b.onblur=hide;b.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();show()}};b.onkeyup=hide}if(focus)$(focus)?.focus();return}
+ if(!pages.some(([id,,,locked])=>id===page&&(!locked||admin())))page="search";
+ $("#app").innerHTML=`<header class="top between"><div class="row">${brand()}<span class="split"></span><span class="descriptor muted">Dữ liệu thử nghiệm động cơ</span></div><div class="row">${badge(admin()?"Admin":"Viewer · Chỉ đọc")}${themeBtn()}<button data-do="logout" class="icon" aria-label="Đăng xuất" title="Đăng xuất">${icon("logout")}</button></div></header><div class="shell"><aside aria-label="Điều hướng"><div class="navlabel">KHÔNG GIAN LÀM VIỆC</div>${pages.filter(x=>!x[3]||admin()).map(([id,i,title])=>`<button data-do="nav" data-id="${id}" ${page===id?'aria-current="page"':""}>${icon(i)}${title}</button>`).join("")}<div class="sidefoot">${badge("Ngoại tuyến","good")}<p style="margin-top:7px">Dữ liệu trong phiên</p></div></aside><main class="work" id="main">${({search:searchView,history:historyView,assembly:assemblyView,inspect:inspectView,scan:scanView,admin:adminView})[page]()}</main></div>`;
+ refreshChart();if(focus)$(focus)?.focus();
+}
+const heading=(title,desc,extra="")=>`<div class="pagehead between"><div><div class="eyebrow">Không gian làm việc</div><h1 tabindex="-1">${title}</h1><p class="muted">${desc}</p></div>${extra}</div>`;
+const codeInput=(value)=>`${input("code",value,'required list="engines" placeholder="VD: DC32" autocomplete="off"')}<datalist id="engines">${opts(db.engines,value)}</datalist>`;
+const upper=(v)=>String(v??"").trim().toUpperCase();
+function met(raw){return db.standards.find(s=>s.raw.toUpperCase()===String(raw).toUpperCase())||{name:raw,unit:"",low:null,high:null}}
+function resolve(r,p){return r.data.columns.findIndex(c=>met(c).name===p)}
+function statistics(values){let n=0,mean=0,m2=0,min=Infinity,max=-Infinity;for(const v of values){if(!Number.isFinite(v))continue;n++;const d=v-mean;mean+=d/n;m2+=d*(v-mean);if(v<min)min=v;if(v>max)max=v}return {n,min,max,mean:n?mean:NaN,sd:n?Math.sqrt(m2/n):NaN}}
+function getSearch(){const runs=db.runs.filter(r=>r.code===filter.code).sort((a,b)=>a.date.localeCompare(b.date));const params=[...new Set(runs.flatMap(r=>r.data.columns.map(c=>met(c).name)))];const param=params.includes(filter.param)?filter.param:params[0]||"";const filtered=runs.filter(r=>resolve(r,param)>=0);const selected=filtered.filter(r=>filter.selected===null||filter.selected.includes(r.id));const meta=db.standards.find(s=>s.name===param)||{unit:"",low:null,high:null};const conversions=db.units.filter(u=>u.from===meta.unit);const conv=conversions.find(u=>u.to===filter.unit);const unit=conv?.to||meta.unit;const cv=v=>!Number.isFinite(v)?null:conv?v*conv.factor+conv.offset:v;
+ const series=selected.map((r,i)=>{const index=resolve(r,param);const y=r.data.series[index].map(cv);return {r,label:`${fmtDate(r.date)} · ${r.id.split("-").at(-1)}`,color:colors[i%colors.length],x:r.data.t,y,stat:statistics(y)}});return {runs,params,param,filtered,selected,series,unit,conversions,baseUnit:meta.unit,low:cv(meta.low),high:cv(meta.high)}}
+const chartMarkup=(label,id="chart")=>`<div class="chart"><canvas id="${id}" tabindex="0" role="img" aria-label="${esc(label)}. Dùng phím mũi tên trái và phải để đọc giá trị."></canvas><div class="chart-tip" aria-live="polite" hidden></div></div>`;
+const legend=(items)=>`<div class="legend" aria-label="Chú giải">${items.map(x=>`<span><i style="background:${x.color}"></i>${esc(x.label)}</span>`).join("")}</div>`;
+const statsTable=(series,unit)=>table(["Lần thử",["Min"],["Max"],["Average"],["Std"]],series.map(s=>[esc(s.label),...["min","max","mean","sd"].map(k=>esc(withUnit(s.stat[k],unit)))]));
+function searchControls(g,history=false){return `<form data-form="filter" class="formgrid">${field("Mã động cơ",codeInput(filter.code))}${field("Thông số",select("param",g.params.length?g.params:[["","Không có thông số"]],g.param,'data-change="param"'))}${field("Đơn vị",select("unit",[[g.baseUnit,g.baseUnit||"Không xác định"],...g.conversions.map(x=>x.to)],g.unit,'data-change="unit"'))}<button class="primary">${icon("search")} Lọc dữ liệu</button></form>${!history&&g.filtered.length?`<div class="row" style="margin-top:10px" role="group" aria-label="Lần thử"><strong>Lần thử:</strong>${g.filtered.map(r=>`<label class="check"><input type="checkbox" data-change="run" value="${esc(r.id)}" ${g.selected.includes(r)?"checked":""} aria-label="${esc(r.id)}">${fmtDate(r.date)} · ${esc(r.id.split("-").at(-1))}</label>`).join("")}</div>`:""}`}
+function searchView(){const g=getSearch(),points=g.series.reduce((n,s)=>n+s.stat.n,0),out=g.series.reduce((n,s)=>n+s.y.filter(v=>Number.isFinite(v)&&((g.low!==null&&v<g.low)||(g.high!==null&&v>g.high))).length,0);return `${heading("Tra cứu, biểu đồ","Lọc dữ liệu và đối chiếu tín hiệu giữa các lần thử.",`<button data-do="export" ${g.series.length?"":"disabled"}>${icon("download")} Xuất CSV</button>`)}<div class="stack">${card("Bộ lọc","Tìm theo mã chính xác. Ví dụ: DC32 không bao gồm DC320.",searchControls(g))}<div class="metrics">${[["Lần thử đã chọn",count(g.series.length,"lần")],["Điểm đo hợp lệ",count(points,"điểm")],["Ngoài ngưỡng",count(out,"điểm")],["Ngưỡng chuẩn",g.low!==null||g.high!==null?`${withUnit(g.low,g.unit)} – ${withUnit(g.high,g.unit)}`:"Chưa thiết lập"]].map(([k,v])=>`<div class="card metric"><span class="muted">${k}</span><strong>${esc(v)}</strong></div>`).join("")}</div>${card("Tín hiệu theo thời gian",`${esc(g.param||"Chưa chọn thông số")}${g.unit?` · ${esc(g.unit)}`:""}`,g.series.length?chartMarkup(g.param)+legend(g.series):empty("Không có lần thử. Đổi bộ lọc hoặc chọn lần thử để vẽ."))}${card("Thống kê lần thử","Std là độ lệch chuẩn tổng thể. Giá trị trống được bỏ qua.",statsTable(g.series,g.unit))}</div>`}
+const initialHistory=()=>({code:"DC32",param:"ENGINE_TEMP",unit:"",file:""});
+let historyFilter=initialHistory();
+const measures=[["min","Min"],["max","Max"],["mean","Average"],["sd","Std"]];
+function getHistory(){
+ const {code}=historyFilter;
+ const runs=db.runs.filter(r=>chainOf(r.code,r.date).includes(code)).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+ const params=[...new Set(runs.flatMap(r=>r.data.columns.map(c=>met(c).name)))];
+ const param=params.includes(historyFilter.param)?historyFilter.param:params[0]||"";
+ const baseUnit=db.standards.find(s=>s.name===param)?.unit||"";
+ const conversions=db.units.filter(u=>u.from===baseUnit),conv=conversions.find(u=>u.to===historyFilter.unit),unit=conv?.to||baseUnit;
+ const points=runs.flatMap(r=>{const idx=resolve(r,param);if(idx<0)return [];const values=r.data.series[idx];const stats=statistics(conv?values.map(v=>Number.isFinite(v)?v*conv.factor+conv.offset:null):values);return stats.n?[{r,...stats}]:[]});
+ const selected=points.find(p=>p.r.id===historyFilter.file)||points.at(-1);
+ return {code,params,param,baseUnit,conversions,unit,points,selected};
+}
+function historyView(){
+ const g=getHistory(),label=esc(g.param||"Chưa có thông số"),known=knownCodes().includes(g.code);
+ const controls=`<form data-form="history-filter" class="formgrid">${field("Mã thành phần",input("code",g.code,'required list="history-parts" placeholder="VD: DC32, LK5, TP4" autocomplete="off"')+`<datalist id="history-parts">${opts(knownCodes())}</datalist>`)}${field("Thông số",select("param",g.params.length?g.params:[["","Không có thông số"]],g.param,'data-change="history-param"'))}${field("Đơn vị",select("unit",[[g.baseUnit,g.baseUnit||"Không xác định"],...g.conversions.map(x=>x.to)],g.unit,'data-change="history-unit"'))}<button class="primary">${icon("search")} Tra lịch sử</button></form>`;
+ const filePlot=g.selected?`<div class="stack">${field("File lần thử",select("file",g.points.map(({r})=>[r.id,`${fmtDate(r.date)} · ${r.code} · ${r.path.split(/[\\/]/).at(-1)} · #${r.id.split("-").at(-1)}`]),g.selected.r.id,'data-change="history-file"'))}${chartMarkup(`Min, Max, Average và Std của ${g.selected.r.id}`,"history-file-chart")}</div>`:empty("Không có file để vẽ.");
+ const timeline=g.points.length?chartMarkup(`Lịch sử ${g.code}: trung bình và khoảng Min–Max`)+legend([{color:colors[0],label:"Trung bình"},{color:colors[1],label:"Khoảng Min–Max"}]):empty(known?"Không có lần thử phù hợp với thông số.":"Không tìm thấy mã thành phần.");
+ return `${heading("So sánh lịch sử","Đối chiếu thống kê một file với lịch sử của thành phần.",`<button data-do="export-history" ${g.points.length?"":"disabled"}>${icon("download")} Xuất CSV</button>`)}<div class="stack">${card("Bộ lọc lịch sử","Tra theo mã chính xác. Với cụm lắp ghép, lần thử được tính theo liên kết tại ngày thử.",controls)}<div class="stack history-panels">${card("Thống kê file đã chọn",`${label} · Std là độ lệch chuẩn tổng thể.`,filePlot)}${card(`Lịch sử · ${esc(g.code)}`,`${label} · ${count(g.points.length,"lần thử")}`,timeline)}</div></div>`;
+}
+function refreshChart(){
+ chartCleanup();chartCleanup=()=>{};const canvas=$("#chart");if(!canvas)return;
+ if(page==="history"){
+  const {points,selected,param:axis,unit}=getHistory(),days=new Map(),seen=new Map();
+  for(const {r} of points)days.set(r.date,(days.get(r.date)||0)+1);
+  const x=points.map(({r})=>{const i=seen.get(r.date)||0,n=days.get(r.date);seen.set(r.date,i+1);return Date.parse(r.date)/86400000+(n>1?.8*(i/(n-1)-.5):0)});
+  const stopTimeline=mountChart(canvas,{series:[{x,y:points.map(p=>p.mean),points,color:colors[0],label:"Trung bình"}],unit,axis,history:true});
+  const stopFile=mountChart($("#history-file-chart"),{series:[{x:[0,1,2,3],y:measures.map(([key])=>selected[key]),color:colors[0]}],unit,axis,bars:measures.map(([,name])=>name)});
+  chartCleanup=()=>{stopTimeline();stopFile()};return;
+ }
+ if(page==="inspect"){const s=inspectSeries();if(s)chartCleanup=mountChart(canvas,{series:[s],unit:s.unit,axis:s.label});return}
+ const {series,unit,param:axis,low,high}=getSearch();chartCleanup=mountChart(canvas,{series,unit,axis,low,high});
+}
+function mountChart(canvas,{series,unit,axis,low=null,high=null,history=false,bars=null}){
+ const ctx=canvas.getContext("2d"),tip=canvas.nextElementSibling,font='"Segoe UI", system-ui, sans-serif';
+ let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity,focusX=null,geometry=null;
+ for(const s of series){for(const x of s.x){xmin=Math.min(xmin,x);xmax=Math.max(xmax,x)}const st=statistics(s.y);ymin=Math.min(ymin,st.min,...(s.points||[]).map(p=>p.min));ymax=Math.max(ymax,st.max,...(s.points||[]).map(p=>p.max))}
+ if(!Number.isFinite(xmin)){xmin=0;xmax=1}if(xmin===xmax){xmin-=.5;xmax+=.5}
+ if(Number.isFinite(low)){ymin=Math.min(low,ymin);ymax=Math.max(low,ymax)}if(Number.isFinite(high)){ymin=Math.min(high,ymin);ymax=Math.max(high,ymax)}
+ if(!Number.isFinite(ymin)){ymin=0;ymax=1}
+ if(bars){xmin-=.5;xmax+=.5;ymin=Math.min(0,ymin);ymax=Math.max(0,ymax)}
+ const pad=(ymax-ymin)*.08||Math.max(1,Math.abs(ymin)*.08);if(!bars||ymin<0)ymin-=pad;ymax+=pad;
+ const dateTick=x=>new Date(Math.round(x)*86400000).toISOString().slice(0,10);
+ const nearest=(xs,x)=>{let a=0,b=xs.length;while(a<b){const m=(a+b)>>1;if(xs[m]<x)a=m+1;else b=m}return a&&(a===xs.length||Math.abs(xs[a-1]-x)<Math.abs(xs[a]-x))?a-1:a};
+ function draw(){
+    const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=devicePixelRatio||1;if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);const cs=getComputedStyle(document.documentElement),muted=cs.getPropertyValue("--muted"),line=cs.getPropertyValue("--line"),surface=cs.getPropertyValue("--surface");
+  const L=w<420?50:64,R=w-13,T=32,B=h-49,X=x=>L+(x-xmin)/(xmax-xmin)*(R-L),Y=y=>B-(y-ymin)/(ymax-ymin)*(B-T);geometry={L,R};
+  const stroke=(a,b,c,d,col,lw=1)=>{ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()};
+  ctx.font=`12px ${font}`;ctx.fillStyle=muted;ctx.textAlign="right";for(let i=0;i<=4;i++){const y=T+(B-T)*i/4;stroke(L,y,R,y,line);ctx.fillText(num(ymax-(ymax-ymin)*i/4,2),L-7,y+4)}
+  ctx.textAlign="center";const ticks=w<450?3:5;
+  if(bars)bars.forEach((label,i)=>ctx.fillText(label,X(i),B+17));
+  else{const start=history?Math.round(series[0].x[0]):xmin,end=history?Math.round(series[0].x.at(-1)):xmax;const values=Array.from({length:ticks+1},(_,i)=>start+(end-start)*i/ticks);
+   for(const x of new Set(values.map(v=>history?Math.round(v):v))){const px=Math.min(R,Math.max(L,X(x)));stroke(px,T,px,B,line);ctx.fillText(history?dateTick(x).slice(5).split("-").reverse().join("/"):num(x,2),Math.min(R-13,Math.max(L,px)),B+17)}}
+  ctx.font=`600 14px ${font}`;ctx.textAlign="left";ctx.fillText(`${axis}${unit?` (${unit})`:""}`,L,17,Math.max(5,R-L));ctx.textAlign="center";ctx.fillText(bars?"Đại lượng thống kê":history?"Ngày thử":"Thời gian (s)",(L+R)/2,h-8);
+  ctx.setLineDash([5,4]);for(const v of [low,high])if(Number.isFinite(v))stroke(L,Y(v),R,Y(v),"#c27a42");ctx.setLineDash([]);
+  for(const s of series){
+   if(bars){const width=Math.min(55,(R-L)/7),zero=Y(0);s.y.forEach((v,i)=>{if(!Number.isFinite(v))return;const y=Y(v),x=X(i);ctx.fillStyle=colors[i];ctx.fillRect(x-width/2,Math.min(zero,y),width,Math.max(1,Math.abs(zero-y)));ctx.fillStyle=muted;ctx.font=`600 14px ${font}`;ctx.fillText(num(v),x,v<0?Math.min(B-2,y+14):Math.max(T-2,y-6),Math.max(28,(R-L)/4-5))});continue}
+   if(s.points)for(let i=0;i<s.points.length;i++){const p=s.points[i],x=X(s.x[i]);if(!p.n)continue;stroke(x,Y(p.min),x,Y(p.max),colors[1],2);stroke(x-4,Y(p.min),x+4,Y(p.min),colors[1],2);stroke(x-4,Y(p.max),x+4,Y(p.max),colors[1],2)}
+   ctx.beginPath();ctx.strokeStyle=s.color;ctx.lineWidth=2;let moved=false;const drawPoint=(i)=>{const v=s.y[i];if(!Number.isFinite(v)){moved=false;return}const x=X(s.x[i]),y=Y(v);if(moved)ctx.lineTo(x,y);else ctx.moveTo(x,y);moved=true};
+   const bucket=Math.max(1,Math.floor(s.y.length/Math.max(1,R-L)));
+   for(let i=0;i<s.y.length;i+=bucket){if(bucket===1){drawPoint(i);continue}let lo=-1,hi=-1;const end=Math.min(i+bucket,s.y.length);for(let j=i;j<end;j++){const v=s.y[j];if(!Number.isFinite(v))continue;if(lo<0||v<s.y[lo])lo=j;if(hi<0||v>s.y[hi])hi=j}if(lo<0){moved=false;continue}for(const j of [...new Set([i,Math.min(lo,hi),Math.max(lo,hi),end-1])])drawPoint(j)}
+   ctx.stroke();if(s.y.length<=12)for(let i=0;i<s.y.length;i++){if(!Number.isFinite(s.y[i]))continue;ctx.beginPath();ctx.fillStyle=s.color;ctx.arc(X(s.x[i]),Y(s.y[i]),3.5,0,Math.PI*2);ctx.fill()}
+  }
+  if(focusX!==null){stroke(X(focusX),T,X(focusX),B,muted);for(const s of series){const i=nearest(s.x,focusX);if(!Number.isFinite(s.y[i]))continue;ctx.beginPath();ctx.fillStyle=surface;ctx.strokeStyle=s.color;ctx.lineWidth=2;ctx.arc(X(s.x[i]),Y(s.y[i]),4,0,Math.PI*2);ctx.fill();ctx.stroke()}}
+ }
+ const ref=[...new Set(series.flatMap(s=>s.x))].sort((a,b)=>a-b);
+ function point(x){if(!ref.length)return;const i=nearest(ref,x);focusX=ref[i];const header=history?fmtDate(dateTick(focusX)):`${num(focusX,4)} s`;
+  tip.textContent=bars?`${bars[i]}: ${withUnit(series[0].y[i],unit)}`:`${header} | ${series.map(s=>{const j=nearest(s.x,focusX),v=s.y[j],p=s.points?.[j];return `${p?`${p.r.id} · `:""}${s.label}: ${withUnit(v,unit)}${p?` (${withUnit(p.min,unit)} – ${withUnit(p.max,unit)})`:s.x[j]!==focusX?` @ ${num(s.x[j],4)} s`:""}`}).join(" · ")}`;tip.hidden=false;draw()}
+ canvas.onpointermove=e=>{if(!geometry)return;const {L,R}=geometry,x=e.clientX-canvas.getBoundingClientRect().left;point(xmin+Math.max(0,Math.min(1,(x-L)/(R-L)))*(xmax-xmin))};
+ const clear=()=>{focusX=null;tip.hidden=true;draw()};canvas.onpointerleave=canvas.onblur=clear;
+ canvas.onkeydown=e=>{if(e.key==="Escape"){clear();return}if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key)||!ref.length)return;e.preventDefault();const i=focusX===null?(e.key==="ArrowLeft"?ref.length-1:0):nearest(ref,focusX)+(e.key==="ArrowLeft"?-1:1);point(ref[e.key==="Home"?0:e.key==="End"?ref.length-1:Math.min(ref.length-1,Math.max(i,0))])};
+ const observer=new ResizeObserver(draw);observer.observe(canvas);draw();return ()=>observer.disconnect();
+}
+function parentOf(child,date,edges=db.edges){let found=null;for(const e of edges)if(e.child===child&&e.date<=date&&(!found||e.date>=found.date))found=e;return found?.parent||""}
+function chainOf(code,date,edges=db.edges){const out=[];while(code&&!out.includes(code)){out.push(code);code=parentOf(code,date,edges)}return out}
+const knownCodes=()=>[...new Set([...db.engines,...db.edges.flatMap(e=>[e.child,e.parent]).filter(Boolean)])].sort();
+const ops=[["insert","Chèn vào giữa"],["replace","Thay thế"],["detach","Tháo"],["transfer","Chuyển thành phần"]];
+function propose(code,date,child,op,target){
+ if(!date||!child||!chainOf(code,date).includes(child))throw Error("Chọn liên kết có hiệu lực tại ngày thay đổi.");
+ const parent=parentOf(child,date),up=parentOf(parent,date);let changes=[];
+ if(op==="detach"){if(!parent)throw Error("Thành phần này không có cấp trên để tháo.");changes=[[child,""]]}
+ else{
+  if(!/^[A-Z][A-Z0-9_-]{1,19}$/.test(target)||target===child||target===parent)throw Error("Nhập mã thành phần mới hợp lệ và khác mã hiện tại.");
+  if(op==="transfer"){if(!knownCodes().includes(target))throw Error("Mã đích chưa tồn tại.");changes=[[child,target]]}
+  else if(op==="insert"){if(!parent)throw Error("Cần một liên kết hiện có để chèn.");if(knownCodes().includes(target))throw Error("Mã chèn phải là mã mới; dùng Chuyển thành phần để chuyển tới mã có sẵn.");changes=[[child,target],[target,parent]]}
+  else if(op==="replace"){if(!parent)throw Error("Không có cấp trên để thay thế.");if(knownCodes().includes(target))throw Error("Mã thay thế phải là mã mới; dùng Chuyển thành phần để chuyển tới mã có sẵn.");changes=[[child,target],[target,up]]}
+ }
+ const events=changes.map(([child,parent])=>({child,parent,date})),next=[...db.edges,...events];
+ const dates=[...new Set([date,...next.map(e=>e.date).filter(d=>d>=date)])];
+ for(const d of dates)for(const c of new Set(next.map(e=>e.child))){const chain=chainOf(c,d,next);if(parentOf(chain.at(-1),d,next))throw Error(`Thao tác tạo vòng lặp vào ${fmtDate(d)}.`)}
+ return {events,date,before:chainOf(code,date),after:chainOf(code,date,next),label:ops.find(o=>o[0]===op)?.[1]};
+}
+function assemblyView(){const known=knownCodes().includes(assembly.code),chain=known?chainOf(assembly.code,assembly.date):[],detail=chain.includes(assembly.detail)?assembly.detail:chain[0],hist=db.edges.filter(e=>e.child===detail||e.parent===detail).sort((a,b)=>b.date.localeCompare(a.date)),children=knownCodes().filter(c=>parentOf(c,assembly.date)===detail);
+ return `${heading("Cấu hình lắp ghép","Xem liên kết thiết bị có hiệu lực tại một ngày cụ thể.")}<div class="stack">${card("Tra mã theo ngày","",`<form class="formgrid" data-form="assembly">${field("Mã thiết bị",input("code",assembly.code,'list="parts" required autocomplete="off"')+`<datalist id="parts">${opts(knownCodes())}</datalist>`)}${field("Ngày hiệu lực",input("date",assembly.date,'type="date" required'))}<button class="primary">${icon("search")} Tra cấu hình</button></form>`)}
+ ${card("Chuỗi lắp ghép",`Hiệu lực ngày ${fmtDate(assembly.date)} · Bấm một thành phần để xem chi tiết.`,chain.length?`<div class="chain">${chain.map((x,i)=>`${i?'<span aria-hidden="true">→</span>':""}<button data-do="detail" data-id="${esc(x)}" aria-pressed="${detail===x}">${esc(x)}</button>`).join("")}</div>`:empty("Không tìm thấy mã thiết bị."))}
+ ${detail?card(`Chi tiết · ${esc(detail)}`,"Liên kết tại ngày đang tra và các mốc đã ghi.",`<div class="tags" style="margin-bottom:12px">${badge(`Cấp trên: ${parentOf(detail,assembly.date)||"Không có"}`)}${badge(`Cấp dưới: ${children.join(", ")||"Không có"}`)}${badge(`Lần thử trực tiếp: ${count(db.runs.filter(r=>r.code===detail).length,"lần")}`)}</div>${table(["Hiệu lực từ","Thành phần","Lắp vào"],hist.map(e=>[fmtDate(e.date),esc(e.child),esc(e.parent||"Đã tháo")]))}`):""}
+ ${admin()&&chain.length?card("Điều chỉnh liên kết","Thay đổi chỉ ghi khi xác nhận lưu. Các mốc sau ngày sửa vẫn giữ nguyên.",`<form class="formgrid" data-form="assembly-edit">${field("Thành phần",select("child",chain,detail))}${field("Thao tác",select("op",ops,assembly.edit?.op||"insert",'data-change="assembly-op"'))}${field("Mã mới / mã đích",input("target",assembly.edit?.target||"",'placeholder="VD: LK7" '+(assembly.edit?.op==="detach"?"disabled":"required")))}${field("Áp dụng từ ngày",input("date",assembly.edit?.date||assembly.date,'type="date" required'))}<button>Xem Trước / Sau</button></form>${assembly.draft?`<div class="notice" style="margin-top:12px"><strong>Trước:</strong> ${esc(assembly.draft.before.join(" → "))}<br><strong>Sau:</strong> ${esc(assembly.draft.after.join(" → "))}<br><strong>Từ ngày:</strong> ${fmtDate(assembly.draft.date)}</div><button class="primary" style="margin-top:12px" data-do="assembly-save">Lưu thay đổi</button>`:""}`):""}</div>`;
+}
+const checks=["Đúng định dạng CSV","Đọc được dữ liệu","Có dòng dữ liệu","Có cột thời gian đọc được","Có ít nhất một cột số"];
+function timeVal(v){const s=String(v??"").trim();if(!s)return NaN;if(/^-?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(s))return Number(s.replace(",","."));const clock=s.match(/^(\d{1,2}):([0-5]\d):([0-5]\d)(\.\d+)?$/);if(clock)return Number(clock[1])*3600+Number(clock[2])*60+Number(clock[3]+(clock[4]||""));return /^\d{4}-\d{2}-\d{2}[T ]/.test(s)?Date.parse(s)/1000:NaN}
+function parseRows(text){
+ text=text.replace(/^\uFEFF/,"");const first=text.split(/\r?\n/,1)[0];const sep=[",",";","\t"].sort((a,b)=>first.split(b).length-first.split(a).length)[0];let rows=[],row=[],cell="",quote=false,closed=false;
+ const add=()=>{row.push(cell.trim());cell="";closed=false};const end=()=>{add();if(row.some(Boolean))rows.push(row);row=[]};
+ for(let i=0;i<text.length;i++){const c=text[i];if(quote){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else{quote=false;closed=true}}else cell+=c;continue}
+  if(c===sep){add();continue}if(c==="\n"||c==="\r"){end();if(c==="\r"&&text[i+1]==="\n")i++;continue}
+  if(closed){if(c===" ")continue;throw Error("Ký tự sau dấu ngoặc kép không hợp lệ.")}
+  if(c==='"'){if(cell.trim())throw Error("Dấu ngoặc kép không hợp lệ.");cell="";quote=true;continue}cell+=c;
+ }
+ if(quote)throw Error("Thiếu dấu ngoặc kép đóng.");end();return rows;
+}
+function validateText(name,text,readError=""){
+ const result=[/\.csv$/i.test(name),null,null,null,null],reasons={};
+ const finish=data=>({result,reasons,data,ok:result.every(x=>x===true)});
+ if(!result[0]){reasons[0]="Chỉ hỗ trợ file .csv.";return finish(null)}
+ if(readError){result[1]=false;reasons[1]=readError;return finish(null)}
+ let rows;try{if(text.includes("\u0000")||text.includes("\uFFFD"))throw Error("File không phải văn bản UTF-8 hợp lệ.");rows=parseRows(text);if(rows.some((r,i)=>i&&r.length!==rows[0].length))throw Error("Số cột không đồng nhất giữa các dòng.");if(rows.length&&new Set(rows[0].map(upper)).size!==rows[0].length)throw Error("Tên cột bị trùng.");result[1]=true}catch(e){result[1]=false;reasons[1]=e.message;return finish(null)}
+ result[2]=rows.length>1;if(!result[2]){reasons[2]="File không có dòng dữ liệu.";return finish(null)}
+ const [headers,...body]=rows,ti=headers.findIndex(h=>/^(?:time(?:stamp|[\s_(-]*(?:s|ms)\)?)?|elapsed(?:_time)?|thời gian|thoi_gian|datetime|date_time|t)$/i.test(h));
+ const times=ti<0?[]:body.map(row=>timeVal(row[ti]));result[3]=times.length>0&&times.every(Number.isFinite);if(!result[3])reasons[3]=ti<0?"Không tìm thấy cột thời gian.":"Có giá trị thời gian không đọc được.";
+ const cols=[],series=[];for(let i=0;i<headers.length;i++){if(i===ti)continue;let valid=0,invalid=0;const v=body.map(r=>{const s=r[i];if(!s)return null;const normalized=s.replace(",",".");const n=Number(normalized);if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized)||!Number.isFinite(n)){invalid++;return null}valid++;return n});if(valid&&!invalid){cols.push(headers[i]||`Cột ${i+1}`);series.push(v)}}
+ result[4]=cols.length>0;if(!result[4])reasons[4]="Không tìm thấy cột số.";
+ if(!result.every(Boolean))return finish(null);
+ const order=times.map((_,i)=>i).sort((a,b)=>times[a]-times[b]),start=times[order[0]],scale=/ms\)?$/i.test(headers[ti])?.001:1;
+ return finish({t:order.map(i=>(times[i]-start)*scale),timeUnit:"s",columns:cols,series:series.map(col=>order.map(i=>col[i]))});
+}
+async function validateFile(file){if(!/\.csv$/i.test(file.name))return validateText(file.name,"");try{return validateText(file.name,await file.text())}catch(e){return validateText(file.name,"",e.message||"Không thể mở file.")}}
+const errorsOf=(v)=>Object.values(v.reasons).join(" ");
+function inspectSeries(){const d=inspected?.validation.data;if(!d)return null;const i=Math.max(0,d.columns.indexOf(inspectParam)),m=met(d.columns[i]);return {label:m.name,color:colors[0],x:d.t,y:d.series[i],unit:m.unit,stat:statistics(d.series[i])}}
+const sampleCSV="Time,ENGINE_TEMP,OIL_PRESSURE,RPM\n0,62.4,2.1,1000\n1,65.1,2.3,1650\n2,70,2.4,2210\n3,999,2.7,2650\n4,74.2,2.9,2900\n5,75,3.1,3100";
+function inspectView(){const s=inspectSeries(),v=inspected?.validation;return `${heading("Xem thử file","Kiểm tra định dạng và xem nhanh dữ liệu đo.")}<div class="stack"><div class="notice">${icon("info")} File xem thử không được lưu vào DB, kể cả khi đạt mọi điều kiện.</div>${card("Mở file CSV","Có thể chọn một file (đến 203 cột × 18.000 dòng).",`<div class="drop" id="drop">${icon("upload")}<p>Kéo thả một file CSV vào đây</p><div class="actions" style="justify-content:center"><button data-do="pick-inspect" ${inspectBusy?"disabled":""}>Chọn file</button><button data-do="sample-inspect" ${inspectBusy?"disabled":""}>Mở file mẫu</button></div><input type="file" id="inspect-file" data-change="inspect-file" accept=".csv" hidden></div>`)}${inspectBusy?'<p class="notice" role="status">Đang đọc và kiểm tra file…</p>':inspectErr?`<p class="notice bad" role="alert">${esc(inspectErr)}</p>`:v?card("Kết quả kiểm tra",esc(inspected.name),table(["Điều kiện","Trạng thái","Chi tiết"],checks.map((c,i)=>[c,v.result[i]===true?badge("Đạt","good"):v.result[i]===false?badge("Không đạt","bad"):badge("Chưa kiểm tra","warn"),esc(v.reasons[i]||"—")])),v.ok?badge("Đạt","good"):badge("Không đạt","bad")):empty("Chưa mở file nào.")}${s?card("Tín hiệu trong file",`${count(s.x.length,"dòng")} · ${count(inspected.validation.data.columns.length,"cột số")}`,chartMarkup(s.label)+legend([s]),field("Thông số",select("inspectParam",inspected.validation.data.columns.map(c=>[c,met(c).name]),inspectParam,'data-change="inspect-param"')))+card("Thống kê","Std là độ lệch chuẩn tổng thể.",statsTable([s],s.unit)):""}</div>`}
+async function openInspect(file){if(!role)return;const job=++inspectJob;inspected=null;inspectErr="";inspectBusy=true;if(page==="inspect")render();await pause();const result=await validateFile(file);if(job!==inspectJob||!role)return;inspectBusy=false;inspected={name:file.name,validation:result};inspectParam=result.data?.columns[0]||"";if(page==="inspect")render('.pagehead h1');notify(result.ok?"Đã kiểm tra: file đạt.":"Đã kiểm tra: file không đạt.")}
+const scanSamples=()=>[
+ {path:"Thu_nghiem/DC32/2026-07-02.csv",name:"2026-07-02.csv",text:async()=>sampleCSV},
+ {path:"Thu_nghiem/DC32/2026-01-14.csv",name:"2026-01-14.csv",text:async()=>sampleCSV},
+ {path:"Thu_nghiem/DC32/2026-07-03.csv",name:"2026-07-03.csv",text:async()=>"Time,ENGINE_TEMP\nkhông rõ,40"},
+ {path:"Thu_nghiem/DC32/DC33/2026-07-04.csv",name:"2026-07-04.csv",text:async()=>sampleCSV}
+];
+function makeScanRow(file,path,code,v){const codes=[...new Set((path.toUpperCase().match(/(?:^|[^A-Z0-9])(DC\d+)(?=$|[^A-Z0-9])/g)||[]).map(x=>x.match(/DC\d+/)[0]))];const stamp=path.match(/\d{4}-\d{2}-\d{2}/)?.[0],time=Date.parse(stamp);const date=Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===stamp?stamp:today();return {path,name:file.name,codes,chosen:codes.length===1?codes[0]:codes.length===0?code:"",date,v}}
+function scanStatus(r){if(!r.v.ok)return ["Lỗi","bad",errorsOf(r.v)];if(!r.chosen)return ["Xung đột mã","warn",`Đường dẫn có ${r.codes.join(" và ")}. Chọn một mã.`];if(db.runs.some(x=>x.path===r.path&&x.code===r.chosen))return ["Đã có trong DB","", "Không ghi lại file này."];return ["Đạt","good","Sẵn sàng ghi vào DB."]}
+async function runScan(files,code,folder){if(!admin()||!files.length)return;const job=++scan.job;scan={...scan,code,folder,rows:[],busy:true};if(page==="scan")render();await pause();let rows=[];for(const f of files){if(job!==scan.job||!admin())return;const path=f.path||f.webkitRelativePath||`${folder}/${f.name}`;const r=makeScanRow(f,path,code,await validateFile(f));if(r.codes.length&&!r.codes.includes(code))continue;rows.push(r)}
+ if(job!==scan.job||!admin())return;scan.rows=rows;scan.busy=false;if(page==="scan")render('.pagehead h1');notify(`Đã kiểm tra ${count(rows.length,"file khớp mã")}.`)}
+function scanView(){if(!admin())return "";const counts=scan.rows.reduce((a,r)=>(a[scanStatus(r)[0]]=(a[scanStatus(r)[0]]||0)+1,a),{});
+ return `${heading("Quét động cơ","Kiểm tra file trong thư mục trước khi ghi vào DB.")}<div class="stack">${card("Nguồn dữ liệu","Trình duyệt chỉ đọc thư mục hoặc file bạn chọn. Mã DC khớp chính xác.",`<form class="formgrid" data-form="scan">${field("Mã động cơ",codeInput(scan.code))}${field("Tên / nhãn thư mục",input("folder",scan.folder,'required placeholder="VD: Thu_nghiem"'))}<button ${scan.busy?"disabled":""}>${icon("folder")} Chọn thư mục</button><button type="button" data-do="pick-import" ${scan.busy?"disabled":""}>${icon("upload")} Nhập file CSV</button><button type="button" data-do="sample-scan" ${scan.busy?"disabled":""}>Quét thư mục mẫu</button></form><input id="scan-folder" type="file" webkitdirectory multiple data-change="scan-files" hidden><input id="scan-import" type="file" accept=".csv" multiple data-change="scan-files" hidden>`)}${card("Kết quả quét","Chỉ các file đạt được ghi vào DB khi bấm Update.",scan.busy?'<p class="notice" role="status">Đang đọc và kiểm tra file…</p>':scan.rows.length?`<div class="tags" style="margin-bottom:10px">${Object.entries(counts).map(([k,v])=>badge(`${k}: ${count(v,"file")}`,k==="Đạt"?"good":k==="Lỗi"?"bad":k==="Xung đột mã"?"warn":"")).join("")}</div>${table(["Đường dẫn file","Mã động cơ","Trạng thái","Chi tiết"],scan.rows.map((r,i)=>{const [text,tone,desc]=scanStatus(r);return [esc(r.path),r.codes.length>1&&r.v.ok?select("conflict",[["","Chọn mã"],...r.codes],r.chosen,`data-change="conflict" data-index="${i}" aria-label="Mã động cơ cho ${esc(r.path)}"`):esc(r.chosen||"—"),badge(text,tone),esc(desc)]}))}`:empty("Chưa có kết quả. Chọn thư mục, nhập file hoặc chạy dữ liệu mẫu."),`<div class="actions"><button data-do="copy-errors" ${counts.Lỗi?"":"disabled"}>Sao chép đường dẫn lỗi</button><button class="primary" data-do="scan-update" ${counts.Đạt?"":"disabled"}>Update vào DB</button></div>`)}<section id="copy-fallback" class="card" hidden><h2>Đường dẫn file lỗi</h2><p class="muted">Không thể tự sao chép. Dùng Ctrl+C để sao chép phần đã chọn.</p><pre class="paths" tabindex="0"></pre></section></div>`;
+}
+const tabs=[["standards","Thông số chuẩn"],["units","Đổi đơn vị"],["accounts","Tài khoản"],["backup","Sao lưu / phục hồi"],["audit","Nhật ký thao tác"]];
+let editing={};
+const admActions=(kind,i,remove=true)=>`<div class="actions"><button data-do="edit-${kind}" data-index="${i}">Sửa</button>${remove?`<button class="danger" data-do="delete-${kind}" data-index="${i}">Xóa</button>`:""}</div>`;
+function adminView(){if(!admin())return "";let body="";
+ if(adminTab==="standards"){
+  const i=editing.standards,s=db.standards[i]||{};
+  body=card("Thông số chuẩn","Ánh xạ cột gốc sang tên, đơn vị và khoảng chuẩn dùng khi tra cứu.",table(["Cột trong log","Tên chuẩn","Đơn vị",["Ngưỡng dưới"],["Ngưỡng trên"],"Thao tác"],db.standards.map((x,j)=>[esc(x.raw),esc(x.name),esc(x.unit),esc(withUnit(x.low,x.unit)),esc(withUnit(x.high,x.unit)),admActions("standards",j)])))+
+  card(Number.isInteger(i)?"Sửa ánh xạ":"Thêm ánh xạ","Ngưỡng có thể để trống.",`<form data-form="standards" class="formgrid">${field("Tên cột gốc",input("raw",s.raw,'required maxlength="100"'))}${field("Tên chuẩn",input("name",s.name,'required maxlength="100"'))}${field("Đơn vị chuẩn",input("unit",s.unit,'required maxlength="24"'))}${field("Ngưỡng dưới",input("low",s.low,'type="number" step="any"'))}${field("Ngưỡng trên",input("high",s.high,'type="number" step="any"'))}<button class="primary">Lưu thông số</button>${Number.isInteger(i)?'<button type="button" data-do="cancel-edit">Hủy sửa</button>':""}</form>`);
+ }
+ if(adminTab==="units"){
+  const i=editing.units,s=db.units[i]||{};
+  body=card("Quy đổi đơn vị","Giá trị mới = giá trị gốc × hệ số + độ lệch. Dữ liệu gốc không đổi.",table(["Từ","Sang",["Hệ số"],["Độ lệch"],"Thao tác"],db.units.map((x,j)=>[esc(x.from),esc(x.to),num(x.factor,6),esc(withUnit(x.offset,x.to)),admActions("units",j)])))+
+  card(Number.isInteger(i)?"Sửa quy đổi":"Thêm quy đổi","",`<form data-form="units" class="formgrid">${field("Đơn vị gốc",input("from",s.from,'required maxlength="24"'))}${field("Đơn vị đích",input("to",s.to,'required maxlength="24"'))}${field("Hệ số",input("factor",s.factor??1,'type="number" step="any" required'))}${field("Độ lệch",input("offset",s.offset??0,'type="number" step="any" required'))}<button class="primary">Lưu quy đổi</button>${Number.isInteger(i)?'<button type="button" data-do="cancel-edit">Hủy sửa</button>':""}</form>`);
+ }
+ if(adminTab==="accounts"){
+  const i=editing.accounts,s=db.accounts[i]||{};
+  body=card("Tài khoản","Viewer chỉ xem và xuất dữ liệu. Admin được ghi vào DB trong phiên.",table(["Tài khoản","Vai trò","Thao tác"],db.accounts.map((x,j)=>[esc(x.name),badge(x.role==="admin"?"Admin":"Viewer"),admActions("accounts",j,x.name!==user)])))+
+  card(Number.isInteger(i)?"Sửa tài khoản":"Thêm tài khoản","Mật khẩu mẫu không dùng để bảo vệ dữ liệu thật.",`<form data-form="accounts" class="formgrid">${field("Tên tài khoản",input("name",s.name,'required maxlength="40"'))}${field("Vai trò",select("role",[["viewer","Viewer"],["admin","Admin"]],s.role||"viewer",'data-change="account-role"'))}${field("Mật khẩu Admin",input("password","",'type="password" autocomplete="new-password" '+(s.role==="admin"?"":"disabled")+(Number.isInteger(i)?' placeholder="Để trống nếu không đổi"':"")))}<button class="primary">Lưu tài khoản</button>${Number.isInteger(i)?'<button type="button" data-do="cancel-edit">Hủy sửa</button>':""}</form>`);
+ }
+ if(adminTab==="backup")body=card("Sao lưu / phục hồi","Sao lưu toàn bộ DB trong phiên thành tệp JSON. Tệp chứa cả mật khẩu mẫu; không chia sẻ tệp.",`<div class="actions"><button data-do="backup">${icon("download")} Tải bản sao lưu</button><button data-do="restore">${icon("upload")} Chọn tệp phục hồi</button><input type="file" id="restore-file" data-change="restore-file" accept=".json,application/json" hidden></div><p class="notice" style="margin-top:12px">Phục hồi sẽ thay thế toàn bộ dữ liệu trong phiên hiện tại.</p>`);
+ if(adminTab==="audit")body=card("Nhật ký thao tác","Những thay đổi đã ghi trong phiên hiện tại.",table(["Thời gian","Tài khoản","Thao tác"],db.audit.map(a=>[esc(new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"medium"}).format(new Date(a.when))),esc(a.who),esc(a.text)])));
+ return `${heading("Quản trị","Quản lý dữ liệu chuẩn và thiết lập hệ thống trong phiên.",badge("Quyền Admin"))}<div class="stack"><div class="actions tabs" role="group" aria-label="Mục quản trị">${tabs.map(([id,t])=>`<button data-do="admin-tab" data-id="${id}" aria-pressed="${id===adminTab}">${t}</button>`).join("")}</div>${body}</div>`;
+}
+function saveAdmin(kind,f){
+ if(!admin())return;const arr=db[kind],i=editing[kind],t=k=>String(f.get(k)??"").trim();let data;
+ if(kind==="standards"){data={raw:t("raw"),name:t("name"),unit:t("unit"),low:t("low")===""?null:Number(t("low")),high:t("high")===""?null:Number(t("high"))};
+  if(!data.raw||!data.name||!data.unit||(data.low!==null&&data.high!==null&&data.low>data.high))throw Error("Kiểm tra tên, đơn vị và thứ tự hai ngưỡng.");
+  if(arr.some((x,j)=>j!==i&&(upper(x.raw)===upper(data.raw)||(upper(x.name)===upper(data.name)&&(x.name!==data.name||x.unit!==data.unit||x.low!==data.low||x.high!==data.high)))))throw Error("Cột gốc bị trùng, hoặc tên chuẩn có đơn vị / ngưỡng không nhất quán.");
+ }else if(kind==="units"){data={from:t("from"),to:t("to"),factor:Number(t("factor")),offset:Number(t("offset"))};if(!data.from||!data.to||data.from===data.to||!(data.factor>0)||!Number.isFinite(data.factor)||!Number.isFinite(data.offset)||arr.some((x,j)=>j!==i&&x.from===data.from&&x.to===data.to))throw Error("Hai đơn vị phải khác nhau, hệ số dương và quy đổi không trùng.");
+ }else{const name=t("name"),r=t("role"),current=arr[i],password=r==="admin"?(String(f.get("password")||"")||current?.password||""):"";if(!name||!["admin","viewer"].includes(r)||arr.some((a,j)=>j!==i&&a.name.toLowerCase()===name.toLowerCase())||(r==="admin"&&!password))throw Error("Kiểm tra tên không trùng và mật khẩu Admin.");
+  if(current?.name===user&&r!=="admin")throw Error("Không thể đổi vai trò tài khoản Admin đang dùng.");data={name,role:r,password};
+ }
+ write(`${Number.isInteger(i)?"Sửa":"Thêm"}: ${data.raw||data.name||`${data.from} → ${data.to}`}.`,()=>{if(kind==="accounts"&&arr[i]?.name===user)user=data.name;if(Number.isInteger(i))arr[i]=data;else arr.push(data)});
+ delete editing[kind];render('.pagehead h1');notify("Đã lưu thay đổi.");
+}
+function toCSV(rows){return "\ufeff"+rows.map(r=>r.map(v=>{const s=String(v??"");const safe=typeof v==="string"&&/^\s*[=+@\-]/.test(s)?`'${s}`:s;return `"${safe.replaceAll('"','""')}"`}).join(",")).join("\r\n")}
+function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+function exportSearch(history){
+ const g=history?getHistory():getSearch(),rows=history?[["Mã thành phần","Mã động cơ","Ngày","Lần thử","Thông số","Đơn vị",...measures.map(([,name])=>name)]]:[["Mã động cơ","Lần thử","Ngày","Thời gian (s)","Thông số","Đơn vị","Giá trị"]];
+ if(history)for(const p of g.points)rows.push([g.code,p.r.code,p.r.date,p.r.id,g.param,g.unit,...measures.map(([k])=>p[k])]);
+ else for(const s of g.series)for(let i=0;i<s.x.length;i++)rows.push([s.r.code,s.r.id,s.r.date,s.x[i],g.param,g.unit,s.y[i]]);
+ if(rows.length===1)return;download(`ETDMS-${history?g.code:filter.code}-${history?"lich-su":"lan-thu"}.csv`,toCSV(rows),"text/csv;charset=utf-8");notify(`Đã xuất ${count(rows.length-1,"dòng")}.`)
+}
+function validBackup(b){
+ const string=x=>typeof x==="string"&&x.length>0,num=x=>Number.isFinite(x),numberOrNull=x=>x===null||num(x),date=x=>string(x)&&/^\d{4}-\d\d-\d\d$/.test(x)&&!isNaN(Date.parse(x)),all=(x,f)=>Array.isArray(x)&&x.every(f),unique=x=>new Set(x).size===x.length,part=x=>string(x)&&/^[A-Z][A-Z0-9_-]{1,19}$/.test(x);
+ return b?.version===1&&b.db&&all(b.db.engines,x=>string(x)&&/^DC\d+$/.test(x))&&unique(b.db.engines)
+ &&all(b.db.accounts,a=>a&&string(a.name)&&["viewer","admin"].includes(a.role)&&typeof a.password==="string"&&(a.role!=="admin"||string(a.password)))&&unique(b.db.accounts.map(a=>a.name.toLowerCase()))&&b.db.accounts.some(a=>a.role==="admin")
+ &&all(b.db.edges,e=>e&&part(e.child)&&(e.parent===""||part(e.parent))&&date(e.date))
+ &&all(b.db.standards,s=>s&&string(s.raw)&&string(s.name)&&string(s.unit)&&numberOrNull(s.low)&&numberOrNull(s.high)&&(s.low===null||s.high===null||s.low<=s.high))
+ &&all(b.db.units,u=>u&&string(u.from)&&string(u.to)&&u.from!==u.to&&num(u.factor)&&u.factor>0&&num(u.offset))
+ &&all(b.db.audit,a=>a&&string(a.when)&&!isNaN(Date.parse(a.when))&&string(a.who)&&string(a.text))
+ &&all(b.db.runs,r=>{const d=r?.data;return r&&b.db.engines.includes(r.code)&&date(r.date)&&string(r.id)&&string(r.path)&&d&&all(d.t,num)&&d.t.length&&d.t.every((v,i)=>!i||v>=d.t[i-1])&&all(d.columns,string)&&d.columns.length&&all(d.series,a=>all(a,numberOrNull)&&a.length===d.t.length)&&d.columns.length===d.series.length})&&unique(b.db.runs.map(r=>r.id))
+ &&[...new Set(b.db.edges.map(e=>e.date))].every(date=>b.db.edges.every(e=>{const chain=chainOf(e.child,date,b.db.edges);return !parentOf(chain.at(-1),date,b.db.edges)}));
+}
+async function restore(file){if(!admin()||!file)return;notify("Đang đọc bản sao lưu…");await pause();let b;try{b=JSON.parse(await file.text());if(!validBackup(b))throw Error()}catch{notify("Không thể phục hồi: bản sao lưu không hợp lệ.");return}
+ if(!admin()||!await confirmAction("Thay thế toàn bộ dữ liệu trong phiên bằng bản sao lưu?"))return;
+ if(write("Phục hồi từ bản sao lưu.",()=>{db=b.db})){scan.job++;scan.rows=[];scan.busy=false;assembly.draft=null;editing={};if(!db.accounts.some(a=>a.name===user&&a.role==="admin")){logout();notify("Đã phục hồi. Đăng nhập lại bằng tài khoản trong bản sao lưu.")}else{render('.pagehead h1');notify("Đã phục hồi dữ liệu.")}}
+}
+function logout(){role=null;user="";loginRole="admin";loginName="";page="search";historyFilter=initialHistory();scan={code:"DC32",folder:"Thu_nghiem",rows:[],busy:false,job:scan.job+1};inspectJob++;inspectBusy=false;inspected=null;inspectErr="";assembly.draft=null;assembly.edit=null;editing={};adminTab="standards";render('.login-form select')}
+function scanFields(){const f=$('[data-form="scan"]');if(!f?.reportValidity())return null;const d=new FormData(f),code=upper(d.get("code")),folder=String(d.get("folder")).trim();if(!/^DC\d+$/.test(code)||!folder){notify("Nhập mã động cơ dạng DC32 và tên thư mục.");return null}return {code,folder}}
+document.addEventListener("submit",e=>{
+ const form=e.target,kind=form.dataset.form;if(!kind)return;e.preventDefault();const f=new FormData(form);
+ try{
+  if(kind==="login"){const a=db.accounts.find(a=>a.name===f.get("account")&&a.role===loginRole);if(!a||(a.role==="admin"&&a.password!==f.get("password"))){const m=$("#login-error");m.hidden=false;m.textContent="Mật khẩu không đúng. Vui lòng thử lại.";$("#password")?.focus();return}role=a.role;user=a.name;page="search";filter={code:"DC32",param:"ENGINE_TEMP",selected:null,unit:""};render('.pagehead h1');notify(`Đã đăng nhập: ${a.name}.`);return}
+  if(!role)return;
+  if(kind==="filter"){const code=upper(f.get("code")),same=code===filter.code;filter={code,param:f.get("param"),unit:f.get("unit"),selected:same?filter.selected:null};render('.pagehead h1');return}
+  if(kind==="history-filter"){const code=upper(f.get("code"));historyFilter={code,param:f.get("param"),unit:f.get("unit"),file:code===historyFilter.code?historyFilter.file:""};render('.pagehead h1');return}
+  if(kind==="assembly"){assembly={code:upper(f.get("code")),date:f.get("date"),detail:"",draft:null};render('.pagehead h1');return}
+  if(!admin())return;
+  if(kind==="assembly-edit"){const {child,date,op,target}=Object.fromEntries(f);assembly.edit={child,date,op,target};assembly.draft=null;try{assembly.draft=propose(assembly.code,date,child,op,upper(target))}catch(err){render('[data-form="assembly-edit"] [name="op"]');throw err}render('[data-do="assembly-save"]');return}
+  if(kind==="scan"){if(scanFields())$("#scan-folder").click();return}
+  if(["standards","units","accounts"].includes(kind))saveAdmin(kind,f);
+ }catch(err){notify(err.message||"Không thể hoàn thành thao tác.")}
+});
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-do]");if(!b||b.disabled)return;const {do:act,id,index}=b.dataset;
+ if(act==="theme"){setTheme();return}
+ if(act==="login-role"&&!role){loginRole=id;loginName="";render(`[data-do="login-role"][data-id="${id}"]`);return}
+ if(!role)return;
+ if(act==="logout"){logout();notify("Đã đăng xuất.");return}
+ if(act==="nav"){if(!pages.some(([p,,,a])=>p===id&&(!a||admin())))return;page=id;render('.pagehead h1');return}
+ if(act==="detail"){assembly.detail=id;render(`[data-do="detail"][aria-pressed="true"]`);return}
+ if(act==="export"||act==="export-history"){exportSearch(act==="export-history");return}
+ if(act==="pick-inspect"){ $("#inspect-file").click();return}
+ if(act==="sample-inspect"){await openInspect(new File([sampleCSV],"DC32_demo.csv",{type:"text/csv"}));return}
+ if(!admin())return;
+ if(act==="assembly-save"){const d=assembly.draft;if(!d||!await confirmAction(`Lưu thay đổi lắp ghép từ ${fmtDate(d.date)}?`))return;if(write(`${d.label}: ${d.after.join(" → ")} từ ${fmtDate(d.date)}.`,()=>db.edges.push(...d.events))){assembly.date=d.date;assembly.draft=null;assembly.edit=null;render('.pagehead h1');notify("Đã lưu cấu hình lắp ghép.")}return}
+ if(act==="pick-import"){if(scanFields())$("#scan-import").click();return}
+ if(act==="sample-scan"){const f=scanFields();if(f)await runScan(scanSamples().map(x=>({...x,path:x.path.replace("Thu_nghiem",f.folder)})),f.code,f.folder);return}
+ if(act==="copy-errors"){
+  const text=scan.rows.filter(r=>!r.v.ok).map(r=>r.path).join("\n");if(!text)return;
+  try{await navigator.clipboard.writeText(text);notify("Đã sao chép đường dẫn lỗi.")}catch{const fallback=$("#copy-fallback");if(!fallback)return;const p=fallback.querySelector("pre");fallback.hidden=false;p.textContent=text;p.focus();const range=document.createRange();range.selectNodeContents(p);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);try{if(document.execCommand("copy")){fallback.hidden=true;b.focus();notify("Đã sao chép đường dẫn lỗi.")}}catch{}}
+  return
+ }
+ if(act==="scan-update"){
+  const rows=scan.rows.filter(r=>scanStatus(r)[0]==="Đạt");if(!rows.length||!await confirmAction(`Ghi ${count(rows.length,"file đạt")} vào DB trong phiên?`))return;
+  let n=0;if(write(`Update ${count(rows.length,"file đã chọn")} từ ${scan.folder}.`,()=>{for(const r of rows){if(scanStatus(r)[0]!=="Đạt")continue;if(!db.engines.includes(r.chosen))db.engines.push(r.chosen);let suffix=1,id;do{id=`${r.chosen}-${r.date}-${String(suffix++).padStart(2,"0")}`}while(db.runs.some(x=>x.id===id));db.runs.push({id,code:r.chosen,date:r.date,path:r.path,data:r.v.data});n++}})){render('.pagehead h1');notify(`Đã ghi ${count(n,"file")} vào DB.`)}return
+ }
+ if(act==="admin-tab"){adminTab=id;editing={};render('[data-do="admin-tab"][aria-pressed="true"]');return}
+ if(act==="cancel-edit"){editing={};render('[data-do="admin-tab"][aria-pressed="true"]');return}
+ if(act==="backup"){download(`ETDMS-${today()}.json`,JSON.stringify({version:1,db}),"application/json");notify("Đã tải bản sao lưu.");return}
+ if(act==="restore"){ $("#restore-file").click();return}
+ const match=act.match(/^(edit|delete)-(standards|units|accounts)$/);
+ if(match){const [,op,key]=match,i=Number(index),x=db[key][i];if(!x)return;
+  if(op==="edit"){editing[key]=i;render(`[data-form="${key}"] input`);return}
+  if(key==="accounts"&&x.name===user){notify("Không thể xóa tài khoản đang dùng.");return}
+  const name=x.raw||x.name||`${x.from} → ${x.to}`;if(await confirmAction(`Xóa “${name}” khỏi dữ liệu trong phiên?`)&&write(`Xóa: ${name}.`,()=>{db[key].splice(i,1);delete editing[key]})){render('[data-do="admin-tab"][aria-pressed="true"]');notify("Đã xóa.")}
+ }
+});
+document.addEventListener("input",e=>{if(e.target.closest('[data-form="assembly-edit"]')&&assembly.draft){assembly.draft=null;const b=$('[data-do="assembly-save"]');if(b){b.previousElementSibling.hidden=true;b.hidden=true}}});
+document.addEventListener("change",async e=>{
+ const el=e.target,k=el.dataset.change;
+ if(!role){if(el.name==="account")loginName=el.value;return}
+ if(k==="param"){filter.param=el.value;filter.unit="";filter.selected=null;render('[data-change="param"]')}
+ if(k==="unit"){filter.unit=el.value;render('[data-change="unit"]')}
+ if(k==="history-param"||k==="history-unit"||k==="history-file"){
+  const codeField='[data-form="history-filter"] [name="code"]',draft=$(codeField)?.value;
+  if(k==="history-param"){historyFilter.param=el.value;historyFilter.unit=""}
+  if(k==="history-unit")historyFilter.unit=el.value;
+  if(k==="history-file")historyFilter.file=el.value;
+  render(`[data-change="${k}"]`);if(draft!==undefined)$(codeField).value=draft;
+ }
+ if(k==="run"){filter.selected=[...document.querySelectorAll('[data-change="run"]:checked')].map(x=>x.value);const index=[...document.querySelectorAll('[data-change="run"]')].indexOf(el);render();document.querySelectorAll('[data-change="run"]')[index]?.focus()}
+ if(k==="inspect-param"){inspectParam=el.value;render('[data-change="inspect-param"]')}
+ if(k==="inspect-file"&&el.files[0])await openInspect(el.files[0]);
+ if(!admin())return;
+ if(k==="assembly-op"){const t=el.form.elements.target;t.disabled=el.value==="detach";t.required=!t.disabled}
+ if(k==="scan-files"&&el.files.length){const f=scanFields();if(f)await runScan([...el.files],f.code,f.folder)}
+ if(k==="conflict"){scan.rows[Number(el.dataset.index)].chosen=el.value;render(`[data-change="conflict"][data-index="${el.dataset.index}"]`)}
+ if(k==="restore-file"&&el.files[0]){const file=el.files[0];el.value="";await restore(file)}
+ if(k==="account-role")el.form.elements.password.disabled=el.value!=="admin";
+});
+document.addEventListener("dragover",e=>{const drop=e.target.closest("#drop");if(drop){e.preventDefault();drop.classList.add("over")}});
+document.addEventListener("dragleave",e=>{const drop=e.target.closest("#drop");if(drop&&!drop.contains(e.relatedTarget))drop.classList.remove("over")});
+document.addEventListener("drop",e=>{const drop=e.target.closest("#drop");if(!drop)return;e.preventDefault();drop.classList.remove("over");const files=e.dataTransfer.files;if(files.length!==1){inspectJob++;inspectBusy=false;inspected=null;inspectErr="Vui lòng kéo thả đúng một file.";render('.pagehead h1')}else void openInspect(files[0])});
+render();
+</script>
+</body>
+</html>

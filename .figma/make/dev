@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../.."
+
+# Serve only the public demo, sample fixtures, and built Make starter.
+site=build/figma-make
+pnpm --dir make-preview build --base /make-preview/
+mkdir -p "$site"
+rm -rf "$site/demo" "$site/mock_data" "$site/make-preview"
+cp index.html "$site/"
+cp -R demo mock_data "$site/"
+cp -R make-preview/dist "$site/make-preview"
+exec python3 -m http.server "${PORT:-3000}" --bind 0.0.0.0 --directory "$site"
