@@ -13,3 +13,5 @@ build/
 dist/
 .pytest_cache/
 sample_data/
+mock_v8/
+v8_logger_thu.db

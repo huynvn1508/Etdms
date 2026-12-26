@@ -112,3 +112,42 @@ def test_huy_va_phan_quyen_file_cho(web, tmp_path, monkeypatch):  # noqa: F811
     v = web.app.test_client()
     v.post("/api/login", json={"username": "xem"})
     assert _check(v, "a.csv", "A\n1\n").status_code == 403
+
+
+# ---------- File V8_Logger giả lập ----------
+def test_v8_logger_nhieu_cot_khac_utf8(tmp_path):
+    """Ba cột có byte không phải UTF-8 + 12 chữ số: không thừa dòng, giữ đúng byte gốc, cột tiếng Việt vẫn đúng."""
+    import make_v8_mock
+    import nap_v8_logger
+    import pandas as pd
+    from etdms import models
+    make_v8_mock.make(tmp_path / "v8", rows=400)
+    for p in (tmp_path / "v8").iterdir():
+        with pytest.raises(UnicodeDecodeError):
+            pd.read_csv(p)
+        sep = {"001": b",", "205": b";", "930": b"\t"}[p.stem[-3:]]
+        raw = [ln.split(sep) for ln in p.read_bytes().split(b"\n")[1:-1]]
+        pt = parse_file(p)
+        assert pt.df.shape == (400, 203)
+        assert set(pt.meta["column_encodings"]) == set(make_v8_mock.ID_COLS)
+        for k, c in enumerate(make_v8_mock.ID_COLS, start=1):
+            assert [x.encode(pt.meta["column_encodings"][c]) for x in pt.df[c]] == [r[k] for r in raw]
+        assert set(pt.df["Ghi chú"]) == {"chạy ổn định", "tăng tải"}
+    eng = models.get_engine(f"sqlite:///{(tmp_path / 't.db').as_posix()}")
+    models.init_db(eng)
+    r = nap_v8_logger.load_folder(tmp_path / "v8", "DC32", eng, models.make_session_factory(eng))
+    assert list(r["ket_qua"]) == ["đã lưu"] * 3 and list(r["dong"]) == [400] * 3
+    eng.dispose()
+
+
+@pytest.mark.parametrize("name, data, col, want", [
+    ("a.dat", b"# m\xe1y\n Time A B\n 2026-01-10T08:00:00 \x85\xa0123456789012 1\n", "A", "…\xa0123456789012"),
+    ("a.csv", "Timestamp,Nhiệt độ\n2026-01-10 08:00:00,1\n".encode("utf-16"), "Nhiệt độ", "1"),
+    ("b.csv", "# máy số à\nTimestamp,Ghi chú,B\n2026-01-10 08:00:00,à,".encode() + b"\xff\n", "Ghi chú", "à"),
+])
+def test_bang_ma_khac(tmp_path, name, data, col, want):
+    (tmp_path / name).write_bytes(data)
+    pt = parse_file(tmp_path / name)
+    assert pt.df[col].tolist() == [want] and pt.time_col
+    if name == "b.csv":
+        assert pt.meta["header_comments"] == ["máy số à"]

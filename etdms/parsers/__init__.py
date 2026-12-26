@@ -223,21 +223,74 @@ def detect_time_col(df: pd.DataFrame) -> str | None:
     return None
 
 
+ENCODINGS = ("utf-8", "cp1258", "cp1252", "latin-1")       # thử lần lượt; latin-1 đọc được mọi byte
+RAW = "raw"
+
+
 def read_text(path: Path) -> tuple[str, str]:
-    """Đọc file văn bản, thử lần lượt các encoding hay gặp."""
+    """Đọc file văn bản, trả về (nội dung, bảng mã).
+
+    File không phải UTF-8 trọn vẹn được đọc tạm bằng latin-1 (1 byte = 1 ký tự, không mất byte nào) và trả về
+    bảng mã RAW. Sau khi tách cột, decode_table chọn bảng mã riêng cho từng cột: một hay nhiều cột có byte lạ
+    không làm hỏng chữ tiếng Việt ở các cột khác."""
     raw = path.read_bytes()
-    for enc in ("utf-8-sig", "cp1258", "cp1252", "latin-1"):
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
         try:
-            return raw.decode(enc), enc
+            return raw.decode("utf-16"), "utf-16"
+        except UnicodeDecodeError:
+            pass
+    try:
+        return raw.decode("utf-8-sig"), "utf-8-sig"
+    except UnicodeDecodeError:
+        return raw.removeprefix(b"\xef\xbb\xbf").decode("latin-1"), RAW
+
+
+def _decode(cells: list[str]) -> tuple[list[str], str]:
+    """Giải mã các ô đã đọc bằng latin-1, theo bảng mã đầu tiên đọc được TẤT CẢ các ô."""
+    raw = [c.encode("latin-1") for c in cells]
+    for enc in ENCODINGS:
+        try:
+            return [b.decode(enc) for b in raw], enc
         except UnicodeDecodeError:
             continue
-    return raw.decode("latin-1", errors="replace"), "latin-1"
+    raise AssertionError("latin-1 đọc được mọi byte")
+
+
+def decode_table(df: pd.DataFrame, comments: list[str], enc: str):
+    """Trả về (df, comments, meta, notes). meta["column_encodings"] ghi bảng mã của từng cột không phải UTF-8,
+    nhờ đó lấy lại được đúng byte gốc: ô.encode(bảng mã)."""
+    if enc != RAW:
+        return df, comments, {"encoding": enc}, []
+    comments = [_decode([c])[0][0] for c in comments]
+    df.columns = [_decode([str(c)])[0][0] for c in df.columns]
+    other = {}
+    for i, name in enumerate(df.columns):
+        s = df.iloc[:, i]
+        odd = s.notna() & ~s.fillna("").map(str.isascii).astype(bool)
+        if not odd.any():
+            continue
+        cells, e = _decode(s[odd].tolist())
+        s = s.astype(object)
+        s[odd] = cells
+        df.isetitem(i, s.astype(df.dtypes.iloc[i]))
+        if e != "utf-8":
+            other[name] = e
+    notes = [{"level": "INFO", "rule": "encoding", "column_name": None, "row_no": None, "count": len(other),
+              "message": f"{len(other)} cột không phải UTF-8, đã giải mã riêng: "
+                         + ", ".join(f"{c} ({e})" for c, e in list(other.items())[:20])}] if other else []
+    return df, comments, {"encoding": "utf-8" if not other else "mixed", "column_encodings": other}, notes
+
+
+def split_lines(text: str) -> list[str]:
+    """Chỉ xuống dòng ở \\r\\n, \\n, \\r. str.splitlines() còn cắt ở byte 0x85, 0x0B, 0x1C... nên dòng có byte
+    không phải UTF-8 bị cắt đôi."""
+    return re.split(r"\r\n|\n|\r", text)
 
 
 def sniff_sep(sample: str) -> str:
     """Tự nhận ký tự phân cách: , ; \\t |  (mặc định ,)."""
     # Ký tự xuất hiện đều nhau ở mọi dòng, kể cả dòng tiêu đề. Xét dấu phẩy sau cùng vì có thể là dấu thập phân (80,5)
-    lines = [x for x in sample.splitlines() if x.strip()]
+    lines = [x for x in split_lines(sample) if x.strip()]
     for d in ("\t", ";", "|", ","):
         if lines and lines[0].count(d) and len({x.count(d) for x in lines}) == 1:
             return d
