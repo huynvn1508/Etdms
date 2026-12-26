@@ -88,6 +88,17 @@ dist\ETDMS\data\            tạo ra khi chạy lần đầu: DB, kho file gốc
 
 DB không mã hóa: ai mở được thư mục `data` đều đọc được. Không chia sẻ thư mục này qua mạng; nhiều người dùng chung thì chạy máy chủ LAN bên dưới.
 
+### Nhập nhiều file cùng lúc
+
+Mục Nhập file: chọn hoặc kéo thả một hay nhiều file, nhập mã linh kiện, xem lại bảng rồi bấm Nhập.
+
+- Mã linh kiện ở ô chung áp dụng cho mọi file. File nào khác mã thì gõ mã riêng ngay trên dòng của file đó.
+- Mỗi file là một lần thử, mã lần thử lấy theo tên file. File trùng tên nhưng khác nội dung được thêm ngày giờ vào mã.
+- Ngày giờ lấy theo thứ tự: cột thời gian trong file, dòng chú thích đầu file (vd `# Start time: 10/01/2026 08:00`),
+  tên file (vd `DC32_2026-01-10_0830.csv`), ngày sửa đổi của file. Ngày không lấy từ cột thời gian thì sửa được trước khi nhập.
+- Cột thời gian chỉ có giờ (`08:00:01`) được ghép với ngày ở đầu file hoặc tên file. Ngày và giờ ở hai cột `Date`, `Time` được ghép lại.
+- File đã có trong CSDL bị bỏ qua. Một file lỗi không ảnh hưởng các file khác.
+
 ## Dùng chung qua LAN: một máy chủ
 
 Một máy giữ DB và file log, các máy khác mở bằng trình duyệt, không cần cài gì.

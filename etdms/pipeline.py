@@ -7,6 +7,7 @@ import pandas as pd
 from sqlalchemy import select
 
 from . import config
+from .filetime import start_time
 from .models import AuditLog, Equipment, SourceFile, TestSession, ValidationIssue
 from .parsers import parse_file
 from .standardize import Standardizer
@@ -41,9 +42,23 @@ def get_or_create_session(db, session_code, equipment_code=None, test_type=None,
     return ts
 
 
+def new_session_code(db, base: str, start=None) -> str:
+    """Mã lần thử chưa dùng. Hai file khác nội dung nhưng trùng tên (vd log.csv của hai ngày) phải là hai
+    lần thử riêng: mã sau thêm ngày giờ, vẫn trùng thì thêm số thứ tự."""
+    base = base[:70]
+    if start is not None and db.scalar(select(TestSession.id).where(TestSession.code == base)):
+        base = f"{base}_{start:%Y%m%d_%H%M%S}"
+    code, n = base, 1
+    while db.scalar(select(TestSession.id).where(TestSession.code == code)):
+        n += 1
+        code = f"{base}_{n}"
+    return code
+
+
 def import_file(engine, SessionFactory, path, session_code, equipment_code=None, test_type=None,
-                user=None, auto_params=False, force=False, source_path=None) -> dict:
-    """Nhập 1 file. Trả về tóm tắt. Toàn bộ chạy trong 1 transaction: lỗi thì không ghi gì."""
+                user=None, auto_params=False, force=False, source_path=None, start=None) -> dict:
+    """Nhập 1 file. start: ngày giờ bắt đầu, dùng khi trong file không có cột thời gian đầy đủ.
+    Trả về tóm tắt. Toàn bộ chạy trong 1 transaction: lỗi thì không ghi gì."""
     path = Path(path)
     digest = sha256_of(path)
     with SessionFactory() as db, db.begin():
@@ -55,7 +70,7 @@ def import_file(engine, SessionFactory, path, session_code, equipment_code=None,
             db.flush()
 
         # 1. Parse
-        pt = parse_file(path)
+        pt = parse_file(path, start)
         # 2. Validate
         issues = validate_table(pt.df, pt.time_col) + pt.notes
         if any(i["level"] == "ERROR" and i["rule"] == "empty" for i in issues):
@@ -78,9 +93,14 @@ def import_file(engine, SessionFactory, path, session_code, equipment_code=None,
         db.add_all(ValidationIssue(source_file_id=sf.id, **i) for i in issues)
 
         # Cập nhật khoảng thời gian của phiên thử nghiệm
+        t0 = t1 = None
         if not long_df.empty and long_df["ts"].notna().any():
             t0, t1 = long_df["ts"].min().to_pydatetime(), long_df["ts"].max().to_pydatetime()
+        else:                                      # file không có cột thời gian: lấy ở đầu file hoặc tên file
+            t0 = start or start_time(pt, path.stem)[0]
+        if t0:
             sess.started_at = min(filter(None, [sess.started_at and sess.started_at.replace(tzinfo=None), t0]))
+        if t1:
             sess.ended_at = max(filter(None, [sess.ended_at and sess.ended_at.replace(tzinfo=None), t1]))
 
         # 5. Ghi measurement theo lô, dùng chung connection của transaction

@@ -32,8 +32,10 @@ from .. import auth, config, models, query, report
 from ..models import (AppUser, AuditLog, Component, Measurement, Parameter, ParameterAlias, SourceFile, TestSession,
                       ValidationIssue)
 from ..backup import backup_sqlite, check_sqlite_backup, restore_sqlite_file
+from ..filetime import start_time
+from ..parsers import parse_file
 from ..paths import resource_dir
-from ..pipeline import import_file
+from ..pipeline import import_file, new_session_code, sha256_of
 from ..scan import scan_folder, session_code_for
 from ..standardize import norm_alias, norm_unit
 
@@ -80,7 +82,7 @@ def _guard():
     origin = request.headers.get("Origin")
     if request.method not in ("GET", "HEAD") and origin and urlsplit(origin).netloc.lower() != request.host.lower():
         return jsonify(error="Yêu cầu đến từ trang khác"), 403
-    if request.path != "/api/import" and (request.content_length or 0) > MAX_JSON:
+    if request.path != "/api/import_check" and (request.content_length or 0) > MAX_JSON:
         return jsonify(error="Yêu cầu quá lớn"), 413
 
 
@@ -494,32 +496,114 @@ def api_pick_folder(u):
 
 
 # ---------- Nhập file thủ công ----------
+# Hai bước: chọn file -> /api/import_check đọc thử và tự lấy ngày giờ -> người dùng nhập mã linh kiện
+# -> /api/import ghi vào CSDL. Mỗi yêu cầu một file, để một file lỗi không ảnh hưởng các file khác.
+STAGED: dict[str, dict] = {}         # file đã tải lên, chờ nhập
+STAGED_SECONDS = 4 * 3600
+TEST_TYPES = ("test", "operation", "maintenance")
+
+
+def _drop_staged(token: str) -> None:
+    st = STAGED.pop(token, None)
+    if st:
+        shutil.rmtree(st["path"].parent, ignore_errors=True)
+
+
+def _my_staged(u, token) -> dict:
+    st = STAGED.get(str(token or ""))
+    if not st or st["user"] != u.username:
+        raise ApiError("File chờ nhập đã hết hạn, chọn lại file")
+    return st
+
+
+def parse_minute(s) -> datetime | None:
+    """Ngày giờ từ trình duyệt (2026-01-10T08:30 hoặc có giây). Trống hoặc sai thì None."""
+    try:
+        t = datetime.fromisoformat(str(s)).replace(tzinfo=None)
+    except ValueError:
+        return None
+    return t if 1990 <= t.year <= 2099 else None
+
+
+@app.post("/api/import_check")
+@need("import")
+def api_import_check(u):
+    """Nhận 1 file, đọc thử, trả về ngày giờ tự lấy được. Chưa ghi gì vào CSDL."""
+    f = request.files.get("file")
+    if f is None:
+        raise ApiError("Chưa chọn file")
+    for k in [k for k, v in list(STAGED.items()) if time.time() - v["at"] > STAGED_SECONDS]:
+        _drop_staged(k)
+    name = Path((f.filename or "file").replace("\\", "/")).name or "file"     # bỏ phần thư mục, chống ghi ra ngoài
+    token = uuid.uuid4().hex
+    dst = config.UPLOAD_DIR / f"{datetime.now():%Y%m%d_%H%M%S}_{token[:8]}" / name
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    STAGED[token] = {"user": u.username, "path": dst, "at": time.time()}
+    try:
+        f.save(dst)
+        if not dst.stat().st_size:
+            raise ValueError("File rỗng")
+        with SF() as db:
+            old = db.execute(select(TestSession.code).join(SourceFile, SourceFile.session_id == TestSession.id)
+                             .where(SourceFile.sha256 == sha256_of(dst))).scalar()
+        if old:
+            _drop_staged(token)
+            return jsonify(file=name, status="skipped", reason=f"Đã có trong DB, lần thử {old}")
+        pt = parse_file(dst)
+        if pt.df.empty:
+            raise ValueError("File không có dòng dữ liệu")
+    except Exception as e:  # noqa: BLE001
+        _drop_staged(token)
+        return jsonify(file=name, status="error", reason=str(e))
+    start, src = start_time(pt, dst.stem, parse_minute(request.form.get("mtime")))
+    # Các mã xuất hiện trong tên file, đầu file: giao diện dùng để cảnh báo khi mã nhập vào khác với file
+    text_ = " ".join([dst.stem, *(pt.meta.get("header_comments") or [])]).upper()
+    codes = sorted(set(re.findall(r"(?<![A-Z0-9])[A-Z]{1,6}\d{1,6}(?![A-Z0-9])", text_)))
+    return jsonify(file=name, status="ready", token=token, rows=len(pt.df), columns=len(pt.df.columns),
+                   start=start.isoformat(timespec="seconds") if start else None, start_source=src, codes=codes)
+
+
+@app.post("/api/import_cancel")
+@need("import")
+def api_import_cancel(u):
+    """Bỏ file đang chờ nhập."""
+    token = body().get("token")
+    _my_staged(u, token)
+    _drop_staged(token)
+    return jsonify(ok=True)
+
+
 @app.post("/api/import")
 @need("import")
 def api_import(u):
-    """Nhập các file được chọn trên giao diện vào lần thử chỉ định."""
-    sess = (request.form.get("session") or "").strip()
-    eq = (request.form.get("equipment") or "").strip().upper() or None
-    if not sess:
-        raise ApiError("Nhập mã lần thử")
-    auto = request.form.get("auto", "1") == "1"
-    out = []
-    up = config.UPLOAD_DIR / datetime.now().strftime("%Y%m%d_%H%M%S")
-    up.mkdir(parents=True, exist_ok=True)
-    for f in request.files.getlist("files"):
-        name = Path(f.filename or "file").name                    # bỏ phần thư mục, chống ghi ra ngoài
-        dst = up / name
-        f.save(dst)
-        try:
-            with WRITE_LOCK:
-                r = import_file(ENGINE, SF, dst, sess, eq, request.form.get("type") or "test", u.username, auto)
-        except Exception as e:  # noqa: BLE001
-            r = {"file": name, "status": "error", "reason": str(e)}
-        out.append({k: r.get(k) for k in ("file", "status", "reason", "rows", "columns", "measurements",
-                                           "new_parameters", "source_file_id")}
-                   | {"errors": sum(1 for i in r.get("issues", []) if i["level"] == "ERROR"),
+    """Ghi 1 file đã kiểm tra vào CSDL. Mỗi file là một lần thử, mã lần thử lấy theo tên file."""
+    b = body()
+    st = _my_staged(u, b.get("token"))
+    eq = str(b.get("equipment") or "").strip().upper()
+    if not re.fullmatch(r"[\w-]{1,50}", eq):
+        raise ApiError("Mã linh kiện chỉ gồm chữ, số, dấu - và _" if eq else "Nhập mã linh kiện")
+    start = parse_minute(b.get("start"))
+    if b.get("start") and start is None:
+        raise ApiError("Ngày giờ không hợp lệ")
+    typ = b.get("type") if b.get("type") in TEST_TYPES else "test"
+    path = st["path"]
+    try:
+        with WRITE_LOCK:
+            with SF() as db:
+                code = new_session_code(db, session_code_for(path, eq), start)
+            r = import_file(ENGINE, SF, path, code, eq, typ, u.username, b.get("auto", True) is not False, start=start)
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("etdms").exception("Không nhập được %s", path.name)
+        return jsonify(file=path.name, status="error", reason=str(e))      # giữ file chờ để nhập lại được
+    if r["status"] == "imported":
+        STAGED.pop(b["token"], None)
+    else:
+        _drop_staged(b["token"])
+    return jsonify({k: r.get(k) for k in ("file", "status", "reason", "rows", "columns", "measurements",
+                                          "new_parameters", "source_file_id")}
+                   | {"session": code, "equipment": eq,
+                      "errors": sum(1 for i in r.get("issues", []) if i["level"] == "ERROR"),
                       "warns": sum(1 for i in r.get("issues", []) if i["level"] == "WARN")})
-    return jsonify(results=out)
 
 
 @app.get("/api/files")

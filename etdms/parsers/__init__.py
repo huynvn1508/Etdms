@@ -36,14 +36,15 @@ def register(*exts):
     return deco
 
 
-def parse_file(path: str | Path) -> ParsedTable:
+def parse_file(path: str | Path, start=None) -> ParsedTable:
+    """start: ngày giờ người dùng đã chọn, dùng làm ngày cho file chỉ ghi giờ."""
     ext = Path(path).suffix.lower().lstrip(".")
     if ext not in _REGISTRY:
         raise ValueError(f"Chưa hỗ trợ định dạng .{ext}. Hỗ trợ: {sorted(_REGISTRY)}")
     name, fn = _REGISTRY[ext]
     pt = fn(Path(path))
     pt.parser_name = f"{ext}:{name}"
-    _post_process(pt)
+    _post_process(pt, Path(path).stem, start)
     return pt
 
 
@@ -132,7 +133,68 @@ def _note_unit_not_numeric(pt: ParsedTable) -> None:
                                         f"(vd {s[bad.idxmax()]!r})"})
 
 
-def _post_process(pt: ParsedTable) -> None:
+_CLOCK = re.compile(r"\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:\s*[AaPp][Mm])?")        # chỉ có giờ: 08:00:01
+_CLOCK_COLS = ("time", "gio", "giờ", "thoi_gian", "thời_gian")
+_COMPACT = re.compile(r"(?:19|20)\d{6}(?:\d{4}(?:\d{2})?)?")                          # 20260110, 20260110080000
+
+
+def _is_clock(s: pd.Series) -> bool:
+    s = s.dropna()
+    return len(s) > 0 and s.str.strip().str.fullmatch(_CLOCK).mean() >= 0.9
+
+
+def _with_date(clock: pd.Series, day) -> pd.Series:
+    """Ghép ngày vào cột chỉ có giờ. Giờ lùi hơn 12 tiếng so với dòng trước nghĩa là đã qua nửa đêm."""
+    t = pd.to_datetime("2000-01-01 " + clock.str.strip().str.replace(",", ".", regex=False),
+                       errors="coerce", format="mixed")
+    days = (t.ffill().diff() < pd.Timedelta(hours=-12)).cumsum()
+    out = pd.Timestamp(day).normalize() + (t - pd.Timestamp("2000-01-01")) + pd.to_timedelta(days, unit="D")
+    return out.dt.strftime("%Y-%m-%d %H:%M:%S.%f").where(t.notna(), clock)
+
+
+def _fix_time_col(pt: ParsedTable, stem: str, start) -> None:
+    """Làm cho cột thời gian luôn có đủ ngày và giờ. Không đủ căn cứ thì bỏ vai trò cột thời gian:
+    pandas tự điền ngày HÔM NAY cho ô chỉ có giờ, và hiểu số giây 2000 là năm 2000."""
+    from ..filetime import date_in_header, find_datetime
+    c = pt.time_col
+    if c is None:
+        return
+    s = pt.df[c].dropna().str.strip()
+    if s.empty:
+        return
+    if pd.to_numeric(s, errors="coerce").notna().all() and not s.str.fullmatch(_COMPACT).all():
+        pt.time_col = None
+        pt.notes.append({"level": "WARN", "rule": "relative_time", "column_name": c, "row_no": None, "count": 1,
+                         "message": f"Cột {c} là số đếm, không phải ngày giờ: lưu như một thông số"})
+        return
+    if _is_clock(s):
+        day, src = start, "user"
+        if day is None:
+            day, src = date_in_header(pt.meta.get("header_comments")), "header"
+        if day is None:
+            day, src = find_datetime(stem), "name"
+        if day is None:
+            pt.time_col = None
+            pt.notes.append({"level": "WARN", "rule": "no_date", "column_name": c, "row_no": None, "count": 1,
+                             "message": f"Cột {c} chỉ có giờ và không tìm thấy ngày trong file hay tên file"})
+            return
+        pt.df[c] = _with_date(pt.df[c], day)
+        pt.meta["date_from"] = src
+        return
+    if s.str.contains(":", regex=False).any():
+        return
+    for k in pt.df.columns:                         # ngày và giờ ở hai cột riêng: Date | Time
+        if k != c and k.lower().replace(" ", "_") in _CLOCK_COLS and _is_clock(pt.df[k]):
+            day = parse_times(pt.df[c])[0]
+            t = pd.to_datetime("2000-01-01 " + pt.df[k].str.strip().str.replace(",", ".", regex=False),
+                               errors="coerce", format="mixed")
+            ts = day.dt.normalize() + (t - pd.Timestamp("2000-01-01"))
+            pt.df[c] = ts.dt.strftime("%Y-%m-%d %H:%M:%S.%f").where(ts.notna(), pt.df[c])
+            pt.df = pt.df.drop(columns=k)
+            return
+
+
+def _post_process(pt: ParsedTable, stem: str = "", start=None) -> None:
     pt.columns_raw = list(pt.df.columns)
     pairs = [split_name_unit(c) for c in pt.df.columns]
     names = _dedupe([n for n, _ in pairs])
@@ -142,6 +204,7 @@ def _post_process(pt: ParsedTable) -> None:
     pt.df = pt.df.dropna(how="all").reset_index(drop=True)   # bỏ dòng trống hoàn toàn
     _fix_decimal_comma(pt)
     pt.time_col = detect_time_col(pt.df)
+    _fix_time_col(pt, stem, start)
     _note_unit_not_numeric(pt)
 
 
