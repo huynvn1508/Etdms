@@ -135,7 +135,7 @@ def test_https_qua_lan_va_doc_khi_dang_ghi(web, tmp_path, monkeypatch):
                                          urllib.request.HTTPCookieProcessor())
 
         def call(path, body=None):
-            r = urllib.request.Request(f"https://localhost:{port}{path}", json.dumps(body).encode() if body is not None else None,
+            r = urllib.request.Request(f"https://127.0.0.1:{port}{path}", json.dumps(body).encode() if body is not None else None,
                                        {"Content-Type": "application/json"})
             return op.open(r, timeout=20).read()
 

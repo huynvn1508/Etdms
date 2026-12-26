@@ -133,7 +133,7 @@ def main(argv=None) -> None:
         sys.exit(msg)
     server, urls = make_server(a.port, not a.http, a.bind)
     print(f"ETDMS {__version__} - máy chủ LAN\nDữ liệu: {config.DATA_DIR}\nTại máy chủ này: "
-          f"{'http' if a.http else 'https'}://localhost:{a.port}/\nMáy khác trong LAN mở:")
+          f"{'http' if a.http else 'https'}://127.0.0.1:{a.port}/\nMáy khác trong LAN mở:")
     for u in urls:
         print("  ", u)
     print("Nhấn Ctrl+C để tắt.")

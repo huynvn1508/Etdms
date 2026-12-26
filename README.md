@@ -101,7 +101,7 @@ Máy viewer  ──HTTPS──┘        kiểm tra phiên và quyền ở từn
 1. Chọn một máy bật suốt giờ làm việc, nên đặt IP cố định. Cài như mục "Chạy từ mã nguồn".
 2. Trên máy đó chạy `run_server.bat` (hoặc `python -m etdms.server`; bản đóng gói: `ETDMS.exe --server`).
    Cửa sổ hiện địa chỉ cho các máy khác, ví dụ `https://192.168.1.10:8000/`.
-3. Mở `https://localhost:8000/` ngay tại máy chủ để tạo tài khoản admin đầu tiên. Máy khác không tạo được tài khoản này.
+3. Mở `https://127.0.0.1:8000/` ngay tại máy chủ để tạo tài khoản admin đầu tiên. Máy khác không tạo được tài khoản này.
 4. Mở cổng trên tường lửa Windows, chạy một lần bằng quyền quản trị:
    `netsh advfirewall firewall add rule name="ETDMS" dir=in action=allow protocol=TCP localport=8000 profile=private,domain remoteip=localsubnet`
 5. Chứng chỉ HTTPS do phần mềm tự tạo nên trình duyệt sẽ cảnh báo. Để hết cảnh báo, chép `data\tls\cert.pem`
