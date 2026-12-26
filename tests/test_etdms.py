@@ -8,6 +8,7 @@ import sqlite3
 
 import numpy as np
 import pytest
+from sqlalchemy import text as sa_text
 
 from etdms import models, query
 from etdms.pipeline import import_file
@@ -268,3 +269,99 @@ def test_viewer_khong_can_mat_khau(client):
     client.post("/api/logout")
     assert client.post("/api/login", json={"username": "xem2"}).status_code == 401
     assert login(client, "xem2", "moi123").status_code == 200
+
+
+# ======================= Lỗi làm sai số liệu khi nhập =======================
+def _nhap(db, tmp_path, name, text, **kw):
+    eng, SF = db
+    p = tmp_path / name
+    p.write_text(text, encoding="utf-8")
+    r = import_file(eng, SF, p, name, "DC32", auto_params=True, **kw)
+    return r, query.query_measurements(eng, limit=0, session=[name])
+
+
+def _rules(r):
+    return {i["rule"]: i["level"] for i in r["issues"]}
+
+
+def test_ngay_dd_mm_khong_bi_dao(db, tmp_path):
+    r, df = _nhap(db, tmp_path, "a.csv", "Time,V\n" + "".join(f"{d}/04/2026 08:00:00,{d}\n" for d in range(10, 16)))
+    assert [(t.month, t.day) for t in df["ts"]] == [(4, d) for d in range(10, 16)]
+    assert "ambiguous_date" not in _rules(r)
+
+
+def test_ngay_mm_dd_nhan_theo_ca_cot(db, tmp_path):
+    _, df = _nhap(db, tmp_path, "a.csv", "Time,V\n" + "".join(f"04/{d}/2026,{d}\n" for d in range(10, 16)))
+    assert [(t.month, t.day) for t in df["ts"]] == [(4, d) for d in range(10, 16)]
+
+
+def test_ngay_mo_ho_hieu_la_ngay_thang_va_canh_bao(db, tmp_path):
+    r, df = _nhap(db, tmp_path, "a.csv", "Time,V\n03/04/2026 08:00:00,1\n03/04/2026 08:00:01,2\n")
+    assert {(t.month, t.day) for t in df["ts"]} == {(4, 3)}
+    assert _rules(r)["ambiguous_date"] == "WARN"
+
+
+def test_ngay_lan_hai_kieu_bao_loi(db, tmp_path):
+    r, _ = _nhap(db, tmp_path, "a.csv", "Time,V\n13/04/2026,1\n04/14/2026,2\n")
+    assert _rules(r)["bad_timestamp"] == "ERROR"
+
+
+def test_ngay_iso_giu_nguyen(db, tmp_path):
+    r, df = _nhap(db, tmp_path, "a.csv", "Time,V\n2026-04-10 08:00:00,1\n2026-04-13 08:00:00,2\n")
+    assert [(t.month, t.day) for t in df["ts"]] == [(4, 10), (4, 13)]
+    assert "ambiguous_date" not in _rules(r)
+
+
+@pytest.mark.parametrize("name,sep", [("a.csv", ";"), ("a.txt", "\t"), ("a.dat", " ")])
+def test_dau_phay_thap_phan(db, tmp_path, name, sep):
+    rows = [["Time", "T[degC]", "P[bar]", "N"]] + [[f"2026-01-01T00:00:0{i}", f"80,{i}", f"-1,2{i}", "5"] for i in range(5)]
+    r, df = _nhap(db, tmp_path, name, "\n".join(sep.join(x) for x in rows))
+    assert df[df.parameter == "T"]["value_num"].tolist() == [80.0, 80.1, 80.2, 80.3, 80.4]
+    assert df[df.parameter == "P"]["value_num"].tolist() == [-1.20, -1.21, -1.22, -1.23, -1.24]
+    assert _rules(r)["decimal_comma"] == "INFO"
+
+
+def test_dau_cham_hang_nghin(db, tmp_path):
+    _, df = _nhap(db, tmp_path, "a.csv", "Time;V\n2026-01-01;1.234,5\n2026-01-02;1.234\n2026-01-03;12,5\n")
+    assert df["value_num"].tolist() == [1234.5, 1234.0, 12.5]
+
+
+def test_dau_phay_mo_ho_giu_chu_va_canh_bao(db, tmp_path):
+    r, df = _nhap(db, tmp_path, "a.csv", 'Time,V [V]\n2026-01-01,"1,234"\n2026-01-02,"5,678"\n')
+    assert df["value_num"].isna().all() and df["value_text"].tolist() == ["1,234", "5,678"]
+    assert _rules(r)["ambiguous_decimal"] == _rules(r)["unit_not_numeric"] == "WARN"
+
+
+def test_cot_trung_ten_khac_don_vi(db, tmp_path):
+    _, df = _nhap(db, tmp_path, "a.csv", "Time,Temp [degC],Temp [degF],P__X [bar],P (kPa),P (kPa)\n"
+                                         "2026-01-01,80,176,1,2,3\n2026-01-02,81,177.8,1,2,3\n")
+    assert df.groupby("parameter")["unit"].first().to_dict() == \
+        {"TEMP": "degC", "TEMP_2": "degF", "P_X": "bar", "P": "kPa", "P_2": "kPa"}
+
+
+def test_nhap_lai_force_khong_nhan_doi(db, mock_dir):
+    eng, SF = db
+    f = mock_dir / "LOG/DC33/2026-02-01_DC33_chay_thu.csv"
+    a = import_file(eng, SF, f, "A", "DC33", auto_params=True)
+    b = import_file(eng, SF, f, "A", "DC33", auto_params=True, force=True)
+    with eng.connect() as c:
+        assert c.execute(sa_text("SELECT COUNT(*) FROM measurement")).scalar() == a["measurements"] == b["measurements"]
+
+
+def test_don_dong_thua_cua_ban_cu(db, mock_dir):
+    from etdms.backup import count_stale_rows, delete_stale_rows
+    eng, SF = db
+    r = import_file(eng, SF, mock_dir / "LOG/DC33/2026-02-01_DC33_chay_thu.csv", "A", "DC33", auto_params=True)
+    cols = "session_id, parameter_id, raw_name, row_no, ts, value_num, value_text, unit, quality"
+    with eng.connect() as c:                       # dựng lại DB hỏng: khóa ngoại tắt, dòng cũ còn sót
+        c.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        assert count_stale_rows(c)["measurement"] == 0
+        for sid in ("source_file_id", "source_file_id + 99"):     # trùng với file đang có, và mồ côi
+            c.exec_driver_sql(f"INSERT INTO measurement (source_file_id, {cols}) SELECT {sid}, {cols} "
+                              f"FROM measurement WHERE source_file_id = {r['source_file_id']} AND row_no <= 10")
+        assert count_stale_rows(c)["measurement"] > 0
+        delete_stale_rows(c)
+        assert count_stale_rows(c) == {"measurement": 0, "validation_issue": 0}
+        assert c.execute(sa_text("SELECT COUNT(*) FROM measurement")).scalar() == r["measurements"]
+        c.commit()
+        c.exec_driver_sql("PRAGMA foreign_keys=ON")

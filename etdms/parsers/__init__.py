@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from .. import config
+from ..timeparse import parse_times
 
 _REGISTRY: dict[str, tuple[str, callable]] = {}
 
@@ -24,6 +25,7 @@ class ParsedTable:
     units: dict[str, str | None] = field(default_factory=dict)  # cột -> đơn vị tách từ header
     time_col: str | None = None
     meta: dict = field(default_factory=dict)
+    notes: list[dict] = field(default_factory=list)  # cảnh báo lúc đọc file, cùng dạng với issue của validate.py
 
 
 def register(*exts):
@@ -46,7 +48,8 @@ def parse_file(path: str | Path) -> ParsedTable:
 
 
 # ---------- Tiện ích dùng chung ----------
-_UNIT_RE = re.compile(r"^\s*(.*?)\s*[\[\(]\s*([^\]\)]+?)\s*[\]\)]\s*$")
+# Đuôi ".1", ".2" sau dấu ngoặc là do pandas thêm khi hai tiêu đề giống hệt nhau
+_UNIT_RE = re.compile(r"^\s*(.*?)\s*[\[\(]\s*([^\]\)]+?)\s*[\]\)]\s*(?:\.\d+)?$")
 
 
 def split_name_unit(header: str) -> tuple[str, str | None]:
@@ -57,30 +60,89 @@ def split_name_unit(header: str) -> tuple[str, str | None]:
 
 def _dedupe(cols: list[str]) -> list[str]:
     """Tên cột trùng -> thêm hậu tố __2, __3 để không bị ghi đè."""
-    seen, out = {}, []
+    cols = [str(c).strip() or "unnamed" for c in cols]
+    used, out = set(cols), []
+    seen: dict[str, int] = {}
     for c in cols:
-        c = str(c).strip() or "unnamed"
-        if c in seen:
-            seen[c] += 1
-            out.append(f"{c}__{seen[c]}")
-        else:
-            seen[c] = 1
-            out.append(c)
+        seen[c] = seen.get(c, 0) + 1
+        name = c
+        if seen[c] > 1:
+            while (name := f"{c}__{seen[c]}") in used:      # file đã có sẵn cột tên "X__2"
+                seen[c] += 1
+            used.add(name)
+        out.append(name)
     return out
+
+
+_COMMA_NUM = re.compile(r"[+-]?(?:\d+|\d{1,3}(?:\.\d{3})+),\d+(?:[eE][+-]?\d+)?")   # 80,5  1.234,5
+_COMMA_3 = re.compile(r"[+-]?[1-9]\d{0,2},\d{3}")                                   # 1,234: thập phân hay hàng nghìn?
+_DOT_GROUP = re.compile(r"[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?")                       # 1.234 hoặc 1.234,5
+
+
+def _fix_decimal_comma(pt: ParsedTable) -> None:
+    """Đổi số dùng dấu phẩy thập phân (80,5) sang dấu chấm (80.5) để các bước sau hiểu là số.
+
+    "1,234" có thể là 1.234 hoặc 1234. Trong file có giá trị chắc chắn là phẩy thập phân (vd 80,5) hoặc
+    file phân cách bằng ; hay tab thì hiểu là thập phân. Không đủ căn cứ thì giữ nguyên chuỗi và cảnh báo."""
+    found = {}                                     # cột -> (mặt nạ giá trị dạng số dùng dấu phẩy, có chắc không)
+    for c in pt.df.columns:
+        s = pt.df[c]
+        cand = s.str.contains(",", regex=False, na=False)
+        if not cand.any():
+            continue
+        t = s[cand].str.strip()
+        ok = t.str.fullmatch(_COMMA_NUM)
+        if not ok.any():
+            continue
+        found[c] = (ok[ok].index, bool((~t[ok].str.fullmatch(_COMMA_3)).any()))
+    if not found:
+        return
+    sure = any(x for _, x in found.values())
+    if not sure and pt.meta.get("sep") not in (";", "\t", r"\s+"):
+        for c, (idx, _) in found.items():
+            pt.notes.append({"level": "WARN", "rule": "ambiguous_decimal", "column_name": c, "row_no": int(idx[0]) + 1,
+                             "count": len(idx), "message": f"Không rõ dấu phẩy là thập phân hay hàng nghìn "
+                                                           f"(vd {pt.df[c][idx[0]]!r}), giữ dạng chữ"})
+        return
+    for c, (idx, _) in found.items():
+        s = pt.df[c].copy()
+        t = s[idx].str.strip()
+        if t.str.contains(".", regex=False).any():       # cột có dấu chấm hàng nghìn: 1.234,5 và cả 1.234
+            grp = s.str.strip().str.fullmatch(_DOT_GROUP).eq(True)
+            s[grp] = s[grp].str.replace(".", "", regex=False)
+        s[idx] = s[idx].str.strip().str.replace(",", ".", regex=False)
+        pt.df[c] = s
+    pt.meta["decimal"] = ","
+    pt.notes.append({"level": "INFO" if sure else "WARN", "rule": "decimal_comma", "column_name": None, "row_no": None,
+                     "count": len(found), "message": f"{len(found)} cột dùng dấu phẩy thập phân, đã đổi sang dấu chấm"
+                     + ("" if sure else ". Mọi giá trị đều có 3 chữ số sau dấu phẩy: kiểm tra lại có phải hàng nghìn không")})
+
+
+def _note_unit_not_numeric(pt: ParsedTable) -> None:
+    """Cột có đơn vị mà đa số giá trị không đọc được thành số: cảnh báo, không im lặng lưu dạng chữ."""
+    for c in pt.df.columns:
+        s = pt.df[c].dropna()
+        if c == pt.time_col or not pt.units.get(c) or s.empty:
+            continue
+        bad = pd.to_numeric(s, errors="coerce").isna()
+        if bad.mean() > 0.5:
+            pt.notes.append({"level": "WARN", "rule": "unit_not_numeric", "column_name": c,
+                             "row_no": int(bad.idxmax()) + 1, "count": int(bad.sum()),
+                             "message": f"Cột có đơn vị {pt.units[c]} nhưng {int(bad.sum())} giá trị không phải số "
+                                        f"(vd {s[bad.idxmax()]!r})"})
 
 
 def _post_process(pt: ParsedTable) -> None:
     pt.columns_raw = list(pt.df.columns)
-    names, units = [], {}
-    for c in pt.df.columns:
-        n, u = split_name_unit(c)
-        names.append(n)
-        units[n] = u
-    names = _dedupe(names)
-    pt.units = {n: units.get(n.split("__")[0]) for n in names}
+    pairs = [split_name_unit(c) for c in pt.df.columns]
+    names = _dedupe([n for n, _ in pairs])
+    # Đơn vị đi theo vị trí cột: "Temp [degC]" và "Temp [degF]" giữ đúng đơn vị riêng dù trùng tên
+    pt.units = {n: u for n, (_, u) in zip(names, pairs)}
     pt.df.columns = names
     pt.df = pt.df.dropna(how="all").reset_index(drop=True)   # bỏ dòng trống hoàn toàn
+    _fix_decimal_comma(pt)
     pt.time_col = detect_time_col(pt.df)
+    _note_unit_not_numeric(pt)
 
 
 def detect_time_col(df: pd.DataFrame) -> str | None:
@@ -92,7 +154,7 @@ def detect_time_col(df: pd.DataFrame) -> str | None:
         c = df.columns[0]
         s = df[c].dropna().head(200)
         if len(s) and not pd.to_numeric(s, errors="coerce").notna().all():
-            ok = pd.to_datetime(s, errors="coerce", format="mixed").notna().mean()
+            ok = parse_times(s)[0].notna().mean()
             if ok >= 0.9:
                 return c
     return None
@@ -111,6 +173,11 @@ def read_text(path: Path) -> tuple[str, str]:
 
 def sniff_sep(sample: str) -> str:
     """Tự nhận ký tự phân cách: , ; \\t |  (mặc định ,)."""
+    # Ký tự xuất hiện đều nhau ở mọi dòng, kể cả dòng tiêu đề. Xét dấu phẩy sau cùng vì có thể là dấu thập phân (80,5)
+    lines = [x for x in sample.splitlines() if x.strip()]
+    for d in ("\t", ";", "|", ","):
+        if lines and lines[0].count(d) and len({x.count(d) for x in lines}) == 1:
+            return d
     try:
         return csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
     except csv.Error:

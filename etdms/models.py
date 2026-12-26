@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     BigInteger, DateTime, Float, ForeignKey, Index, Integer, String, Text,
-    UniqueConstraint, create_engine, JSON,
+    UniqueConstraint, create_engine, event, JSON,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -200,7 +200,13 @@ class AuditLog(Base):
 
 # ---------- Kết nối ----------
 def get_engine(url: str | None = None):
-    return create_engine(url or config.DB_URL, future=True)
+    engine = create_engine(url or config.DB_URL, future=True)
+    if engine.dialect.name == "sqlite":
+        # SQLite mặc định KHÔNG thực thi khóa ngoại, nên ON DELETE CASCADE không chạy nếu thiếu lệnh này
+        @event.listens_for(engine, "connect")
+        def _fk_on(dbapi_conn, _record):
+            dbapi_conn.execute("PRAGMA foreign_keys=ON")
+    return engine
 
 
 def init_db(engine) -> None:

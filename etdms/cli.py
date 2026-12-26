@@ -34,7 +34,7 @@ CMD_PERM = {
     "param-add": "params", "alias-add": "params", "unit-add": "params",
     "params": "read", "sessions": "read", "issues": "read", "query": "read", "stats": "read", "compare": "read",
     "asm-set": "assembly", "asm-show": "read",
-    "delete-session": "delete", "backup": "backup", "restore": "restore",
+    "delete-session": "delete", "backup": "backup", "restore": "restore", "check-db": "delete",
     "user-add": "users", "user-role": "users", "user-disable": "users", "users": "users",
 }
 
@@ -142,6 +142,8 @@ def build_parser():
     p = sub.add_parser("backup", help="Sao lưu CSDL SQLite"); p.add_argument("dest", nargs="?")
     p = sub.add_parser("restore", help="Phục hồi CSDL SQLite từ bản sao lưu (admin)")
     p.add_argument("backup_file"); p.add_argument("--yes", action="store_true")
+    p = sub.add_parser("check-db", help="Tìm giá trị đo bị nhân đôi hoặc mồ côi do import --force của bản cũ (admin)")
+    p.add_argument("--fix", action="store_true", help="Sao lưu DB rồi xóa các dòng thừa")
     p = sub.add_parser("user-add", help="Thêm tài khoản")
     p.add_argument("username"); p.add_argument("--role", default="viewer", choices=list(auth.ROLE_PERMS))
     p.add_argument("--full-name")
@@ -371,6 +373,22 @@ def run(a, engine, SF):
         if engine.dialect.name != "sqlite":
             sys.exit("PostgreSQL: dùng pg_restore -c -d etdms etdms_YYYYMMDD.dump")
         restore_sqlite(engine, a.backup_file, user, a.yes)
+
+    elif a.cmd == "check-db":
+        if engine.dialect.name != "sqlite":
+            sys.exit("Lệnh này chỉ dành cho SQLite")
+        from .backup import backup_sqlite, delete_stale_rows, count_stale_rows
+        with engine.connect() as c:
+            n = count_stale_rows(c)
+        print(f"Dòng thừa: {n['measurement']} giá trị đo, {n['validation_issue']} kết quả kiểm tra.")
+        if a.fix and any(n.values()):
+            print("Đã sao lưu:", backup_sqlite(engine.url.database, config.BACKUP_DIR))
+            with SF() as db, db.begin():
+                delete_stale_rows(db.connection())
+                db.add(AuditLog(username=user, action="check_db_fix", detail=n))
+            print("Đã xóa các dòng thừa.")
+        elif any(n.values()):
+            print("Chạy lại với --fix để sao lưu rồi xóa.")
 
     elif a.cmd == "user-add":
         pw = _password(f"Mật khẩu cho {a.username}: ")

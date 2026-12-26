@@ -163,9 +163,16 @@ python -m etdms query --equipment DC32 --param ENGINE_TEMP --wide
 # 7. Sao lưu và phục hồi (admin)
 python -m etdms backup D:/backup/etdms_20261223.db
 python -m etdms restore D:/backup/etdms_20261223.db
+python -m etdms check-db            # tìm dòng thừa do import --force của bản cũ; thêm --fix để sao lưu rồi xóa
 ```
 
 Mọi lệnh có `--help`. Không muốn gõ mật khẩu (chạy tự động): đặt biến môi trường `ETDMS_PASSWORD`.
+
+Cách hiểu file log:
+
+- Ngày `10/04/2026`: thứ tự ngày/tháng quyết định một lần cho cả cột. Nếu cả hai cách đều hợp lệ thì hiểu là ngày/tháng và ghi cảnh báo `ambiguous_date`.
+- Số `80,5` được đổi thành `80.5`. `1,234` trong file phân cách bằng dấu phẩy mà không có căn cứ khác thì giữ dạng chữ và ghi cảnh báo `ambiguous_decimal`.
+- Hai cột trùng tên giữ đơn vị riêng theo vị trí cột; cột sau có thêm hậu tố `__2`.
 
 ## Quét động cơ và Update
 
