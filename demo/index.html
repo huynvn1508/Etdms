@@ -257,7 +257,6 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 
 <section data-v="quet">
 <h2>Quét dữ liệu theo số động cơ</h2>
-<p>Nhập số động cơ, chọn thư mục chứa log trên máy. Chương trình lấy các file có đúng mã động cơ trong path (DC32 không lấy DC320). File đã có trong DB được bỏ qua. File không đạt điều kiện được ghi path vào danh sách lỗi. File đạt điều kiện chờ bạn kiểm tra tag rồi bấm Update để chuẩn hóa và lưu vào DB.</p>
 <div class="grid">
 <div><label for="sEng">Số động cơ</label><input id="sEng" value="DC32" autocomplete="off"></div>
 <div><label for="sDir">Thư mục local</label><input type="file" id="sDir" webkitdirectory directory multiple></div>
@@ -276,8 +275,7 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 
 <section data-v="nhap">
 <h2>Nhập file log</h2>
-<p>Hỗ trợ CSV, TXT, DAT (phân cách bằng <code>,</code> <code>;</code> tab, <code>|</code> hoặc khoảng trắng) và XLSX. Dòng đầu là tên cột; đơn vị viết trong ngoặc như <code>Engine Temp [degF]</code> sẽ được tự tách.</p>
-<p>Chọn một hoặc nhiều file, nhập mã linh kiện rồi bấm Nhập. Ngày giờ được tự lấy từ file.</p>
+<p>Chọn một hoặc nhiều file, nhập mã linh kiện.</p>
 <p class="note perm" data-need="import">Tài khoản của bạn chỉ được xem. Cần quyền Engineer hoặc Admin để nhập file.</p>
 <div class="drop" id="drop">
 <p style="margin:0 auto 10px">Kéo thả các file vào đây, hoặc</p>
@@ -301,7 +299,6 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 
 <section data-v="kiemtra">
 <h2>Kết quả kiểm tra dữ liệu</h2>
-<p>Lỗi không làm dừng việc nhập: dữ liệu vẫn được lưu, giá trị lỗi được đánh dấu chất lượng để loại khi thống kê.</p>
 <div class="row"><div style="flex:1 1 240px"><label for="kFile">File</label><select id="kFile"></select></div></div>
 <div id="kOut"></div>
 </section>
@@ -335,7 +332,6 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 
 <section data-v="thongso">
 <h2>Danh mục thông số chuẩn</h2>
-<p>Ánh xạ tên cột trong log về thông số chuẩn và đơn vị chuẩn. Thay đổi áp dụng cho các file nhập sau.</p>
 <div class="grid">
 <div><label for="pCode">Mã thông số</label><input id="pCode" placeholder="vd ENGINE_TEMP"></div>
 <div><label for="pAlias">Tên cột trong log (alias)</label><input id="pAlias" placeholder="vd Engine Temp"></div>
@@ -369,7 +365,7 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <section data-v="saoluu">
 <h2 id="bkTitle">Sao lưu và phục hồi</h2>
 <div id="bk1">
-<p>Bản 1 lưu toàn bộ dữ liệu trong một file SQLite trên máy này. Sao lưu tạo bản sao của file đó vào thư mục sao lưu. Phục hồi đưa DB về đúng thời điểm sao lưu; trước khi ghi đè, chương trình tự giữ lại một bản DB hiện tại.</p>
+<p>Cẩn thận trước khi bấm cập nhật</p>
 <div class="grid"><div><label for="bkDir">Thư mục sao lưu</label><input id="bkDir" value="D:\ETDMS\backup"></div></div>
 <div class="row"><button id="bBk1">Sao lưu ngay</button></div>
 <p class="note perm" data-need="backup">Chỉ Admin được sao lưu và phục hồi.</p>
