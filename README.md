@@ -83,7 +83,7 @@ dist\ETDMS\data\            tạo ra khi chạy lần đầu: DB, kho file gốc
 | `data\archive\` | bản sao file log gốc, đặt tên theo SHA-256 |
 | `data\backup\` | bản sao lưu (mặc định; có thể chọn ổ cứng ngoài trên giao diện) |
 | `data\export\`, `data\reports\` | file Excel xuất ra, báo cáo lỗi khi quét |
-| `data\uploads\` | file nhập bằng mục Nhập file |
+| `data\uploads\` | file nhập bằng nút Thêm file thủ công |
 | `data\secret.key` | khóa phiên đăng nhập, không chia sẻ |
 | `data\etdms.log` | nhật ký chạy chương trình, xem khi có lỗi |
 
@@ -91,7 +91,7 @@ DB không mã hóa: ai mở được thư mục `data` đều đọc được. K
 
 ### Nhập nhiều file cùng lúc
 
-Mục Nhập file: chọn hoặc kéo thả một hay nhiều file, nhập mã linh kiện, xem lại bảng rồi bấm Nhập.
+Mục Tìm kiếm thành phần, nút Thêm file thủ công: chọn hoặc kéo thả một hay nhiều file, nhập mã linh kiện, xem lại bảng rồi bấm Nhập.
 
 - Mã linh kiện ở ô chung áp dụng cho mọi file. File nào khác mã thì gõ mã riêng ngay trên dòng của file đó.
 - Mỗi file là một lần thử, mã lần thử lấy theo tên file. File trùng tên nhưng khác nội dung được thêm ngày giờ vào mã.
@@ -99,6 +99,14 @@ Mục Nhập file: chọn hoặc kéo thả một hay nhiều file, nhập mã l
   tên file (vd `DC32_2026-01-10_0830.csv`), ngày sửa đổi của file. Ngày không lấy từ cột thời gian thì sửa được trước khi nhập.
 - Cột thời gian chỉ có giờ (`08:00:01`) được ghép với ngày ở đầu file hoặc tên file. Ngày và giờ ở hai cột `Date`, `Time` được ghép lại.
 - File đã có trong CSDL bị bỏ qua. Một file lỗi không ảnh hưởng các file khác.
+
+### Kiểm tra một file theo đường dẫn
+
+Mục Kiểm tra: dán đường dẫn file (nhận cả dạng "Copy as path" có ngoặc kép).
+
+- File đã có trong CSDL: hiện kết quả kiểm tra đã lưu. File gốc đã bị xóa hoặc chuyển chỗ thì tra theo đường dẫn cũ, rồi theo tên file.
+- File chưa có trong CSDL: đọc và kiểm tra tại chỗ, không lưu.
+- Bản máy chủ LAN: đường dẫn là đường dẫn trên máy chủ. Viewer chỉ tra được file đã có trong CSDL.
 
 ## Dùng chung qua LAN: một máy chủ
 
@@ -124,7 +132,7 @@ Máy viewer  ──HTTPS──┘        kiểm tra phiên và quyền ở từn
 Cần biết:
 
 - Thư mục `data` phải nằm trên ổ cứng của máy chủ. Phần mềm từ chối chạy nếu nó nằm trên ổ mạng.
-- Ô "Thư mục chứa log" ở mục Quét là đường dẫn trên máy chủ. File nằm ở máy admin thì dùng mục Nhập file.
+- Ô "Thư mục chứa log" ở mục Tìm kiếm thành phần là đường dẫn trên máy chủ. File nằm ở máy admin thì dùng nút Thêm file thủ công.
 - Các lần nhập xếp hàng, mỗi lúc một file. Người khác vẫn xem và đăng nhập được trong lúc nhập.
 - Nhập sai mật khẩu 5 lần thì máy đó phải chờ 5 phút. Đăng xuất, đổi mật khẩu hoặc khóa tài khoản thì phiên cũ mất hiệu lực ngay.
 - Tắt hoặc khởi động lại máy chủ thì mọi người phải đăng nhập lại.

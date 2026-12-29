@@ -20,3 +20,13 @@ def test_giao_dien_that_khong_chua_tai_khoan_mau():
 def test_mau_hien_tren_trinh_duyet_cu(path):
     """light-dark() cần Chrome/Edge 123 trở lên; bản cũ hơn mất hết màu, viền và nền."""
     assert "light-dark(#" not in (ROOT / path).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("path", ["etdms/web/static/index.html", "demo/index.html"])
+def test_them_file_nam_trong_trang_quet(path):
+    """Nhập file không còn là mục riêng, mà là khung "Thêm file thủ công" trong trang quét."""
+    html = (ROOT / path).read_text(encoding="utf-8")
+    quet = html.split('<section data-v="quet">')[1].split("</section>")[0]
+    assert 'data-v="nhap"' not in html and 'href="#nhap"' not in html
+    for el in ("bAdd", "addBox", "drop", "bImp", "sessTbl"):
+        assert f'id="{el}"' in quet
