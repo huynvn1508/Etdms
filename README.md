@@ -216,6 +216,15 @@ Cách hiểu file log:
 - Số `80,5` được đổi thành `80.5`. `1,234` trong file phân cách bằng dấu phẩy mà không có căn cứ khác thì giữ dạng chữ và ghi cảnh báo `ambiguous_decimal`.
 - Hai cột trùng tên giữ đơn vị riêng theo vị trí cột; cột sau có thêm hậu tố `__2`.
 
+- Cột đầu tiên của file là cột thời gian. Chỉ khi cột đầu không phải ngày giờ mới tìm cột có tên như `Time`, `Date`.
+
+## Bốn đồ thị ở trang Tra cứu
+
+- Mỗi đồ thị chọn một đại lượng, hoặc để trống. Cả bốn dùng chung trục ngang là cột đầu tiên của file; rê chuột trên một đồ thị thì cả bốn cùng hiện giá trị.
+- Cột đầu là số đếm (vd `Time [s]` = 0; 0.1; 0.2) thì trục ngang là đúng số đó.
+- Chọn nhiều lần thử: trục ngang là phút kể từ đầu mỗi lần, để chồng các lần lên nhau.
+- File dài được rút gọn khi vẽ nhưng giữ điểm thấp nhất và cao nhất của từng đoạn. Bảng thống kê tính trên toàn bộ dữ liệu.
+
 ## Quét động cơ và Update
 
 - Chỉ lấy file có đúng nguyên mã trong path: DC32 khớp `DC32/...`, `..._DC32_...`, không khớp `DC320`.

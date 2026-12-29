@@ -1,6 +1,11 @@
 """Data Query & Retrieval + Analytics (Min, Max, Average, Std, so sánh lịch sử)."""
+import json
+
+import numpy as np
 import pandas as pd
 from sqlalchemy import text
+
+from .parsers import split_name_unit
 
 _BASE = """
 FROM measurement m
@@ -123,3 +128,122 @@ def params_of_sessions(engine, sessions=None, equipment=None) -> list[str]:
     sql = f"SELECT DISTINCT COALESCE(p.code, m.raw_name) AS parameter {_BASE}{where} AND m.value_num IS NOT NULL ORDER BY 1"
     with engine.connect() as c:
         return [r[0] for r in c.execute(text(sql), args)]
+
+
+# ---------- Dữ liệu cho 4 đồ thị ở trang Tra cứu ----------
+def _first_column(conn, file_id: int, raw_header) -> tuple[str, int | None] | None:
+    """Cột đầu tiên của file nếu nó được lưu như một thông số (thời gian dạng số đếm, vd 0; 0.1; 0.2 giây).
+    Trả về (tên cột, parameter_id). None: cột đầu tiên là ngày giờ, đã nằm ở measurement.ts.
+
+    to_long ghi lần lượt từng cột từ trái sang, nên bản ghi đầu tiên của file thuộc cột trái nhất được lưu."""
+    if not raw_header:
+        return None
+    r = conn.execute(text("SELECT raw_name, parameter_id FROM measurement WHERE source_file_id = :f ORDER BY id LIMIT 1"),
+                     {"f": file_id}).first()
+    return (r[0], r[1]) if r and r[0] == split_name_unit(raw_header[0])[0] else None
+
+
+def _x_axis(conn, session_id: int, df: pd.DataFrame) -> tuple[pd.Series, dict]:
+    """Trục X của một lần thử, lấy từ cột đầu tiên của file. Trả về (x, thông tin trục):
+      kind "ts" : ngày giờ, x là mili giây tính từ 1970 (giờ ghi trong file, không đổi múi giờ)
+      kind "num": số đếm, x là đúng giá trị ghi trong file
+      kind "row": file không có thời gian, x là số thứ tự dòng"""
+    files = [(f.id, json.loads(f.raw_header) if isinstance(f.raw_header, str) else f.raw_header) for f in conn.execute(
+        text("SELECT id, raw_header FROM source_file WHERE session_id = :s ORDER BY id"), {"s": session_id})]
+    name = split_name_unit(files[0][1][0])[0] if files and files[0][1] else None
+    first = [(fid, _first_column(conn, fid, head)) for fid, head in files]
+    if first and all(c for _, c in first):
+        parts = []
+        for fid, (raw, pid) in first:
+            cond = "parameter_id = :p" if pid is not None else "parameter_id IS NULL"
+            args = {"s": session_id, "f": fid, "r": raw} | ({"p": pid} if pid is not None else {})
+            parts.append(pd.read_sql(text(f"""SELECT source_file_id, row_no, value_num AS x, unit FROM measurement
+                WHERE session_id = :s AND {cond} AND source_file_id = :f AND raw_name = :r AND value_num IS NOT NULL"""),
+                                     conn, params=args))
+        t = pd.concat(parts, ignore_index=True)
+        if not t.empty:
+            x = df[["source_file_id", "row_no"]].merge(t, how="left", on=["source_file_id", "row_no"])["x"]
+            units = t["unit"].dropna().unique()
+            return x.set_axis(df.index), {"kind": "num", "name": first[0][1][0], "unit": units[0] if len(units) else None}
+    if df["ts"].notna().any():
+        # Tính bằng hiệu thời gian vì datetime64 có thể ở đơn vị us hoặc ns tùy bản pandas
+        return ((df["ts"] - pd.Timestamp(0)) / pd.Timedelta(milliseconds=1)).round(3), {"kind": "ts", "name": name, "unit": None}
+    return df["row_no"].astype(float), {"kind": "row", "name": None, "unit": None}
+
+
+def _thin(x: np.ndarray, y: np.ndarray, buckets: int) -> np.ndarray:
+    """Chọn điểm để vẽ: mỗi đoạn giữ điểm nhỏ nhất và lớn nhất, nên đỉnh nhọn ngắn không bị mất như khi lấy cách quãng."""
+    n = len(y)
+    if n <= 2 * buckets:
+        return np.arange(n)
+    keep = {0, n - 1}
+    for part in np.array_split(np.arange(n), buckets):
+        keep.update((int(part[y[part].argmin()]), int(part[y[part].argmax()])))
+    return np.array(sorted(keep))
+
+
+def plot_data(engine, params: list[str], sessions: list[str], good_only=True, buckets=750, n_rows=50) -> dict:
+    """Dữ liệu vẽ nhiều đại lượng của nhiều lần thử, tất cả theo cột đầu tiên của file.
+
+    Đổi mã thông số ra id trước để SQLite dùng được chỉ mục (session_id, parameter_id): file 203 cột x 18.000 dòng
+    có 3,6 triệu bản ghi, lọc theo tên phải quét hết."""
+    params = list(dict.fromkeys(params))
+    axes, series, stat, rows = {}, {p: {} for p in params}, [], []
+    if not params or not sessions:
+        return {"axes": axes, "series": series, "stats": stat, "rows": rows}
+    with engine.connect() as conn:
+        keys = {f"p{i}": p for i, p in enumerate(params)}
+        ids = {r[0]: r[1] for r in conn.execute(
+            text(f"SELECT id, code FROM parameter WHERE code IN ({','.join(':' + k for k in keys)})"), keys)}
+        for si, code in enumerate(dict.fromkeys(sessions)):
+            sid = conn.execute(text("SELECT id FROM test_session WHERE code = :c"), {"c": code}).scalar()
+            if sid is None:
+                continue
+            cond = [f"(parameter_id IS NULL AND raw_name IN ({','.join(':' + k for k in keys)}))"]
+            if ids:
+                cond.append(f"parameter_id IN ({','.join(str(int(i)) for i in ids)})")
+            cols = "source_file_id, row_no, ts, parameter_id, raw_name, value_num, value_text, unit, quality"
+            # UNION ALL thay cho OR: mỗi nhánh dùng được chỉ mục
+            sql = " UNION ALL ".join(f"SELECT {cols} FROM measurement WHERE session_id = :sid AND {c}" for c in cond)
+            df = pd.read_sql(text(sql), conn, params={"sid": sid, **keys}, parse_dates=["ts"])
+            if df.empty:
+                continue
+            df["parameter"] = df["parameter_id"].map(ids).astype(object).fillna(df["raw_name"])
+            df["x"], axes[code] = _x_axis(conn, sid, df)
+            order = ["ts", "source_file_id", "row_no"] if axes[code]["kind"] == "ts" else ["source_file_id", "row_no"]
+            df = df.sort_values(order, kind="stable")
+            if not rows:
+                rows = _first_rows(df, code, axes[code], n_rows)
+            num = df[np.isfinite(df["value_num"].astype(float))]
+            if good_only:
+                num = num[num["quality"] == 0]
+            for p, g in num.groupby("parameter"):
+                units = g["unit"].dropna().unique()
+                unit = " / ".join(units) + (" (trộn đơn vị)" if len(units) > 1 else "") if len(units) else None
+                v = g["value_num"].astype(float)
+                stat.append({"session": code, "parameter": p, "unit": unit, "n": len(g), "min": float(v.min()),
+                             "max": float(v.max()), "mean": float(v.mean()), "std": float(v.std()) if len(g) > 1 else None})
+                g = g[g["x"].notna()]             # dòng có thời gian lỗi không đặt được lên trục X
+                x, y = g["x"].to_numpy(float), g["value_num"].to_numpy(float)
+                k = _thin(x, y, buckets)
+                series[p][code] = {"x": x[k].tolist(), "y": y[k].tolist(), "unit": unit}
+    pos = {p: i for i, p in enumerate(params)}
+    stat.sort(key=lambda r: pos[r["parameter"]])  # giữ thứ tự lần thử trong từng đại lượng
+    return {"axes": axes, "series": series, "stats": stat, "rows": rows}
+
+
+def _first_rows(df: pd.DataFrame, code: str, axis: dict, n: int) -> list[dict]:
+    """n dòng đầu của lần thử, mỗi đại lượng một cột. Giữ cả giá trị bị đánh dấu và chuỗi gốc để người dùng soi."""
+    out: dict[tuple, dict] = {}
+    for r in df.itertuples():
+        key = (r.source_file_id, r.row_no)
+        if key not in out:
+            if len(out) == n:
+                continue
+            x = None if pd.isna(r.x) else (f"{r.ts:%Y-%m-%d %H:%M:%S.%f}"[:-3].removesuffix(".000")
+                                           if axis["kind"] == "ts" else float(r.x))
+            out[key] = {"session": code, "row_no": int(r.row_no), "x": x, "v": {}}
+        v = r.value_num
+        out[key]["v"][r.parameter] = {"v": float(v) if v is not None and np.isfinite(v) else None,
+                                      "text": r.value_text or None, "q": int(r.quality)}
+    return list(out.values())

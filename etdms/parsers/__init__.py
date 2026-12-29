@@ -208,19 +208,25 @@ def _post_process(pt: ParsedTable, stem: str = "", start=None) -> None:
     _note_unit_not_numeric(pt)
 
 
+def _is_datetime(s: pd.Series) -> bool:
+    """>=90% giá trị đọc được thành thời gian (không tính cột toàn số: 2000 không phải năm 2000)."""
+    s = s.dropna().head(200)
+    return bool(len(s)) and not pd.to_numeric(s, errors="coerce").notna().all() and parse_times(s)[0].notna().mean() >= 0.9
+
+
 def detect_time_col(df: pd.DataFrame) -> str | None:
+    """Cột đầu tiên của file là cột thời gian. Chỉ tìm cột khác theo tên khi cột đầu không phải ngày giờ,
+    hoặc chỉ có giờ (vd Gio | Date: ngày nằm ở cột kia)."""
+    if not len(df.columns):
+        return None
+    first = df.columns[0]
+    first_ok = _is_datetime(df[first])
+    if first_ok and not _is_clock(df[first]):
+        return first
     for c in df.columns:
         if c.lower().replace(" ", "_") in config.TIME_COLUMN_HINTS:
             return c
-    # Thử cột đầu tiên: nếu >=90% parse được thành thời gian thì coi là cột thời gian
-    if len(df.columns):
-        c = df.columns[0]
-        s = df[c].dropna().head(200)
-        if len(s) and not pd.to_numeric(s, errors="coerce").notna().all():
-            ok = parse_times(s)[0].notna().mean()
-            if ok >= 0.9:
-                return c
-    return None
+    return first if first_ok else None
 
 
 ENCODINGS = ("utf-8", "cp1258", "cp1252", "latin-1")       # thử lần lượt; latin-1 đọc được mọi byte
