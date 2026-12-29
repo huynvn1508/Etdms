@@ -48,3 +48,10 @@ def test_cai_dat_o_goc_duoi_trai(path):
 def test_tra_cuu_co_4_do_thi_o_ca_phan_mem_va_demo(path):
     html = (ROOT / path).read_text(encoding="utf-8")
     assert "N_PLOT = 4" in html and 'id="qPlots"' in html
+
+
+def test_ket_noi_may_chu_nam_trong_cai_dat():
+    """Mục riêng của Bản 2 (chỉ có trong demo) nằm trong menu Cài đặt."""
+    html = (ROOT / "demo/index.html").read_text(encoding="utf-8")
+    assert 'href="#ketnoi"' in html.split('<div class="setw">')[1].split('id="bSet"')[0]
+    assert 'href="#ketnoi"' not in html.split('<nav id="nav">')[1].split("</nav>")[0]
