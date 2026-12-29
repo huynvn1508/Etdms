@@ -446,8 +446,8 @@ const ROLE_PERMS = {
 };
 const ROLE_LBL = {viewer: 'Viewer', engineer: 'Engineer', admin: 'Admin'};
 const USERS = [
-  {username: 'admin', name: 'Quản trị', role: 'admin', pw: 'Vtx@2026', demo: 'admin123'},
-  {username: 'kythuat1', name: 'Kỹ thuật 1', role: 'engineer', pw: 'Vtx@2026e', demo: 'kythuat123'},
+  {username: 'admin', name: 'Quản trị', role: 'admin', pw: 'Vtx@2026'},
+  {username: 'kythuat1', name: 'Kỹ thuật 1', role: 'engineer', pw: 'Vtx@2026e'},
   {username: 'xem1', name: 'Người xem 1', role: 'viewer'},     // viewer vào thẳng, không cần mật khẩu
 ];
 const SYSTEM = {username: 'he-thong', name: 'Hệ thống', role: 'admin'};
@@ -1407,7 +1407,7 @@ function pickUser(u) {
   $('lgAv').textContent = ini(u); $('lgName').textContent = u.name; $('lgRole').textContent = `${u.username} · ${ROLE_LBL[u.role]}`;
   $('lgMsg').textContent = ''; $('lgPw').value = ''; $('lgPw').type = 'password';
   const nopw = u.role === 'viewer'; L.classList.toggle('nopw', nopw);     // viewer: không cần mật khẩu
-  $('lgHint').textContent = nopw ? 'Viewer chỉ xem, vào không cần mật khẩu' : u.demo ? `Bản xem trước: mật khẩu là ${u.demo}` : '';
+  $('lgHint').textContent = nopw ? 'Viewer chỉ xem, vào không cần mật khẩu' : '';
   L.classList.add('pick'); renderLogin();
   setTimeout(() => (nopw ? L.querySelector('.lggo') : $('lgPw')).focus(), 150);
 }

@@ -8,8 +8,9 @@ Thiết kế chi tiết: [docs/THIET_KE.md](docs/THIET_KE.md)
 (quét khớp nguyên mã trên đường dẫn đầy đủ, xung đột tag, file trùng SHA-256, đổi đơn vị, độ lệch chuẩn hai lượt,
 lắp ghép DC → LK → TP, phân quyền). Dữ liệu chỉ nằm trong trình duyệt, tải lại trang là mất.
 
-- Mở file `demo/index.html` bằng trình duyệt, đăng nhập `admin / admin123` (gợi ý mật khẩu hiện dưới ô nhập).
-- Mục Quét động cơ: nút "Quét thư mục mẫu" dùng bộ log giả dựng sẵn trong trang (cùng các nhánh với `mock_data`).
+- Mở file `demo/index.html` bằng trình duyệt, chọn tài khoản để đăng nhập (`xem1` vào không cần mật khẩu).
+- `demo/index.html` là bản xem trước với dữ liệu giả; giao diện phần mềm thật là `etdms/web/static/index.html`. Không chép file này đè file kia.
+- Mục Tìm kiếm thành phần: nút "Quét thư mục mẫu" dùng bộ log giả dựng sẵn trong trang (cùng các nhánh với `mock_data`).
   Nút "Quét mock_data trong repo" đọc thẳng thư mục `mock_data/` khi trang được mở qua GitHub Pages hoặc
   máy chủ web (`python -m http.server` tại thư mục gốc repo rồi mở http://127.0.0.1:8000/demo/).
   Trên máy tính cũng có thể chọn thư mục `mock_data/LOG` bằng ô "Thư mục local".
@@ -151,7 +152,7 @@ etdms/cli.py           dòng lệnh, dùng chung lõi với giao diện
   `mock_data/lap_ghep.csv` là cấu hình lắp ghép DC → LK → TP mẫu. Sinh lại: `python tools/make_mock_data.py`.
 - Mở phần mềm có sẵn data mẫu: `python tools/nap_du_lieu_mau.py` rồi `python -m etdms.desktop`,
   đăng nhập `admin / admin12345` (hoặc `xem1`, không cần mật khẩu). Chỉ dùng để thử.
-  Sau đó vào Quét động cơ, nhập `DC32`, thư mục `mock_data\LOG`, bấm Quét để thử Update và xung đột tag.
+  Sau đó vào Tìm kiếm thành phần, nhập `DC32`, thư mục `mock_data\LOG`, bấm Quét để thử Update và xung đột tag.
 - Test tự động: `pip install pytest` rồi `pytest -q` ( quét, Update, xung đột tag, file trùng, đơn vị,
   độ lệch chuẩn, số 10^20, lắp ghép, phân quyền, sao lưu và phục hồi).
 - GitHub Actions (`.github/workflows/ci.yml`): mỗi lần đẩy code sẽ chạy test trên Windows và Linux
