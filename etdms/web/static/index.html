@@ -985,7 +985,9 @@ function plotCursor(v) {
     if (!g) { $('qR' + i).textContent = ''; return; }
     const unit = g.S[g.keys[0]].unit, cur = $('qC' + i).querySelector('.cur');
     if (v == null) { cur.setAttribute('visibility', 'hidden'); $('qR' + i).textContent = unit ? 'Đơn vị: ' + unit : 'Không ghi đơn vị'; return; }
-    const at = g.keys.map(k => { const x = g.S[k].x; let b = 0; for (let j = 1; j < x.length; j++) if (Math.abs(x[j] - v) < Math.abs(x[b] - v)) b = j; return [k, x[b], g.S[k].y[b]]; });
+    const at = g.keys.map(k => { const x = g.S[k].x; let b = 0; for (let j = 1; j < x.length; j++) if (Math.abs(x[j] - v) < Math.abs(x[b] - v)) b = j; return [k, x[b], g.S[k].y[b]]; })
+      .filter(([, x]) => Math.abs(x - v) <= (D.x1 - D.x0) / 100);      // lần thử ngắn hơn đã kết thúc trước thời điểm này
+    if (!at.length) { cur.setAttribute('visibility', 'hidden'); $('qR' + i).textContent = 'Không có giá trị tại đây'; return; }
     const x = at[at.length - 1][1], px = g.X(x);
     cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.setAttribute('visibility', 'visible');
     $('qR' + i).innerHTML = `${esc(xText(x, true))}${at.length > 1 ? '<br>' : ': '}` + at.reverse().map(([k, , y]) => `<b>${fmt(y)}</b>${unit ? ' ' + esc(unit) : ''}${at.length > 1 ? ` <span class="note">${esc(k)}</span>` : ''}`).join('<br>');
