@@ -48,6 +48,7 @@ def test_cai_dat_o_goc_duoi_trai(path):
 def test_tra_cuu_co_4_do_thi_o_ca_phan_mem_va_demo(path):
     html = (ROOT / path).read_text(encoding="utf-8")
     assert "N_PLOT = 4" in html and 'id="qPlots"' in html
+    assert "panBy(h.i, e)" in html and "Alt + lăn chuột" in html      # trượt trái, phải khi đã phóng to
 
 
 def test_ket_noi_may_chu_nam_trong_cai_dat():

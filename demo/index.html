@@ -349,7 +349,7 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 </div>
 <p class="note" style="margin-top:10px">Lần thử nghiệm (chạm để bật tắt):</p>
 <div class="row" id="qSess"></div>
-<p class="note">Kéo ngang trên một đồ thị để phóng to vùng đó, chỉ đồ thị ấy thay đổi. Nhấp đúp để xem toàn bộ.</p>
+<p class="note">Kéo ngang trên một đồ thị để phóng to vùng đó, chỉ đồ thị ấy thay đổi. Alt + lăn chuột để trượt trái, phải. Nhấp đúp để xem toàn bộ.</p>
 <div class="pkey" id="qKey"></div>
 <div class="plots" id="qPlots"></div>
 <p class="note" id="qAxis"></p>
@@ -857,22 +857,34 @@ async function qDetail(p, ranges) {
 const safe = fn => async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message); } };
 const isZoomed = V => V.x1 - V.x0 < qData.full.x1 - qData.full.x0;
 const redraw = i => { qData.geo[i] = drawPlot(i); $('qAxis').textContent = qData.note + (qData.view.some(isZoomed) ? ' Bảng thống kê bên dưới vẫn tính trên toàn bộ lần thử.' : ''); plotCursor(null); };
+// Ngoài đoạn đã có điểm chi tiết (V.got) thì mượn điểm của toàn bộ lần thử, để không trống khi trượt hay thu nhỏ
+function withFull(V, p) {
+  const F = qData.full.series[p], S = V.series[p]; if (!V.got || !F || !S) return V.series;
+  const [a, b] = V.got, out = {};
+  for (const k in F) {
+    const f = F[k], s = S[k] || {x: [], y: []}, x = [], y = [], put = (g, ok) => g.x.forEach((v, j) => { if (ok(v)) { x.push(v); y.push(g.y[j]); } });
+    put(f, v => v < a); put(s, v => v >= a && v <= b); put(f, v => v > b); out[k] = {...f, x, y};
+  }
+  return {...V.series, [p]: out};
+}
 function zoomTo(i, a, b) {
   const D = qData; if (!D || !(D.full.x1 > D.full.x0)) return;
   const F = D.full, V = D.view[i], all = F.x1 - F.x0, w = Math.max(b - a, all / 1e5), p = D.pick[i];
   if (w >= all * .999) { zoomFull(i); return; }
   V.x0 = Math.min(Math.max(a, F.x0), F.x1 - w); V.x1 = V.x0 + w;
-  redraw(i);                                  // vẽ ngay bằng điểm đang có, rồi thay bằng điểm chi tiết
+  V.series = p ? withFull(V, p) : V.series; redraw(i);      // vẽ ngay bằng điểm đang có, rồi thay bằng điểm chi tiết
   if (!p) return;
   const seq = ++V.seq, back = D.mode === 'rel' ? 1000 : 1;
-  safe(async () => {
+  setTimeout(safe(async () => {
+    if (seq !== V.seq || D !== qData) return;              // đang lăn tiếp: chỉ đọc chi tiết khi đã dừng
+    const got = [V.x0, V.x1];
     const S = await qDetail(p, D.keys.map(k => [k, V.x0 * back + D.off[k], V.x1 * back + D.off[k]]));
     if (seq !== V.seq || D !== qData || !S) return;
     if (D.mode === 'rel') for (const s of Object.values(S)) for (const k in s) s[k].x = s[k].x.map(x => (x - D.off[k]) / 1000);
-    V.series = S; redraw(i);
-  })();
+    V.series = S; V.got = got; redraw(i);
+  }), 80);
 }
-function zoomFull(i) { if (!qData) return; const V = qData.view[i]; V.seq++; Object.assign(V, qData.full); redraw(i); }
+function zoomFull(i) { if (!qData) return; const V = qData.view[i]; V.seq++; V.got = null; Object.assign(V, qData.full); redraw(i); }
 const zoomBy = (i, f) => { if (!qData) return; const V = qData.view[i], c = (V.x0 + V.x1) / 2, w = (V.x1 - V.x0) * f; zoomTo(i, c - w / 2, c + w / 2); };
 // Đổi đại lượng hay bộ lọc thì từng đồ thị giữ vùng đang xem; đổi lần thử thì về toàn bộ
 function setPlots(D, pick) {
@@ -911,9 +923,20 @@ $('qPlots').addEventListener('pointerup', e => {
 $('qPlots').addEventListener('pointercancel', () => { if (qData && qDrag) drawSel(qDrag.i, null); qDrag = null; });
 $('qPlots').addEventListener('pointerleave', () => { if (qData && !qDrag) plotCursor(null); });
 $('qPlots').addEventListener('dblclick', e => { const h = plotAt(e); if (h) zoomFull(h.i); });
+// Alt + lăn chuột: trượt trái, phải khi đã phóng to; lăn xuống là sang phải, dừng ở hai đầu
+let qAlt = false;
+function panBy(i, e) {
+  const V = qData.view[i], F = qData.full; if (!isZoomed(V)) return;
+  const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 33 : 1), w = V.x1 - V.x0;
+  const a = Math.min(Math.max(V.x0 + Math.max(-.5, Math.min(.5, d / 1000)) * w, F.x0), F.x1 - w);
+  if (a !== V.x0) zoomTo(i, a, a + w);
+}
+// Nhả Alt sau khi trượt thì không để trình duyệt nhảy vào thanh menu
+window.addEventListener('keyup', e => { if (e.key === 'Alt' && qAlt) { e.preventDefault(); qAlt = false; } });
 // Ctrl + lăn chuột: zoom quanh con trỏ. Lăn thường vẫn cuộn trang
 $('qPlots').addEventListener('wheel', e => {
-  if (!e.ctrlKey && !e.metaKey) return; const h = plotAt(e); if (!h) return; e.preventDefault();
+  const zoom = e.ctrlKey || e.metaKey; if (!zoom && !e.altKey) return; const h = plotAt(e); if (!h) return; e.preventDefault();
+  if (!zoom) { qAlt = true; panBy(h.i, e); return; }
   const f = e.deltaY > 0 ? 1.25 : .8, V = qData.view[h.i]; zoomTo(h.i, h.v - (h.v - V.x0) * f, h.v + (V.x1 - h.v) * f);
 }, {passive: false});
 function renderCompare() {
