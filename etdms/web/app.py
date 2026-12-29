@@ -756,29 +756,14 @@ def api_params_of(u):
     return jsonify(query.params_of_sessions(ENGINE, None, eq))
 
 
-@app.get("/api/series")
+@app.get("/api/plots")
 @need("read")
-def api_series(u):
-    """Chuỗi giá trị của 1 thông số cho các lần thử, rút gọn còn tối đa ~1500 điểm mỗi lần thử."""
-    param = request.args["param"]
-    sessions = [s for s in request.args.get("sessions", "").split(",") if s]
-    good = request.args.get("good", "1") == "1"
-    eq = request.args.get("equipment") or None
-    out = {}
-    if sessions:
-        df = query.query_measurements(ENGINE, limit=0, equipment=eq, session=sessions, params=[param], good_only=good)
-        df = df[df["value_num"].notna()]
-        for code, g in df.groupby("session"):
-            g = g.sort_values(["ts", "row_no"])
-            t0 = g["ts"].min()
-            x = ((g["ts"] - t0).dt.total_seconds() / 60).fillna(g["row_no"] / 60.0)
-            step = max(1, len(g) // 1500)
-            out[code] = {"x": x.iloc[::step].round(3).tolist(), "y": g["value_num"].iloc[::step].round(6).tolist(),
-                         "unit": g["unit"].dropna().iloc[0] if g["unit"].notna().any() else None}
-    st = query.stats(ENGINE, params=[param], session=sessions, good_only=good) if sessions else pd.DataFrame()
-    first = sessions[0] if sessions else None
-    rows = query.query_measurements(ENGINE, limit=50, session=[first], params=[param]) if first else pd.DataFrame()
-    return jsonify(series=out, stats=df_json(st), rows=df_json(rows))
+def api_plots(u):
+    """Dữ liệu 4 đồ thị ở trang Tra cứu: /api/plots?p=ENGINE_TEMP&p=SPEED&s=<lần thử>&s=...&good=1"""
+    params, sessions = request.args.getlist("p"), request.args.getlist("s")
+    if len(set(params)) > 4:
+        raise ApiError("Tối đa 4 đại lượng")
+    return jsonify(query.plot_data(ENGINE, params, sessions, good_only=request.args.get("good", "1") == "1"))
 
 
 @app.get("/api/compare")
@@ -795,8 +780,10 @@ def api_export(u):
     if kind == "compare":
         df = query.compare_sessions(ENGINE, request.args["param"], None, request.args.get("equipment") or None)
     elif kind == "stats":
-        sess = [s for s in request.args.get("sessions", "").split(",") if s]
-        df = query.stats(ENGINE, params=[request.args["param"]], session=sess or None)
+        params, sess = request.args.getlist("p"), request.args.getlist("s")
+        if not params or not sess:
+            raise ApiError("Chọn đại lượng và lần thử trước khi xuất")
+        df = query.stats(ENGINE, params=params, session=sess, good_only=request.args.get("good", "1") == "1")
     elif kind == "issues":
         df = query.list_issues(ENGINE)
     else:
