@@ -78,3 +78,22 @@ def test_khong_chon_gi_hoac_lan_thu_khong_ton_tai(db):
     eng = db("e", "Time,V\n2026-01-01 08:00:00,1\n2026-01-01 08:00:01,2\n")
     assert query.plot_data(eng, [], ["e"])["series"] == {}
     assert query.plot_data(eng, ["V"], ["khong_co"])["stats"] == []
+
+
+def test_phong_to_tra_ve_du_tung_diem(db):
+    t = pd.date_range("2026-01-01", periods=5000, freq="s")
+    eng = db("z", "Time,V\n" + "\n".join(f"{a},{i}" for i, a in enumerate(t)))
+    t0 = pd.Timestamp("2026-01-01", tz="UTC").timestamp() * 1000
+    zoom = lambda a, b: query.plot_data(eng, ["V"], ["z"], buckets=100, ranges={"z": (t0 + a, t0 + b)})   # noqa: E731
+    d = zoom(1_000_000, 1_050_000)
+    assert d["series"]["V"]["z"]["y"] == list(range(999, 1052))            # đủ mọi điểm, thêm một điểm mỗi bên
+    assert d["stats"] == [] and d["rows"] == []
+    assert zoom(1_000_200, 1_000_800)["series"]["V"]["z"]["y"] == [1000, 1001]    # vùng giữa hai điểm đo
+    assert zoom(9e9, 9.1e9)["series"]["V"]["z"]["y"] == [4999]
+
+
+def test_api_vung_phong_to_sai_bao_loi():
+    from etdms.web import app as webapp
+    with webapp.app.test_request_context("/api/plots?p=V&s=a&s=b&from=1&to=2"):
+        with pytest.raises(webapp.ApiError):
+            webapp.api_plots.__wrapped__(None)

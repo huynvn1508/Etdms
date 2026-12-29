@@ -182,11 +182,29 @@ def _thin(x: np.ndarray, y: np.ndarray, buckets: int) -> np.ndarray:
     return np.array(sorted(keep))
 
 
-def plot_data(engine, params: list[str], sessions: list[str], good_only=True, buckets=750, n_rows=50) -> dict:
+def _window(x: np.ndarray, y: np.ndarray, lo: float, hi: float) -> tuple[np.ndarray, np.ndarray]:
+    """Các điểm trong [lo, hi], kèm một điểm liền trước và liền sau để đường vẽ chạm mép vùng phóng to."""
+    inside = (x >= lo) & (x <= hi)
+    keep = inside.copy()
+    if inside.any():
+        keep[:-1] |= inside[1:]
+        keep[1:] |= inside[:-1]
+    else:                                         # vùng nằm giữa hai điểm đo
+        before, after = np.flatnonzero(x < lo), np.flatnonzero(x > hi)
+        keep[before[-1:]] = True
+        keep[after[:1]] = True
+    return x[keep], y[keep]
+
+
+def plot_data(engine, params: list[str], sessions: list[str], good_only=True, buckets=750, n_rows=50,
+              ranges: dict[str, tuple[float, float]] | None = None) -> dict:
     """Dữ liệu vẽ nhiều đại lượng của nhiều lần thử, tất cả theo cột đầu tiên của file.
 
     Đổi mã thông số ra id trước để SQLite dùng được chỉ mục (session_id, parameter_id): file 203 cột x 18.000 dòng
-    có 3,6 triệu bản ghi, lọc theo tên phải quét hết."""
+    có 3,6 triệu bản ghi, lọc theo tên phải quét hết.
+
+    ranges: vùng đang phóng to của từng lần thử, theo đơn vị của trục X. Khi có, chỉ trả về axes và series, và việc
+    rút gọn điểm chỉ tính trong vùng đó nên càng phóng to càng thấy đủ từng điểm đo."""
     params = list(dict.fromkeys(params))
     axes, series, stat, rows = {}, {p: {} for p in params}, [], []
     if not params or not sessions:
@@ -212,7 +230,7 @@ def plot_data(engine, params: list[str], sessions: list[str], good_only=True, bu
             df["x"], axes[code] = _x_axis(conn, sid, df)
             order = ["ts", "source_file_id", "row_no"] if axes[code]["kind"] == "ts" else ["source_file_id", "row_no"]
             df = df.sort_values(order, kind="stable")
-            if not rows:
+            if not rows and ranges is None:
                 rows = _first_rows(df, code, axes[code], n_rows)
             num = df[np.isfinite(df["value_num"].astype(float))]
             if good_only:
@@ -221,10 +239,14 @@ def plot_data(engine, params: list[str], sessions: list[str], good_only=True, bu
                 units = g["unit"].dropna().unique()
                 unit = " / ".join(units) + (" (trộn đơn vị)" if len(units) > 1 else "") if len(units) else None
                 v = g["value_num"].astype(float)
-                stat.append({"session": code, "parameter": p, "unit": unit, "n": len(g), "min": float(v.min()),
-                             "max": float(v.max()), "mean": float(v.mean()), "std": float(v.std()) if len(g) > 1 else None})
+                if ranges is None:
+                    stat.append({"session": code, "parameter": p, "unit": unit, "n": len(g), "min": float(v.min()),
+                                 "max": float(v.max()), "mean": float(v.mean()),
+                                 "std": float(v.std()) if len(g) > 1 else None})
                 g = g[g["x"].notna()]             # dòng có thời gian lỗi không đặt được lên trục X
                 x, y = g["x"].to_numpy(float), g["value_num"].to_numpy(float)
+                if ranges is not None and code in ranges:
+                    x, y = _window(x, y, *ranges[code])
                 k = _thin(x, y, buckets)
                 series[p][code] = {"x": x[k].tolist(), "y": y[k].tolist(), "unit": unit}
     pos = {p: i for i, p in enumerate(params)}

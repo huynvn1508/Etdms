@@ -762,11 +762,19 @@ def api_params_of(u):
 @app.get("/api/plots")
 @need("read")
 def api_plots(u):
-    """Dữ liệu 4 đồ thị ở trang Tra cứu: /api/plots?p=ENGINE_TEMP&p=SPEED&s=<lần thử>&s=...&good=1"""
+    """Dữ liệu 4 đồ thị ở trang Tra cứu: /api/plots?p=ENGINE_TEMP&p=SPEED&s=<lần thử>&s=...&good=1
+    Khi phóng to thêm from và to cho từng s, đúng thứ tự: chỉ trả về điểm vẽ trong vùng đó."""
     params, sessions = request.args.getlist("p"), request.args.getlist("s")
     if len(set(params)) > 4:
         raise ApiError("Tối đa 4 đại lượng")
-    return jsonify(query.plot_data(ENGINE, params, sessions, good_only=request.args.get("good", "1") == "1"))
+    lo, hi, ranges = request.args.getlist("from"), request.args.getlist("to"), None
+    if lo or hi:
+        try:
+            ranges = {s: (float(a), float(b)) for s, a, b in zip(sessions, lo, hi, strict=True)}
+        except ValueError:
+            raise ApiError("Vùng phóng to không hợp lệ") from None
+    return jsonify(query.plot_data(ENGINE, params, sessions, good_only=request.args.get("good", "1") == "1",
+                                   ranges=ranges))
 
 
 @app.get("/api/compare")
