@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ETDMS desktop</title>
-<meta name="claude:search" content="Ứng dụng phong cách Windows 10 có màn hình đăng nhập chọn tài khoản. Xem trước hai bản phần mềm (một máy dùng SQLite; máy chủ PostgreSQL qua LAN với bản dự phòng mã hóa). Chương trình có tài khoản và phân quyền theo vai trò, quản lý cấu hình lắp ghép thành phần (động cơ lắp vào cụm, cụm lắp vào hệ) có lịch sử theo ngày, quét log theo số động cơ, quản lý dữ liệu thử nghiệm kỹ thuật: nhập file log CSV, TXT, DAT, XLSX, tự kiểm tra lỗi, chuẩn hóa tên thông số và đơn vị, rồi tra cứu, vẽ biểu đồ, thống kê Min Max Average Std và so sánh giữa các lần thử. Giao diện trắng đen với điểm nhấn đỏ, dạng cửa sổ ứng dụng desktop với thanh tiêu đề, thanh bên điều hướng và thanh trạng thái.">
+<title>ETDMS</title>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#d9d9d9,#333);--soft:light-dark(#f3f3f3,#1a1a1a);--red:#e4002b;--amber:light-dark(#b06a00,#f0a73a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -27,7 +26,7 @@ nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-wi
 .status{grid-column:1/-1;display:flex;gap:22px;align-items:center;padding:0 14px;border-top:1px solid var(--line);background:var(--soft);font-size:13px;color:var(--grey);overflow-x:auto;white-space:nowrap}
 .status b{color:var(--ink)}.status .hot b{color:var(--red)}
 @media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:40px auto minmax(0,1fr) 30px}.side{flex-direction:row;padding:0;border-right:0;border-bottom:1px solid var(--line)}nav{flex-direction:row;overflow-x:auto}nav a{flex:none;border-left:0;border-bottom:4px solid transparent}nav a.on{border-color:var(--red)}.snote,.tsub{display:none}}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800}
@@ -39,9 +38,9 @@ nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visibl
 section[data-v]{display:none}section[data-v].on{display:block}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 20px}
 label{display:block;font-size:14px;color:var(--grey);margin-bottom:4px}
-input,select,textarea{font:16px Archivo,system-ui,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
+input,select,textarea{font:16px "Segoe UI",system-ui,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
 input[type=checkbox]{width:22px;min-height:22px;vertical-align:middle;accent-color:var(--red)}
-button{font:600 16px Archivo,system-ui,sans-serif;min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:0}
+button{font:600 16px "Segoe UI",system-ui,sans-serif;min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:0}
 button.alt{background:var(--bg);color:var(--ink)}
 button.red{background:var(--red);border-color:var(--red);color:#fff}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}
@@ -93,7 +92,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .usr{display:flex;align-items:center;gap:8px;margin-left:18px}.usr select{min-height:30px;padding:2px 6px;font-size:14px;width:auto;background:#222;color:#f2f2f2;border:1px solid #555}
 .perm{color:var(--red);font-weight:600}
 .drop.off{opacity:.4;pointer-events:none}
-.edsel{width:auto;min-height:28px;padding:2px 8px;font:600 13px Archivo,system-ui,sans-serif;background:var(--red);color:#fff;border:0;margin-left:6px}
+.edsel{width:auto;min-height:28px;padding:2px 8px;font:600 13px "Segoe UI",system-ui,sans-serif;background:var(--red);color:#fff;border:0;margin-left:6px}
 .status .dbl{color:var(--ink);font-weight:600;padding-right:12px;border-right:1px solid var(--line)}.flowin{display:flex;gap:22px}
 :root[data-ed="2"] .titlebar{background:#0b1b2b}
 button.sm{min-height:36px;padding:4px 10px;font-size:14px;margin-left:6px}
@@ -168,8 +167,6 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 .lgpw{display:flex;width:min(300px,80vw);opacity:0;transform:translateY(16px);transition:opacity .35s .1s,transform .35s .1s;pointer-events:none}
 #login.pick .lgpw{opacity:1;transform:none;pointer-events:auto}
 #login.pick .lgav{transform:scale(1.04)}
-.lggo{display:none;min-height:36px;padding:0 24px;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.25);color:#fff;font:inherit}
-#login.nopw .lgpw input,#login.nopw .lgpw button{display:none}#login.nopw .lgpw .lggo{display:block;margin:auto}
 .lgpw input{flex:1;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.92);color:#000;min-height:36px}
 .lgpw input:focus{border-color:#fff;background:#fff}
 .lgpw button{min-height:36px;padding:0 10px;border:0;background:rgba(255,255,255,.25);color:#fff;font-size:16px}
@@ -186,10 +183,34 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 @media(max-width:700px){.lgusers{position:static;margin-top:28px;flex-direction:row;flex-wrap:wrap;justify-content:center}.lgclock{display:none}}
 @media(prefers-reduced-motion:reduce){#login,.lgbox,.lgav,.lgpw{transition:none}.shake{animation:none}}
+
+/* ===== Bổ sung cho bản chạy thật ===== */
+.titlebar{padding-right:8px}
+.menu{position:absolute;top:40px;right:8px;z-index:15;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:220px;padding:4px 0}
+.menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--ink);min-height:36px;padding:6px 16px}
+.menu button:hover{background:var(--hov);filter:none}
+.menu .mhead{padding:8px 16px;font-size:13px;color:var(--grey);border-bottom:1px solid var(--line)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:grid;place-items:center}
+.modal>div{background:var(--bg);padding:20px 24px;width:min(420px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.modal h3{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.chips button{min-height:30px;padding:2px 10px;font-size:13px;background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.chips button.on{background:var(--red);color:#fff;border-color:var(--red)}
+.ok{color:light-dark(#107c10,#6ccb5f);font-weight:600}
+.busy{cursor:progress}
+.lgsetup{display:none;flex-direction:column;gap:8px;width:min(300px,80vw)}
+/* viewer: không cần mật khẩu, chỉ hiện nút Đăng nhập */
+.lggo{display:none;min-height:36px;padding:0 24px;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.25);color:#fff;font:inherit}
+#login.nopw .lgpw input,#login.nopw .lgpw button{display:none}#login.nopw .lgpw .lggo{display:block;margin:auto}
+#login.setup .lgsetup{display:flex}#login.setup .lgpw,#login.setup .lgusers{display:none}
+.lgsetup input{border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.92);color:#000}
+.lgsetup button{background:rgba(255,255,255,.25);border:0;color:#fff}
+code{font-family:Consolas,monospace;font-size:14px}
+.pathcell{font-family:Consolas,monospace;font-size:13px;word-break:break-all}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<!-- ===== Màn hình đăng nhập (kiểu màn hình khóa Windows 10) ===== -->
 <div id="login" role="dialog" aria-label="Đăng nhập">
 <div class="lgbox" id="lgBox">
 <div class="lgav" id="lgAv">?</div>
@@ -201,14 +222,27 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <button type="submit" aria-label="Đăng nhập">→</button>
 <button type="submit" class="lggo">Đăng nhập</button>
 </form>
+<!-- Lần chạy đầu tiên: tạo tài khoản quản trị -->
+<form class="lgsetup" id="setupForm" autocomplete="off">
+<input id="suUser" placeholder="Tên tài khoản quản trị" value="admin" aria-label="Tên tài khoản">
+<input id="suPw" type="password" placeholder="Mật khẩu (từ 10 ký tự)" aria-label="Mật khẩu">
+<input id="suPw2" type="password" placeholder="Nhập lại mật khẩu" aria-label="Nhập lại mật khẩu">
+<button type="submit">Tạo tài khoản và vào phần mềm</button>
+</form>
 <div class="lgmsg" id="lgMsg"></div>
-<div class="lghint" id="lgHint"></div>
 </div>
 <div class="lgusers" id="lgUsers"></div>
 <div class="lgclock"><b id="lgTime"></b><span id="lgDate"></span></div>
 </div>
+
 <div class="app">
-<div class="titlebar"><svg class="appico" viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" fill="var(--red)"/><path d="M5 14l3-4 3 2 4-6" stroke="#fff" stroke-width="1.6" fill="none"/></svg><b>ETDMS</b><span class="tsub">Quản lý dữ liệu thử nghiệm</span><select id="edSel" class="edsel" aria-label="Chọn bản phần mềm"><option value="1">Bản 1 · Một máy (SQLite)</option><option value="2">Bản 2 · Máy chủ (PostgreSQL + mã hóa)</option></select><span class="tview" id="tview"></span><span class="usr"><button class="ubtn" id="bLogout" title="Đăng xuất"><i id="uIni"></i><span id="uName"></span><span aria-hidden="true">⏻</span></button><select id="uSel" hidden aria-hidden="true"></select></span><span class="winctl" aria-hidden="true"><span>&#x2015;</span><span>&#x25A2;</span><span>&#x2715;</span></span></div>
+<div class="titlebar"><svg class="appico" viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" fill="var(--red)"/><path d="M5 14l3-4 3 2 4-6" stroke="#fff" stroke-width="1.6" fill="none"/></svg><b>ETDMS</b><span class="tsub">Quản lý dữ liệu thử nghiệm · Bản 1</span><span class="tview" id="tview"></span><span class="usr"><button class="ubtn" id="bUser" aria-haspopup="menu"><i id="uIni"></i><span id="uName"></span><span aria-hidden="true">▾</span></button></span></div>
+<div class="menu" id="uMenu" role="menu" hidden>
+<div class="mhead" id="uMenuHead"></div>
+<button role="menuitem" id="mPw">Đổi mật khẩu</button>
+<button role="menuitem" id="mData">Mở thư mục dữ liệu</button>
+<button role="menuitem" id="mOut">Đăng xuất</button>
+</div>
 <aside class="side">
 <nav id="nav">
 <a href="#lapghep"><svg viewBox="0 0 20 20"><rect x="2.5" y="7" width="4" height="6"/><rect x="8" y="7" width="4" height="6"/><rect x="13.5" y="7" width="4" height="6"/></svg>Cấu hình lắp ghép</a>
@@ -218,26 +252,25 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <a href="#tracuu"><svg viewBox="0 0 20 20"><path d="M3 16l5-6 4 3 5-8"/></svg>Tra cứu, biểu đồ</a>
 <a href="#sosanh"><svg viewBox="0 0 20 20"><path d="M4 16V9M10 16V4M16 16v-5"/></svg>So sánh lịch sử</a>
 <a href="#thongso"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h9"/></svg>Thông số chuẩn</a>
-<a href="#taikhoan"><svg viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.5"/><path d="M3.5 17c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/></svg>Tài khoản</a>
-<a href="#saoluu"><svg viewBox="0 0 20 20"><path d="M4 4h9l3 3v9H4z"/><path d="M7 4v4h6V4M7 16v-5h6v5"/></svg>Sao lưu, phục hồi</a>
-<a href="#ketnoi"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="5"/><rect x="3" y="12" width="14" height="5"/><path d="M6 5.5h1M6 14.5h1"/></svg>Kết nối máy chủ</a>
+<a href="#taikhoan" data-perm="users"><svg viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.5"/><path d="M3.5 17c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/></svg>Tài khoản</a>
+<a href="#saoluu" data-perm="backup"><svg viewBox="0 0 20 20"><path d="M4 4h9l3 3v9H4z"/><path d="M7 4v4h6V4M7 16v-5h6v5"/></svg>Sao lưu, phục hồi</a>
 <a href="#nhatky"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>Nhật ký</a>
 </nav>
-<p class="snote">Bản xem trước. Dữ liệu xử lý trong trình duyệt, không gửi đi đâu, mất khi tải lại trang.</p>
+<p class="snote" id="dataNote"></p>
 </aside>
 <main class="main" id="main"><div class="wrap">
 
 <section data-v="lapghep">
 <h2>Cấu hình lắp ghép</h2>
 <div class="grid">
-<div><label for="aCode">Tra mã thành phần</label><input id="aCode" value="DC32" autocomplete="off" list="aList"><datalist id="aList"></datalist></div>
+<div><label for="aCode">Tra mã thành phần</label><input id="aCode" autocomplete="off" list="aList" placeholder="vd DC32"><datalist id="aList"></datalist></div>
 <div><label for="aDate">Cấu hình tại ngày</label><input type="date" id="aDate"></div>
 </div>
-<div id="aFlow" class="aflow"></div>
+<div id="aFlow" class="achain"></div>
 <p class="note">Bấm vào một thành phần để xem data và lịch sử của nó. Data của một thành phần là các lần thử của động cơ đang lắp trong nó tại thời điểm thử.</p>
 <div id="aPanel"></div>
 <details id="aEdit" style="margin-top:24px"><summary><b>Cập nhật lắp ghép</b> (chèn vào giữa, thay thế, tháo, lắp hoặc chuyển)</summary>
-<p class="note" style="margin-top:10px">Chuỗi hiện tại của mã đang tra. Bấm + giữa hai cấp để chèn, bấm một mã để thay thế hoặc tháo.</p>
+<p class="note" style="margin-top:10px">Chuỗi của mã đang tra tại ngày áp dụng. Bấm + giữa hai cấp để chèn, bấm một mã để thay thế hoặc tháo.</p>
 <div id="eChain" class="echain"></div>
 <div class="eops" role="group" aria-label="Thao tác"><button data-op="insert">Chèn vào giữa</button><button data-op="replace">Thay thế</button><button data-op="remove">Tháo</button><button data-op="move">Lắp / chuyển</button></div>
 <div class="grid" style="margin-top:12px">
@@ -250,74 +283,69 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 </div>
 <div class="ecmp" id="eCmp"></div>
 <p class="note">Lần thử trước ngày áp dụng vẫn gắn với cấu hình "Trước". Lần thử từ ngày đó gắn với cấu hình "Sau".</p>
-<p class="note perm" data-need="assembly">Cần quyền Engineer hoặc Admin để cập nhật lắp ghép.</p>
-<div class="row"><button id="bAsm">Cập nhật</button><span class="note" id="eMsg"></span></div>
+<p class="note perm" data-noperm="assembly">Cần quyền Admin để cập nhật lắp ghép.</p>
+<div class="row"><button id="bAsm" data-perm="assembly">Cập nhật</button><span class="note" id="eMsg"></span></div>
 </details>
 </section>
 
 <section data-v="quet">
 <h2>Quét dữ liệu theo số động cơ</h2>
 <div class="grid">
-<div><label for="sEng">Số động cơ</label><input id="sEng" value="DC32" autocomplete="off"></div>
-<div><label for="sDir">Thư mục local</label><input type="file" id="sDir" webkitdirectory directory multiple></div>
+<div><label for="sEng">Số động cơ</label><input id="sEng" autocomplete="off" placeholder="vd DC32"></div>
+<div><label for="sDir">Thư mục chứa log</label><input id="sDir" autocomplete="off" placeholder="vd D:\LOG"></div>
 </div>
-<div class="row"><button id="bScanSample">Quét thư mục mẫu</button><button class="alt" id="bScanMock">Quét mock_data trong repo</button><span class="note">Thư mục mẫu có động cơ DC32 và DC33, kèm vài file lỗi.</span></div>
-<details><summary>Điều kiện kiểm tra (tạm thời, chờ bạn xác nhận)</summary><div id="sRules" style="margin-top:8px"></div></details>
+<div class="row"><button class="alt" id="bPick" data-perm="scan">Chọn thư mục…</button><button id="bScan" data-perm="scan">Quét</button><span class="note" id="sMsg"></span></div>
+<details><summary>Điều kiện kiểm tra (tạm thời, chờ xác nhận)</summary>
+<ul class="note"><li>Định dạng được hỗ trợ: CSV, TXT, DAT, LOG, TSV, XLSX</li><li>Đọc được file (đúng bảng mã, đúng dấu phân cách)</li><li>File không rỗng</li><li>Có cột thời gian và thời gian đọc được</li><li>Có ít nhất một cột số</li></ul></details>
 <div class="kpis" id="sKpi" style="margin-top:16px"></div>
 <h3>Danh sách file theo path</h3>
-<div class="scroll" id="sTbl"></div>
-<p class="note perm" data-need="scan">Tài khoản của bạn chỉ được xem. Cần quyền Engineer hoặc Admin để quét và Update.</p>
-<div class="row"><button class="red" id="bUpAll">Update tất cả</button></div>
-<h3>Báo cáo lỗi: file và path trong clipboard</h3>
-<div id="sErr"></div>
-<div class="row"><button class="alt" id="bCopyErr">Sao chép các path lỗi</button><button class="alt" id="bClrErr">Xóa danh sách lỗi</button><a href="#tracuu">Plot theo đại lượng đã chuẩn hóa</a><a href="#sosanh">Plot theo lịch sử thử nghiệm</a></div>
+<div class="scroll" id="sTbl"><p class="note">Chưa quét.</p></div>
+<p class="note perm" data-noperm="scan">Tài khoản của bạn chỉ được xem. Cần quyền Admin để quét và Update.</p>
+<div class="row"><button id="bUpAll" data-perm="scan" disabled>Update tất cả</button></div>
+<h3>Báo cáo lỗi</h3>
+<div id="sErr"><p class="note">Chưa có.</p></div>
+<div class="row"><button class="alt" id="bCopyErr" disabled>Sao chép các path lỗi</button><button class="alt" id="bRepErr" disabled>Lưu báo cáo lỗi (CSV)</button><a href="#tracuu">Plot theo đại lượng đã chuẩn hóa</a><a href="#sosanh">Plot theo lịch sử thử nghiệm</a></div>
 </section>
 
 <section data-v="nhap">
 <h2>Nhập file log</h2>
 <p>Chọn một hoặc nhiều file, nhập mã linh kiện.</p>
-<p class="note perm" data-need="import">Tài khoản của bạn chỉ được xem. Cần quyền Engineer hoặc Admin để nhập file.</p>
+<p class="note perm" data-noperm="import">Tài khoản của bạn chỉ được xem. Cần quyền Admin để nhập file.</p>
 <div class="drop" id="drop">
 <p style="margin:0 auto 10px">Kéo thả các file vào đây, hoặc</p>
-<input type="file" id="fFile" multiple accept=".csv,.txt,.tsv,.dat,.log,.xlsx,.xls" style="max-width:360px;margin:auto">
+<input type="file" id="fFile" multiple aria-label="Chọn file log" accept=".csv,.txt,.tsv,.dat,.log,.xlsx,.xls" style="max-width:360px;margin:auto">
 </div>
 <div class="grid" style="margin-top:14px">
 <div><label for="fEq">Mã linh kiện (cho mọi file)</label><input id="fEq" placeholder="vd DC32" autocomplete="off"></div>
-<div><label for="fType">Loại</label><select id="fType"><option>Thử nghiệm</option><option>Vận hành</option><option>Bảo dưỡng</option></select></div>
+<div><label for="fType">Loại</label><select id="fType"><option value="test">Thử nghiệm</option><option value="operation">Vận hành</option><option value="maintenance">Bảo dưỡng</option></select></div>
 </div>
 <p><label style="display:inline;color:inherit"><input type="checkbox" id="fAuto" checked> Tự tạo thông số cho cột chưa ánh xạ</label></p>
-<div id="impOut"></div>
+<div class="scroll" id="impOut"></div>
 <div class="row"><button id="bImp" disabled>Nhập file</button><button class="alt" id="bImpClr" hidden>Xóa danh sách</button><span class="note" id="impMsg"></span></div>
-<div class="row">
-<button class="alt" id="bSample">Thử với 3 file mẫu</button>
-<button class="alt" id="bBig">Thử tải nặng: 203 cột x 18.000 dòng</button>
-</div>
-<div id="bigOut"></div>
 <h3>Các lần thử nghiệm trong CSDL</h3>
-<div id="sessTbl"></div>
+<div class="scroll" id="sessTbl"></div>
 </section>
 
 <section data-v="kiemtra">
 <h2>Kết quả kiểm tra dữ liệu</h2>
-<div class="row"><div style="flex:1 1 240px"><label for="kFile">File</label><select id="kFile"></select></div></div>
+<div class="row"><div style="flex:1 1 320px"><label for="kFile">File</label><select id="kFile"></select></div><button class="alt" id="bExpIss">Xuất Excel tất cả lỗi</button></div>
 <div id="kOut"></div>
 </section>
 
 <section data-v="tracuu">
 <h2>Tra cứu và thống kê</h2>
 <div class="grid">
-<div><label for="qParam">Thông số</label><select id="qParam"></select></div>
 <div><label for="qEq">Thiết bị</label><select id="qEq"></select></div>
+<div><label for="qParam">Thông số</label><select id="qParam"></select></div>
 <div><label for="qGood">Chất lượng</label><select id="qGood"><option value="1">Chỉ giá trị tốt</option><option value="0">Mọi giá trị số</option></select></div>
 </div>
-<p class="note" style="margin-top:10px">Lần thử nghiệm (chạm để bật tắt):</p>
-<div class="row" id="qSess"></div>
-<div class="kpis" id="qKpi"></div>
+<p class="note" style="margin-top:10px">Lần thử nghiệm (bấm để bật tắt):</p>
+<div class="chips" id="qSess"></div>
 <svg id="chart" height="300" role="img" aria-label="Biểu đồ giá trị theo thời gian"></svg>
-<p class="note">Trục ngang: thời gian kể từ đầu mỗi lần thử, để chồng các lần lên nhau. Đường xanh là lần mới nhất.</p>
+<p class="note">Trục ngang: phút kể từ đầu mỗi lần thử, để chồng các lần lên nhau. Đường xanh đậm là lần mới nhất.</p>
 <h3>Thống kê theo lần thử</h3>
 <div class="scroll" id="qStats"></div>
-<div class="row"><button class="alt" id="bCopy">Sao chép bảng thống kê (CSV)</button></div>
+<div class="row"><button class="alt" id="bExpStats">Xuất Excel</button></div>
 <h3>Giá trị đo (50 dòng đầu của lần thử đầu tiên được chọn)</h3>
 <div class="scroll" id="qRows"></div>
 </section>
@@ -326,8 +354,9 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <h2>So sánh lịch sử một thông số</h2>
 <div class="grid"><div><label for="cEq">Số động cơ</label><select id="cEq"></select></div><div><label for="cParam">Thông số</label><select id="cParam"></select></div></div>
 <svg id="cChart" height="260" role="img" aria-label="Xu hướng giá trị trung bình qua các lần thử" style="margin-top:16px"></svg>
-<p class="note">Chấm là giá trị trung bình, vạch dọc là khoảng Min đến Max của từng lần thử. Trục ngang theo ngày thử.</p>
-<div id="cOut" style="margin-top:16px"></div>
+<p class="note">Chấm là giá trị trung bình, vạch dọc là khoảng Min đến Max của từng lần thử.</p>
+<div class="scroll" id="cOut" style="margin-top:16px"></div>
+<div class="row"><button class="alt" id="bExpCmp">Xuất Excel</button></div>
 </section>
 
 <section data-v="thongso">
@@ -339,407 +368,372 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <div><label for="pMin">Ngưỡng dưới</label><input id="pMin" inputmode="decimal"></div>
 <div><label for="pMax">Ngưỡng trên</label><input id="pMax" inputmode="decimal"></div>
 </div>
-<p class="note perm" data-need="params">Chỉ Admin được sửa thông số chuẩn, alias và đơn vị.</p>
-<div class="row"><button id="bParam">Lưu thông số</button></div>
+<p class="note perm" data-noperm="params">Chỉ Admin được sửa thông số chuẩn, alias và đơn vị.</p>
+<div class="row"><button id="bParam" data-perm="params">Lưu thông số</button></div>
 <div class="scroll" id="pTbl"></div>
 <h3>Quy tắc đổi đơn vị</h3>
-<div id="uTbl"></div>
+<div class="scroll" id="uTbl"></div>
 </section>
 
 <section data-v="taikhoan">
 <h2>Tài khoản và phân quyền</h2>
-<p class="note">Bản xem trước: bấm tên tài khoản ở góc phải thanh tiêu đề để đăng xuất và đăng nhập bằng tài khoản khác. Mật khẩu mẫu hiện ngay dưới ô mật khẩu.</p>
 <h3>Quyền theo vai trò</h3>
 <div class="scroll" id="rTbl"></div>
 <h3>Danh sách tài khoản</h3>
 <div class="scroll" id="usTbl"></div>
-<div class="grid" style="margin-top:12px">
-<div><label for="nUser">Tài khoản mới</label><input id="nUser" autocomplete="off"></div>
+<h3>Thêm tài khoản</h3>
+<div class="grid">
+<div><label for="nUser">Tài khoản</label><input id="nUser" autocomplete="off"></div>
 <div><label for="nName">Họ tên</label><input id="nName" autocomplete="off"></div>
-<div><label for="nPass">Mật khẩu</label><input id="nPass" type="password" autocomplete="new-password"></div>
-<div><label for="nRole">Vai trò</label><select id="nRole"><option value="viewer">Viewer</option><option value="engineer" selected>Engineer</option><option value="admin">Admin</option></select></div>
+<div id="nPassBox"><label for="nPass">Mật khẩu</label><input id="nPass" type="password" autocomplete="new-password"></div>
+<div><label for="nRole">Vai trò</label><select id="nRole"><option value="viewer" selected>Viewer</option><option value="admin">Admin</option></select></div>
 </div>
-<div class="row"><button id="bUser">Thêm tài khoản</button></div>
+<div class="row"><button id="bAddUser">Thêm tài khoản</button></div>
 </section>
 
 <section data-v="saoluu">
-<h2 id="bkTitle">Sao lưu và phục hồi</h2>
-<div id="bk1">
+<h2>Sao lưu và phục hồi</h2>
 <p>Cẩn thận trước khi bấm cập nhật</p>
-<div class="grid"><div><label for="bkDir">Thư mục sao lưu</label><input id="bkDir" value="D:\ETDMS\backup"></div></div>
-<div class="row"><button id="bBk1">Sao lưu ngay</button></div>
-<p class="note perm" data-need="backup">Chỉ Admin được sao lưu và phục hồi.</p>
-<div class="scroll" id="bk1Tbl"></div>
-<p class="note">File SQLite không mã hóa: ai mở được thư mục sao lưu đều đọc được. Cần bảo mật thì dùng Bản 2.</p>
-</div>
-<div id="bk2">
-<p>Bản 2 dùng DB trên máy chủ. Bản dự phòng được mã hóa AES-256 bằng khóa bạn đặt, rồi chép ra ổ cứng ngoài. Thiếu khóa thì không mở được, kể cả khi có file.</p>
-<div class="grid">
-<div><label for="bkDest">Ổ cứng dự phòng</label><input id="bkDest" value="E:\ETDMS_DUPHONG"></div>
-<div><label for="bkKey">Khóa mã hóa</label><input id="bkKey" type="password" autocomplete="new-password"></div>
-<div><label for="bkKey2">Nhập lại khóa</label><input id="bkKey2" type="password" autocomplete="new-password"></div>
-</div>
-<p><label style="display:inline;color:inherit"><input type="checkbox" id="bkPg" checked> pg_dump mã hóa (bản phục hồi chính về máy chủ)</label></p>
-<p><label style="display:inline;color:inherit"><input type="checkbox" id="bkSq" checked> SQLite mã hóa (mở xem trên máy khác khi không có máy chủ)</label></p>
-<div class="row"><button id="bBk2">Tạo bản dự phòng mã hóa</button><span class="note" id="bk2Msg"></span></div>
-<p class="note perm" data-need="backup">Chỉ Admin được sao lưu và phục hồi.</p>
-<div class="scroll" id="bk2Tbl"></div>
-<div id="bk2Act" style="margin-top:12px"></div>
-<p class="note">Giữ khóa ở nơi khác ổ cứng dự phòng. Mất khóa là không mở lại được. Nên phục hồi thử định kỳ lên một DB trống.</p>
-</div>
-</section>
-
-<section data-v="ketnoi">
-<h2>Kết nối máy chủ</h2>
-<p>Mỗi máy trạm cài phần mềm và kết nối tới cùng một DB PostgreSQL trên máy chủ trong mạng LAN. Người dùng không chạm được vào file DB, chỉ truy cập qua phần mềm với tài khoản của mình.</p>
-<div class="grid">
-<div><label for="cnHost">Máy chủ</label><input id="cnHost" value="192.168.1.10"></div>
-<div><label for="cnPort">Cổng</label><input id="cnPort" value="5432" inputmode="numeric"></div>
-<div><label for="cnDb">Tên DB</label><input id="cnDb" value="etdms"></div>
-<div><label for="cnUser">Tài khoản DB của phần mềm</label><input id="cnUser" value="etdms_app"></div>
-</div>
-<p><label style="display:inline;color:inherit"><input type="checkbox" id="cnSsl" checked> Mã hóa đường truyền (SSL)</label></p>
-<div class="row"><button id="bCn">Kiểm tra kết nối</button><span id="cnMsg"></span></div>
-<p class="note perm" data-need="users">Chỉ Admin được đổi cấu hình kết nối.</p>
-<h3>Máy trạm đang kết nối</h3>
-<div class="scroll" id="cnTbl"></div>
-<p class="note">Danh sách máy trạm là dữ liệu mẫu.</p>
+<div class="grid"><div><label for="bkDir">Thư mục sao lưu (để trống là thư mục mặc định)</label><input id="bkDir" autocomplete="off"></div></div>
+<div class="row"><button class="alt" id="bBkPick">Chọn thư mục…</button><button id="bBk">Sao lưu ngay</button><button class="alt" id="bBkList">Xem các bản trong thư mục</button></div>
+<div class="scroll" id="bkTbl"></div>
+<h3>Phục hồi từ file khác</h3>
+<div class="grid"><div><label for="rsPath">Đường dẫn file .db</label><input id="rsPath" autocomplete="off" placeholder="vd E:\ETDMS_backup\etdms_20261223_101500.db"></div></div>
+<div class="row"><button class="red" id="bRs">Phục hồi từ file này</button></div>
+<p class="note">File SQLite không mã hóa: ai mở được thư mục sao lưu đều đọc được.</p>
 </section>
 
 <section data-v="nhatky">
 <h2>Nhật ký thao tác</h2>
-<div id="aTbl" class="log"></div>
+<div class="scroll log" id="logTbl"></div>
 </section>
 
 </div></main>
 <footer class="status"><span class="dbl" id="dbLbl"></span><span id="flow" class="flowin"></span></footer>
 </div>
 <div id="toast" role="status"></div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<div class="modal" id="modal" hidden><div id="modalBox"></div></div>
 <script>
-{
+'use strict';
+// =====================================================================
+// ETDMS Bản 1 - giao diện. Mọi dữ liệu lấy từ máy chủ cục bộ qua /api/*.
+// Quyền được kiểm tra ở máy chủ; phần giao diện chỉ ẩn/khóa nút cho dễ dùng.
+// =====================================================================
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = (x, d) => x == null || !isFinite(x) ? '–' : Math.abs(x) >= 1e7 ? x.toExponential(3) : x.toLocaleString('vi-VN', {maximumFractionDigits: d ?? 3});
-const toast = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3500); };
-
-// ---------- "CSDL" trong bộ nhớ ----------
-const DB = {
-  params: [
-    {code:'ENGINE_TEMP', name:'Nhiệt độ động cơ', unit:'degC', min:0, max:150, type:'float', aliases:['engine temp']},
-    {code:'OIL_PRESS', name:'Áp suất dầu', unit:'kPa', min:0, max:1000, type:'float', aliases:['oil pressure','oil press']},
-  ],
-  // Quy tắc đổi đơn vị có sẵn, giống BUILTIN_CONV trong etdms/standardize.py: std = value*hệ số + cộng thêm
-  conv: {'degF>degC':[5/9,-32*5/9], 'degC>degF':[9/5,32], 'K>degC':[1,-273.15], 'degC>K':[1,273.15],
-         'kPa>bar':[0.01,0], 'bar>kPa':[100,0], 'MPa>bar':[10,0], 'MPa>kPa':[1000,0], 'psi>bar':[0.0689475729,0], 'psi>kPa':[6.894757,0], 'bar>psi':[14.5037738,0], 'Pa>bar':[1e-5,0],
-         'mA>A':[0.001,0], 'A>mA':[1000,0], 'mV>V':[0.001,0], 'V>mV':[1000,0], 'ms>s':[0.001,0], 'min>s':[60,0], 'h>s':[3600,0],
-         'mm>m':[0.001,0], 'cm>m':[0.01,0], 'kW>W':[1000,0], 'W>kW':[0.001,0]},
-  sessions: [], files: [], audit: [], hashes: new Set(),
-};
-// ---------- Tài khoản và phân quyền ----------
-// Quyền theo vai trò. engineer: chỉ thêm file (quét, Update, nhập) và cập nhật lắp ghép
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const ROLE_LBL = {viewer: 'Viewer', admin: 'Admin'};
 const ROLE_PERMS = {
-  viewer: [],
-  engineer: ['scan', 'import', 'assembly'],
-  admin: ['scan', 'import', 'assembly', 'params', 'rules', 'delete', 'users', 'backup', 'restore'],
+  viewer: ['read'],
+  admin: ['read', 'scan', 'import', 'assembly', 'params', 'delete', 'users', 'backup', 'restore'],
 };
-const ROLE_LBL = {viewer: 'Viewer', engineer: 'Engineer', admin: 'Admin'};
-const USERS = [
-  {username: 'admin', name: 'Quản trị', role: 'admin', pw: 'Vtx@2026', demo: 'admin123'},
-  {username: 'kythuat1', name: 'Kỹ thuật 1', role: 'engineer', pw: 'Vtx@2026e', demo: 'kythuat123'},
-  {username: 'xem1', name: 'Người xem 1', role: 'viewer'},     // viewer vào thẳng, không cần mật khẩu
-];
-const SYSTEM = {username: 'he-thong', name: 'Hệ thống', role: 'admin'};
-let CUR = SYSTEM;   // dữ liệu mẫu được nạp dưới tên Hệ thống, rồi hiện màn hình đăng nhập
-const can = p => ROLE_PERMS[CUR.role].includes(p);
-const audit = (action, detail) => DB.audit.unshift({at: new Date(), user: CUR.username, action, detail});
+let ME = null;                      // tài khoản đang đăng nhập
+const can = p => !!ME && ME.perms.includes(p);
+const fmt = (v, d = 3) => v == null || v === '' ? '' : (typeof v === 'number' ? (Math.abs(v) >= 1e6 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(3) : +v.toFixed(d)).toLocaleString('vi-VN') : esc(v));
+const today = () => new Date().toISOString().slice(0, 10);
+const ini = u => (u.name || u.username).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
-
-const normAlias = s => String(s).replace(/[\s_\-.]+/g, ' ').trim().toLowerCase();
-const normUnit = u => { if (!u) return null; u = u.trim().replace('°', 'deg').replace(/\s/g, ''); return ({degc:'degC', c:'degC', degf:'degF', f:'degF'})[u.toLowerCase()] || u; };
-const findParam = col => DB.params.find(p => p.aliases.includes(normAlias(col)));
-
-// ---------- Parser ----------
-function detectSep(lines) {
-  let best = null, bestScore = 0;
-  for (const d of [',', ';', '\t', '|']) {
-    const c = lines.slice(0, 20).map(l => l.split(d).length - 1);
-    const score = c[0] > 0 && c.every(x => x === c[0]) ? c[0] + 1000 : Math.min(...c);
-    if (score > bestScore) { bestScore = score; best = d; }
-  }
-  return best || 'ws';
+// ---------- Gọi API ----------
+async function api(path, opt = {}) {
+  const init = {method: opt.method || (opt.body !== undefined || opt.form ? 'POST' : 'GET'), headers: {}};
+  if (opt.form) init.body = opt.form;
+  else if (opt.body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opt.body); }
+  document.body.classList.add('busy');
+  try {
+    const r = await fetch(path, init);
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401 && path !== '/api/login') { showLogin(); throw new Error(data.error || 'Chưa đăng nhập'); }
+    if (!r.ok) throw new Error(data.error || `Lỗi ${r.status}`);
+    return data;
+  } finally { document.body.classList.remove('busy'); }
 }
-function splitLine(line, sep) {
-  if (sep === 'ws') return line.trim().split(/\s+/);
-  if (!line.includes('"')) return line.split(sep).map(s => s.trim());
-  const out = []; let cur = '', q = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
-    else if (ch === '"') q = true; else if (ch === sep) { out.push(cur.trim()); cur = ''; } else cur += ch;
-  }
-  out.push(cur.trim()); return out;
+// Chạy hàm, lỗi thì hiện thông báo thay vì làm hỏng giao diện
+const safe = fn => async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message); } };
+let toastT;
+function toast(msg, ms = 4500) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', ms); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
 }
-function parseText(text) {
-  let lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
-  const comments = [];
-  while (lines.length && /^\s*(#|\/\/|;)/.test(lines[0])) comments.push(lines.shift());
-  if (!lines.length) return {header: [], rows: [], meta: {sep: '?', comments: comments.length}};   // file rỗng
-  const sep = detectSep(lines);
-  const header = splitLine(lines[0], sep);
-  const rows = lines.slice(1).map(l => splitLine(l, sep));
-  return {header, rows, comments, meta: {sep: sep === '\t' ? 'tab' : sep === 'ws' ? 'khoảng trắng' : sep, comments: comments.length}};
+function table(cols, rows, opt = {}) {
+  if (!rows.length) return `<p class="note">${opt.empty || 'Chưa có dữ liệu.'}</p>`;
+  return `<table class="stack"><thead><tr>${cols.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => {
+    const v = c[2] ? c[2](r) : (typeof r[c[0]] === 'number' ? fmt(r[c[0]]) : esc(r[c[0]]));
+    return `<td${typeof r[c[0]] === 'number' && !c[2] ? ' class="n"' : ''}>${v ?? ''}</td>`;
+  }).join('')}</tr>`).join('')}</tbody></table>`;
 }
-function parseXlsx(buf) {
-  const wb = XLSX.read(buf, {type: 'array', cellDates: false, raw: false});
-  const sh = wb.Sheets[wb.SheetNames[0]];
-  const aoa = XLSX.utils.sheet_to_json(sh, {header: 1, raw: false, defval: ''});
-  return {header: aoa[0].map(String), rows: aoa.slice(1).filter(r => r.some(c => c !== '')).map(r => r.map(String)), meta: {sheet: wb.SheetNames[0]}};
-}
-const UNIT_RE = /^\s*(.*?)\s*[\[(]\s*([^\])]+?)\s*[\])]\s*$/;
-const NA = new Set(['', 'NA', 'NaN', 'nan', 'NULL', '-']);
-const parseTime = s => { if (!s) return NaN; s = String(s).trim(); const d = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(.*)$/.exec(s); if (d && +d[2] <= 12) s = `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')} ${d[4].trim() || '00:00'}`; if (/^\d{4}-\d\d-\d\d \d/.test(s)) s = s.replace(' ', 'T'); return Date.parse(s); };
-const median = a => { const b = Float64Array.from(a).sort(); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
-
-// ---------- Quy trình: Parser -> Kiểm tra -> Chuẩn hóa -> Lưu ----------
-function ingest(name, parsed, sessCode, eq, type, auto, hash, start = 0) {
-  const t0 = performance.now();
-  const issues = [];
-  const I = (level, rule, msg, col, count = 1) => issues.push({level, rule, msg, col, count});
-  // tách tên và đơn vị, khử tên trùng
-  const seen = {};
-  const cols = parsed.header.map(h => {
-    const m = UNIT_RE.exec(h); let n = m ? m[1] : String(h).trim(); const u = m ? normUnit(m[2]) : null;
-    n = n || 'unnamed'; if (seen[n]) n = n + '__' + (++seen[n]); else seen[n] = 1;
-    return {name: n, unit: u};
+// Hộp thoại xác nhận/nhập liệu riêng (không dùng confirm() để giữ phong cách ứng dụng)
+function dialog(title, html, okLabel = 'Đồng ý', danger = false) {
+  return new Promise(res => {
+    $('modalBox').innerHTML = `<h3>${esc(title)}</h3>${html}<div class="row" style="justify-content:flex-end"><button class="alt" id="mdNo">Hủy</button><button id="mdOk" class="${danger ? 'red' : ''}">${esc(okLabel)}</button></div>`;
+    $('modal').hidden = false;
+    const done = v => { $('modal').hidden = true; res(v); };
+    $('mdNo').onclick = () => done(null);
+    $('mdOk').onclick = () => done(Object.fromEntries([...$('modalBox').querySelectorAll('input')].map(i => [i.id, i.value])));
+    ($('modalBox').querySelector('input') || $('mdOk')).focus();
   });
-  const rows = parsed.rows;
-  const nR = rows.length, nC = cols.length;
-  if (!nR) { I('ERROR', 'empty', 'File không có dòng dữ liệu'); return {issues, rejected: true}; }
-  // cột thời gian
-  const hints = ['timestamp','time','datetime','date_time','date','thoi_gian','thoigian'];
-  let tc = cols.findIndex(c => hints.includes(c.name.toLowerCase().replace(/ /g, '_')));
-  if (tc < 0) { const s = rows.slice(0, 200).map(r => r[0]).filter(Boolean); if (s.length && s.filter(x => isNaN(+x) && !isNaN(parseTime(x))).length / s.length >= .9) tc = 0; }
-  const T = new Float64Array(nR);
-  if (tc >= 0) {
-    let bad = 0, dup = 0, unordered = false; const st = new Set();
-    for (let i = 0; i < nR; i++) { const t = parseTime(rows[i][tc]); T[i] = t; if (isNaN(t)) bad++; else { if (st.has(t)) dup++; st.add(t); if (i && t < T[i - 1]) unordered = true; } }
-    if (bad) I('ERROR', 'bad_timestamp', `${bad} giá trị thời gian không đọc được`, cols[tc].name, bad);
-    if (dup) I('WARN', 'duplicate_timestamp', `${dup} thời điểm bị lặp`, cols[tc].name, dup);
-    if (unordered) I('INFO', 'unordered_time', 'Thời gian không tăng dần', cols[tc].name);
-  } else { I('INFO', 'no_time_column', 'Không có cột thời gian, dùng số thứ tự dòng (1 giây/dòng)'); for (let i = 0; i < nR; i++) T[i] = start + i * 1000; }
-  // dòng trùng
-  { const st = new Set(); let d = 0; for (const r of rows) { const k = r.join('\u0001'); if (st.has(k)) d++; else st.add(k); } if (d) I('WARN', 'duplicate_row', `${d} dòng trùng lặp hoàn toàn`, null, d); }
+}
 
-  // phiên thử nghiệm
-  let S = DB.sessions.find(s => s.code === sessCode);
-  if (!S) { S = {code: sessCode, eq, type, series: {}, files: [], start: Infinity, end: -Infinity}; DB.sessions.push(S); }
-  let nNew = 0, nVals = 0; const unmapped = [];
-  for (let c = 0; c < nC; c++) {
-    if (c === tc) continue;
-    const col = cols[c];
-    const raw = new Array(nR); let miss = 0;
-    for (let i = 0; i < nR; i++) { const v = rows[i][c]; if (v == null || NA.has(v)) { raw[i] = null; miss++; } else raw[i] = v; }
-    if (miss === nR) { I('WARN', 'empty_column', 'Cột rỗng hoàn toàn', col.name, nR); continue; }
-    if (miss) I('INFO', 'missing', `${miss} ô trống (${(miss / nR * 100).toFixed(1)}%)`, col.name, miss);
-    const num = new Float64Array(nR); let nonnum = 0, firstBad = -1, big = 0;
-    for (let i = 0; i < nR; i++) { if (raw[i] === null) { num[i] = NaN; continue; } const x = Number(raw[i].replace(/,(?=\d{3}\b)/g, '')); num[i] = x; if (isNaN(x)) { nonnum++; if (firstBad < 0) firstBad = i; } else if (Math.abs(x) > 9.223372036854776e18) big++; }
-    const isNum = nonnum / (nR - miss) <= .5;
-    if (isNum && nonnum) I('WARN', 'non_numeric', `${nonnum} giá trị không phải số (vd dòng ${firstBad + 1}: "${raw[firstBad]}")`, col.name, nonnum);
-    if (big) I('INFO', 'int_overflow', `${big} giá trị vượt giới hạn INTEGER 64-bit, đã giữ nguyên chuỗi gốc`, col.name, big);
-    if (isNum) { // ngoại lai: robust z dựa trên median/MAD
-      const v = num.filter(x => !isNaN(x));
-      if (v.length >= 20) { const md = median(v); const mad = median(v.map(x => Math.abs(x - md))); if (mad > 0) { const k = v.filter(x => .6745 * Math.abs(x - md) / mad > 6).length; if (k) I('WARN', 'outlier', `${k} giá trị bất thường (robust z > 6)`, col.name, k); } }
-    }
-    // chuẩn hóa
-    let p = findParam(col.name);
-    if (!p && auto) {
-      const code = normAlias(col.name).replace(/\W+/g, '_').replace(/^_|_$/g, '').toUpperCase() || 'UNNAMED';
-      p = DB.params.find(x => x.code === code);
-      if (p) p.aliases.push(normAlias(col.name));
-      else { p = {code, name: col.name, unit: col.unit, min: null, max: null, type: isNum ? 'float' : 'text', aliases: [normAlias(col.name)]}; DB.params.push(p); nNew++; }
-    }
-    if (!p) unmapped.push(col.name);
-    let f = 1, o = 0, unit = col.unit, unitBad = false;
-    if (p && !p.unit && col.unit) p.unit = col.unit;      // chưa có đơn vị chuẩn: lấy đơn vị lần nhập đầu tiên
-    if (p && p.unit && col.unit && p.unit !== col.unit) {
-      const k = DB.conv[col.unit + '>' + p.unit];
-      if (k) { [f, o] = k; unit = p.unit; }
-      else { unitBad = true; I('ERROR', 'unit', `Thiếu quy tắc đổi đơn vị ${col.unit} → ${p.unit}. Giá trị giữ đơn vị ${col.unit} và bị đánh dấu lỗi, không đưa vào thống kê`, col.name, nR - miss); }
-    } else if (p && p.unit) unit = p.unit;
-    const Q = new Uint8Array(nR); const keep = new Map(); let out = 0, firstOut = -1;
-    for (let i = 0; i < nR; i++) {
-      if (raw[i] === null) { Q[i] = 3; continue; }      // 3 = ô trống (không lưu)
-      if (isNaN(num[i])) { Q[i] = p && p.type === 'text' ? 0 : 2; keep.set(i, raw[i]); continue; }
-      if (Math.abs(num[i]) > 9007199254740992) keep.set(i, raw[i]); // > 2^53: giữ chuỗi gốc
-      num[i] = num[i] * f + o;
-      if (unitBad) { Q[i] = 2; continue; }                // sai đơn vị: không so sánh, không thống kê
-      if (p && ((p.min != null && num[i] < p.min) || (p.max != null && num[i] > p.max))) { Q[i] = 1; out++; if (firstOut < 0) firstOut = i; }
-    }
-    if (out) I('WARN', 'out_of_range', `${out} giá trị ngoài ngưỡng [${p.min ?? '–'}, ${p.max ?? '–'}] ${p.unit || ''} (dòng đầu: ${firstOut + 1})`, col.name, out);
-    // lưu (bảng dài, nối nhiều file vào cùng lần thử)
-    const key = p ? (unitBad ? `${p.code} [${col.unit}]` : p.code) : col.name;
-    const idx = []; for (let i = 0; i < nR; i++) if (Q[i] !== 3) idx.push(i);
-    nVals += idx.length;
-    const ser = S.series[key] || (S.series[key] = {unit, t: [], v: [], q: [], raw: new Map(), file: [], row: []});
-    const base = ser.t.length;
-    idx.forEach((i, j) => { ser.t.push(T[i]); ser.v.push(num[i]); ser.q.push(Q[i]); ser.file.push(name); ser.row.push(i + 1); if (keep.has(i)) ser.raw.set(base + j, keep.get(i)); });
+// ---------- Đăng nhập ----------
+let USERS = [], lgPick = null;
+async function showLogin() {
+  ME = null; const L = $('login'); L.classList.remove('off', 'pick', 'setup'); lgPick = null;
+  $('lgAv').textContent = '?'; $('lgMsg').textContent = '';
+  const me = await fetch('/api/me').then(r => r.json()).catch(() => ({}));
+  if (me.need_setup) {
+    L.classList.add('setup'); $('lgName').textContent = 'Chào mừng';
+    $('lgRole').textContent = 'Lần chạy đầu tiên: tạo tài khoản quản trị'; setTimeout(() => $('suPw').focus(), 100); return;
   }
-  if (unmapped.length) I('INFO', 'unmapped', `${unmapped.length} cột chưa ánh xạ: ${unmapped.slice(0, 15).join(', ')}${unmapped.length > 15 ? ' ...' : ''}`, null, unmapped.length);
-  let tmin = Infinity, tmax = -Infinity; for (const t of T) if (!isNaN(t)) { if (t < tmin) tmin = t; if (t > tmax) tmax = t; }
-  S.start = Math.min(S.start, tmin); S.end = Math.max(S.end, tmax);
-  const F = {id: DB.files.length + 1, unmapped: unmapped.length, mapped: nC - (tc >= 0 ? 1 : 0) - unmapped.length, tcol: tc >= 0 ? cols[tc].name : null, name, session: sessCode, rows: nR, cols: nC, vals: nVals, meta: parsed.meta, issues, nNew, ms: performance.now() - t0, at: new Date()};
-  DB.files.push(F); S.files.push(F.id); if (hash) DB.hashes.add(hash);
-  audit('Nhập file', `${name} → ${sessCode}: ${nR.toLocaleString('vi-VN')} dòng x ${nC} cột, ${nVals.toLocaleString('vi-VN')} giá trị`);
-  return F;
+  $('lgName').textContent = 'Chọn tài khoản'; $('lgRole').textContent = 'Chọn tài khoản ở góc dưới bên trái';
+  USERS = await fetch('/api/login_users').then(r => r.json()).catch(() => []);
+  $('lgUsers').innerHTML = USERS.map(u => `<button type="button" data-u="${esc(u.username)}"><i>${esc(ini(u))}</i><span>${esc(u.name)}<small>${esc(u.username)} · ${ROLE_LBL[u.role] || u.role}</small></span></button>`).join('');
+  if (USERS.length === 1) pickUser(USERS[0]);
+}
+function pickUser(u) {
+  lgPick = u; const L = $('login');
+  L.classList.remove('pick'); void L.offsetWidth;            // chạy lại hiệu ứng mỗi lần chọn
+  $('lgAv').textContent = ini(u); $('lgName').textContent = u.name; $('lgRole').textContent = `${u.username} · ${ROLE_LBL[u.role] || u.role}`;
+  $('lgMsg').textContent = ''; $('lgPw').value = ''; $('lgPw').type = 'password';
+  L.classList.toggle('nopw', !!u.no_password);                 // viewer: vào thẳng, không cần mật khẩu
+  L.classList.add('pick');
+  $('lgUsers').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.u === u.username));
+  setTimeout(() => (u.no_password ? L.querySelector('.lggo') : $('lgPw')).focus(), 150);
+}
+$('lgUsers').addEventListener('click', e => { const b = e.target.closest('button[data-u]'); if (b) pickUser(USERS.find(u => u.username === b.dataset.u)); });
+function loginFail(msg) {
+  $('lgMsg').textContent = msg; const B = $('lgBox'); B.classList.remove('shake'); void B.offsetWidth; B.classList.add('shake');
+}
+$('lgForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!lgPick) return;
+  try { const r = await api('/api/login', {body: {username: lgPick.username, password: $('lgPw').value}}); enterApp(r); }
+  catch (err) { loginFail(err.message === 'Sai tài khoản hoặc mật khẩu' ? 'Mật khẩu không đúng. Hãy thử lại.' : err.message); $('lgPw').select(); }
+});
+$('setupForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('suPw').value !== $('suPw2').value) return loginFail('Hai lần nhập mật khẩu không khớp');
+  try { enterApp(await api('/api/setup', {body: {username: $('suUser').value.trim(), password: $('suPw').value}})); }
+  catch (err) { loginFail(err.message); }
+});
+// Nút con mắt: giữ để xem mật khẩu, thả ra thì ẩn (giống Windows 10)
+$('lgEye').addEventListener('pointerdown', e => { e.preventDefault(); $('lgPw').type = 'text'; });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('lgEye').addEventListener(ev, () => $('lgPw').type = 'password'));
+function tick() { const d = new Date(); $('lgTime').textContent = d.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}); $('lgDate').textContent = d.toLocaleDateString('vi-VN', {weekday: 'long', day: 'numeric', month: 'long'}); }
+tick(); setInterval(tick, 15000);
+// Báo cho chương trình biết trang còn mở (khi chạy bằng trình duyệt, đóng trang là chương trình tự thoát)
+const ping = () => fetch('/api/ping', {method: 'POST'}).catch(() => {}); ping(); setInterval(ping, 15000);
+
+function enterApp(r) {
+  ME = r.user; $('lgPw').value = ''; $('login').classList.add('off');
+  $('uName').textContent = `${ME.name} · ${ROLE_LBL[ME.role]}`; $('uIni').textContent = ini(ME);
+  $('uMenuHead').textContent = `${ME.username} · ${ROLE_LBL[ME.role]}`;
+  $('mPw').hidden = ME.role === 'viewer';                       // viewer không dùng mật khẩu
+  $('dbLbl').textContent = r.db ? 'SQLite: ' + r.db.replace(/^sqlite:\/\/\//, '') : 'Máy chủ: ' + location.host;
+  $('dataNote').textContent = r.server ? `Máy chủ LAN · dữ liệu lưu tại ${location.hostname}.` : 'Bản 1 · dữ liệu lưu trên máy này.';
+  $('mData').hidden = !r.local;                                 // mở thư mục chỉ có nghĩa khi ngồi tại máy chủ
+  $('bPick').hidden = $('bBkPick').hidden = !!r.server;
+  $('sDir').placeholder = r.server ? 'Đường dẫn trên máy chủ, vd D:\\LOG' : 'vd D:\\LOG';
+  applyRole(); refreshStatus(); route();
+}
+function applyRole() {
+  document.querySelectorAll('[data-perm]').forEach(e => { if (e.tagName === 'A') e.hidden = !can(e.dataset.perm); else e.disabled = !can(e.dataset.perm); });
+  document.querySelectorAll('[data-noperm]').forEach(e => e.hidden = can(e.dataset.noperm));
+  $('drop').classList.toggle('off', !can('import'));
 }
 
-// ---------- Dữ liệu mẫu ----------
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
-function sampleCSV(nRows, nCols, shift, start, sep) {
-  const pad = n => String(n).padStart(2, '0');
-  const head = ['Timestamp', 'Engine Temp [degF]', 'Oil Pressure (bar)', 'Speed [rpm]', 'Counter_ID', 'Status'];
-  for (let i = 0; i < nCols - 6; i++) head.push(`CH${String(i).padStart(3, '0')} [V]`);
-  const out = [head.join(sep)]; const t0 = start.getTime();
-  for (let r = 0; r < nRows; r++) {
-    const d = new Date(t0 + r * 1000);
-    const ts = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-    const warm = 1 - Math.exp(-r / (nRows / 5));
-    const row = [ts, (120 + (60 + shift) * warm + gauss() * 2).toFixed(2), (3.2 + .8 * warm + shift / 60 + gauss() * .08).toFixed(3), (3000 + gauss() * 40).toFixed(0), (10n ** 20n + BigInt(r)).toString(), rnd() < .8 ? 'RUN' : 'IDLE'];
-    for (let i = 0; i < nCols - 6; i++) row.push((i % 10 + gauss()).toFixed(4));
-    if (r === Math.floor(nRows * .3)) row[1] = '999';
-    if (r === Math.floor(nRows * .4)) row[2] = '';
-    if (r === Math.floor(nRows * .5)) row[3] = 'ERR';
-    out.push(row.join(sep));
-    if (r === 50) out.push(row.join(sep));
+// ---------- Menu tài khoản ----------
+$('bUser').addEventListener('click', e => { e.stopPropagation(); $('uMenu').hidden = !$('uMenu').hidden; });
+document.addEventListener('click', e => { if (!e.target.closest('#uMenu')) $('uMenu').hidden = true; });
+$('mOut').addEventListener('click', safe(async () => { await api('/api/logout', {body: {}}); showLogin(); }));
+$('mData').addEventListener('click', safe(async () => { const r = await api('/api/open_folder', {body: {}}); toast('Thư mục dữ liệu: ' + r.path); }));
+$('mPw').addEventListener('click', safe(async () => {
+  const v = await dialog('Đổi mật khẩu', `<label for="pwOld">Mật khẩu hiện tại</label><input id="pwOld" type="password"><label for="pwNew" style="margin-top:8px">Mật khẩu mới</label><input id="pwNew" type="password"><label for="pwNew2" style="margin-top:8px">Nhập lại</label><input id="pwNew2" type="password">`, 'Đổi');
+  if (!v) return; if (v.pwNew !== v.pwNew2) return toast('Hai lần nhập mật khẩu mới không khớp');
+  toast((await api('/api/password', {body: {old: v.pwOld, new: v.pwNew}})).msg);
+}));
+
+// ---------- Điều hướng ----------
+const VIEWS = [...document.querySelectorAll('section[data-v]')].map(s => s.dataset.v);
+const LOADERS = {};                 // hàm nạp dữ liệu khi mở từng mục
+function route() {
+  if (!ME) return;
+  let v = location.hash.slice(1);
+  if (!VIEWS.includes(v) || document.querySelector(`nav a[href="#${v}"]`)?.hidden) v = 'lapghep';
+  document.querySelectorAll('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === v));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + v));
+  $('tview').textContent = document.querySelector(`nav a[href="#${v}"]`)?.textContent || '';
+  $('main').scrollTop = 0;
+  safe(LOADERS[v] || (() => {}))();
+}
+window.addEventListener('hashchange', route);
+async function refreshStatus() {
+  const s = await api('/api/summary').catch(() => null); if (!s) return;
+  $('flow').innerHTML = [[s.files, 'file log'], [s.rows, 'dòng đã đọc'], [s.issues, 'lỗi, cảnh báo'], [s.params, 'thông số'], [s.values, 'giá trị trong CSDL'], [s.sessions, 'lần thử'], [s.components, 'thành phần']]
+    .map(([n, l]) => `<span><b>${Number(n || 0).toLocaleString('vi-VN')}</b> ${l}</span>`).join('');
+}
+// Mở thư mục chứa file trong File Explorer
+async function openFolder(path) { await safe(api)('/api/open_folder', {body: {path}}); }
+async function exportTo(url) {
+  const r = await api(url); toast(r.msg, 8000);
+  if (!r.url) return openFolder(r.path);
+  const a = document.createElement('a'); a.href = r.url; a.download = ''; document.body.append(a); a.click(); a.remove();   // máy chủ LAN: tải về máy này
+}
+
+// ---------- Cấu hình lắp ghép ----------
+let aSel = null, aParam = '';
+LOADERS.lapghep = async () => {
+  const comps = await api('/api/components');
+  $('aList').innerHTML = comps.map(c => `<option value="${esc(c)}">`).join('');
+  if (!$('aDate').value) $('aDate').value = today();
+  if (!$('eDate').value) $('eDate').value = today();
+  if (!$('aCode').value && comps.length) $('aCode').value = comps.find(c => /^DC/i.test(c)) || comps[0];
+  await renderAsm();
+};
+async function renderAsm() {
+  const code = $('aCode').value.trim().toUpperCase();
+  if (!code) { $('aFlow').innerHTML = ''; $('aPanel').innerHTML = '<p class="note">Nhập mã thành phần.</p>'; return; }
+  const root = await api(`/api/asm?code=${encodeURIComponent(code)}&at=${$('aDate').value}`);
+  if (!aSel || ![...root.chain, ...root.kids].includes(aSel)) aSel = code;
+  const node = (c, cls = '') => `<button class="anode ${cls} ${c === aSel ? 'sel' : ''}" data-c="${esc(c)}"><small>${esc(c.replace(/\d.*$/, ''))}</small><b>${esc(c)}</b><span>${root.counts[c] ?? 0} lần thử</span></button>`;
+  const kids = root.kids.length ? `<div class="acol">${root.kids.map(k => node(k)).join('')}</div><span class="aar">→</span>` : '';
+  $('aFlow').innerHTML = kids + root.chain.map((c, i) => node(c, i === 0 ? 'root' : '')).join('<span class="aar">→</span>');
+  const d = aSel === code ? root : await api(`/api/asm?code=${encodeURIComponent(aSel)}&at=${$('aDate').value}`);
+  if (!d.params.includes(aParam)) aParam = d.param;
+  const d2 = d.param === aParam ? d : await api(`/api/asm?code=${encodeURIComponent(aSel)}&at=${$('aDate').value}&param=${encodeURIComponent(aParam)}`);
+  if (eOp !== 'move') $('eChild').value = aSel;
+  safe(loadEdit)();
+  // Lịch sử lắp ghép dạng dòng thời gian
+  const H = d2.history, t = s => s ? new Date(s.replace(' ', 'T')).getTime() : Date.now();
+  let tl = '<p class="note">Chưa có lịch sử lắp ghép.</p>';
+  if (H.length) {
+    const t0 = Math.min(...H.map(h => t(h.tu_ngay))), t1 = Math.max(Date.now(), ...H.map(h => t(h.den_ngay))), W = x => ((x - t0) / (t1 - t0 || 1) * 100).toFixed(2);
+    const ticks = d2.stats.map(s => s.started_at).filter(Boolean).map(s => `<em style="left:${W(t(s))}%"></em>`).join('');
+    tl = `<div class="tl">${H.map(h => `<div><span>${h.thanh_phan === aSel ? 'Lắp vào' : 'Chứa'} <b>${esc(h.thanh_phan === aSel ? h.lap_vao : h.thanh_phan)}</b></span><i><i class="${h.den_ngay ? '' : 'open'}" style="left:${W(t(h.tu_ngay))}%;width:${(W(t(h.den_ngay)) - W(t(h.tu_ngay))).toFixed(2)}%"></i>${ticks}</i><span class="note">${esc((h.tu_ngay || '').slice(0, 10))} → ${esc(h.den_ngay ? h.den_ngay.slice(0, 10) : 'nay')}${h.nguoi_cap_nhat ? ' · ' + esc(h.nguoi_cap_nhat) : ''}</span></div>`).join('')}</div><p class="note">Thanh xanh là đang lắp. Vạch nhỏ là thời điểm các lần thử.</p>`;
   }
-  return out.join('\n');
+  const st = d2.stats, mx = Math.max(...st.map(s => Math.abs(s.mean || 0)), 1e-9);
+  $('aPanel').innerHTML = `<div class="apanel"><h2>${esc(aSel)}</h2>
+    <p>${d2.parent ? `Đang lắp vào <b>${esc(d2.parent)}</b>.` : 'Hiện không lắp vào thành phần nào.'}</p>
+    <h3>Lịch sử lắp ghép</h3>${tl}
+    <h3>Data thử nghiệm</h3>
+    ${d2.params.length ? `<div style="max-width:360px"><label for="aParam">Thông số</label><select id="aParam">${d2.params.map(p => `<option ${p === aParam ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
+    <div class="bars" style="margin-top:12px">${st.map((s, i) => `<div><b title="${esc(s.session)}">${esc(s.session)}</b><i class="${i === st.length - 1 ? 'first' : ''}" style="width:${(Math.abs(s.mean || 0) / mx * 100).toFixed(1)}%"></i><span>${fmt(s.mean)} ${esc(s.unit || '')}</span></div>`).join('')}</div>
+    ${table([['session', 'Lần thử'], ['started_at', 'Bắt đầu', r => esc((r.started_at || '').slice(0, 16))], ['chain', 'Cấu hình lúc thử'], ['n', 'Số giá trị'], ['min', 'Min'], ['max', 'Max'], ['mean', 'Trung bình'], ['std', 'Độ lệch chuẩn']], st)}`
+    : '<p class="note">Chưa có lần thử nào gắn với thành phần này.</p>'}</div>`;
+  $('aParam')?.addEventListener('change', e => { aParam = e.target.value; safe(renderAsm)(); });
 }
-function seedDemo() {
-  const runs = [['RUN1', 0, new Date(2026, 0, 10, 8), ';'], ['RUN2', 4, new Date(2026, 2, 15, 9), '\t'], ['RUN3', 9, new Date(2026, 5, 1, 10), ',']];
-  runs.forEach(([code, shift, d, sep]) => ingest(`${code.toLowerCase()}_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}.csv`, parseText(sampleCSV(1800, 26, shift, d, sep)), code, 'ENG-01', 'Thử nghiệm', true));
-  ingest('bao_duong_eng02.dat', parseText('# ENG-02 maintenance log\nTime Volt[V] Curr[mA] Oil_Press[psi]\n' + Array.from({length: 600}, (_, i) => `2026-04-02T07:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')} ${(24 + gauss() * .2).toFixed(2)} ${(500 + gauss() * 10).toFixed(0)} ${(58 + gauss()).toFixed(1)}`).join('\n')), 'MT1', 'ENG-02', 'Bảo dưỡng', true);
+$('aFlow').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { aSel = b.dataset.c; safe(renderAsm)(); } });
+let aT; $('aCode').addEventListener('input', () => { clearTimeout(aT); aT = setTimeout(() => { aSel = null; safe(renderAsm)(); }, 400); });
+$('aDate').addEventListener('change', () => safe(renderAsm)());
+// ----- Cập nhật lắp ghép: chèn, thay, tháo, lắp/chuyển -----
+let eOp = 'insert', eSel = null, eFull = [];
+// Lấy chuỗi đầy đủ tại ngày áp dụng (khác ngày tra cứu ở trên)
+async function loadEdit() {
+  const code = $('aCode').value.trim().toUpperCase();
+  eFull = code && $('eDate').value ? (await api(`/api/asm?code=${encodeURIComponent(code)}&at=${$('eDate').value}`)).full : [];
+  renderEdit();
 }
+// Chuỗi dự kiến sau thao tác, để hiện dòng Trước/Sau
+function eAfter(ch) {
+  const x = $('eNew').value.trim().toUpperCase() || '?', tgt = $('eTarget').value;
+  if (eOp === 'insert') { const b = ($('eGap').value || '').split('|')[1], i = ch.indexOf(b); return i < 0 ? ch.map(c => ({c})) : [...ch.slice(0, i).map(c => ({c})), {c: x, st: 'new'}, ...ch.slice(i).map(c => ({c}))]; }
+  if (eOp === 'replace') return ch.flatMap(c => c === tgt ? [{c: x, st: 'new'}] : [{c}]);
+  if (eOp === 'remove') return ch.filter(c => c !== tgt).map(c => ({c}));
+  return ch.map(c => ({c}));
+}
+function renderEdit() {
+  const ch = eFull, gaps = ch.slice(0, -1).map((a, i) => `${a}|${ch[i + 1]}`);
+  const g0 = gaps.includes($('eGap').value) ? $('eGap').value : gaps[0];
+  $('eGap').innerHTML = gaps.map(v => `<option value="${esc(v)}" ${v === g0 ? 'selected' : ''}>${esc(v.replace('|', ' và '))}</option>`).join('');
+  const tv = ch.includes(eSel) ? eSel : ch.includes($('eTarget').value) ? $('eTarget').value : ch[0];
+  $('eTarget').innerHTML = ch.map(c => `<option ${c === tv ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  document.querySelectorAll('.eops button').forEach(b => b.classList.toggle('on', b.dataset.op === eOp));
+  document.querySelectorAll('#aEdit [data-for]').forEach(d => d.hidden = !d.dataset.for.split(' ').includes(eOp));
+  const gap = $('eGap').value, tgt = $('eTarget').value, pick = eOp === 'replace' || eOp === 'remove';
+  $('eChain').innerHTML = ch.length ? ch.map((c, i) => `<button class="echip ${pick && c === tgt ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>` + (i < ch.length - 1 ? `<button class="eplus ${eOp === 'insert' && gap === c + '|' + ch[i + 1] ? 'on' : ''}" data-gap="${esc(c + '|' + ch[i + 1])}" aria-label="Chèn giữa ${esc(c)} và ${esc(ch[i + 1])}" title="Chèn giữa ${esc(c)} và ${esc(ch[i + 1])}">+</button>` : '')).join('') + `<span class="note" style="margin-left:8px">${ch.length} cấp</span>` : '<span class="note">Tra một mã ở trên để xem chuỗi. Mã chưa có thì dùng Lắp / chuyển.</span>';
+  if (eOp === 'move' || !ch.length) { $('eCmp').innerHTML = ''; return; }
+  const chips = arr => arr.map(o => `<span class="echip ${o.st || ''}">${esc(o.c)}</span>`).join('<span class="earr">→</span>');
+  $('eCmp').innerHTML = `<div><em>Trước</em>${chips(ch.map(c => ({c, st: pick && c === tgt ? 'gone' : ''})))}</div><div><em>Sau</em>${chips(eAfter(ch))}</div>`;
+}
+$('eChain').addEventListener('click', e => {
+  const g = e.target.closest('[data-gap]'), c = e.target.closest('.echip[data-c]');
+  if (g) { eOp = 'insert'; renderEdit(); $('eGap').value = g.dataset.gap; renderEdit(); $('eNew').focus(); }
+  else if (c) { eSel = c.dataset.c; if (eOp !== 'replace' && eOp !== 'remove') eOp = 'replace'; renderEdit(); if (eOp === 'replace') $('eNew').focus(); }
+});
+document.querySelector('.eops').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; eOp = b.dataset.op; $('eMsg').textContent = ''; if (eOp === 'move' && !$('eChild').value) $('eChild').value = aSel || ''; renderEdit(); });
+['eGap', 'eTarget', 'eNew'].forEach(id => $(id).addEventListener('input', () => { if (id === 'eTarget') eSel = $('eTarget').value; renderEdit(); }));
+$('eDate').addEventListener('change', () => safe(loadEdit)());
+$('bAsm').addEventListener('click', safe(async () => {
+  const b = {op: eOp, date: $('eDate').value};
+  if (eOp === 'insert') { [b.lower, b.upper] = ($('eGap').value || '').split('|'); b.new = $('eNew').value; }
+  else if (eOp === 'replace') { b.target = $('eTarget').value; b.new = $('eNew').value; }
+  else if (eOp === 'remove') b.target = $('eTarget').value;
+  else { b.child = $('eChild').value; b.parent = $('eParent').value; }
+  const r = await api('/api/asm', {body: b});
+  $('eMsg').textContent = r.msg; toast(r.msg); $('eParent').value = ''; $('eNew').value = ''; eSel = null;
+  await LOADERS.lapghep(); refreshStatus();
+}));
 
-// ---------- Hiển thị ----------
-function renderFlow() {
-  const nVals = DB.files.reduce((a, f) => a + f.vals, 0);
-  const nIss = DB.files.reduce((a, f) => a + f.issues.filter(i => i.level !== 'INFO').length, 0);
-  const items = [[DB.files.length, 'file log'], [DB.files.reduce((a, f) => a + f.rows, 0), 'dòng đã đọc'], [nIss, 'lỗi, cảnh báo', 1], [DB.params.length, 'thông số chuẩn'], [nVals, 'giá trị trong CSDL'], [DB.sessions.length, 'lần thử'], [new Set(DB.sessions.map(s => s.eq)).size, 'thiết bị']];
-  $('flow').innerHTML = items.map(([n, l, hot]) => `<span class="${hot ? 'hot' : ''}"><b>${n >= 1e6 ? (n / 1e6).toLocaleString('vi-VN', {maximumFractionDigits: 1}) + ' tr' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n}</b> ${l}</span>`).join('');
+// ---------- Quét động cơ, Update ----------
+let SCAN = null;                    // {scan_id, engine, rows}
+LOADERS.quet = async () => { if (!SCAN) renderScan(); };
+$('bPick').addEventListener('click', safe(async () => { const r = await api('/api/pick_folder', {body: {}}); if (r.folder) $('sDir').value = r.folder; }));
+$('bScan').addEventListener('click', safe(async () => {
+  $('sMsg').textContent = 'Đang quét…';
+  try { SCAN = await api('/api/scan', {body: {engine: $('sEng').value, folder: $('sDir').value}}); }
+  finally { $('sMsg').textContent = ''; }
+  renderScan(); refreshStatus();
+}));
+function renderScan() {
+  const R = SCAN?.rows || [], c = f => R.filter(f).length;
+  const pend = c(r => r.status === 'pending');
+  $('sKpi').innerHTML = SCAN ? [[R.length, 'file khớp đúng mã'], [c(r => r.status === 'exists'), 'đã có trong DB'], [pend, 'đủ điều kiện, chờ Update'], [c(r => r.status === 'saved'), 'vừa lưu'], [c(r => r.status === 'fail'), 'không đạt, bỏ qua']]
+    .map(([n, l], i) => `<div><b class="big" ${i === 2 && n ? 'style="color:var(--red)"' : i === 4 && n ? 'style="color:var(--err)"' : ''}>${n}</b><span>${l}</span></div>`).join('') : '';
+  const DB = {exists: 'Có', pending: 'Chưa', fail: 'Chưa', saved: '<span class="ok">Vừa lưu</span>'};
+  $('sTbl').innerHTML = !SCAN ? '<p class="note">Chưa quét.</p>' : table([
+    ['rel', 'Path', r => `<span class="pathcell">${esc(r.rel)}</span>`],
+    ['tag', 'Tag động cơ', r => r.status === 'pending' ? `<select data-tag="${r.i}" ${can('scan') ? '' : 'disabled'}>${r.conflict && !r.tag ? '<option value="">Chọn tag…</option>' : ''}${r.candidates.map(t => `<option ${t === r.tag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${r.conflict ? '<div class="note perm">Path hoặc đầu file có mã khác, hãy chọn đúng tag</div>' : ''}` : esc(r.tag || '')],
+    ['chain', 'Cấu hình lúc thử', r => r.chain?.length ? esc(r.chain.join(' → ')) : '<span class="note">—</span>'],
+    ['first_ts', 'Bắt đầu', r => esc(r.first_ts || '')],
+    ['reasons', 'Kiểm tra điều kiện', r => r.status === 'fail' ? `<span class="q2">${esc(r.reasons.join('; '))}</span>` : 'Đạt'],
+    ['status', 'Có trong DB', r => DB[r.status] || esc(r.status)],
+    ['i', 'Thao tác', r => r.status === 'pending' ? `<button class="sm" data-up="${r.i}" ${can('scan') && r.tag ? '' : 'disabled'}>Update</button>` : ''],
+  ], R, {empty: `Không có file nào có mã ${esc(SCAN.engine)} trong path.`});
+  $('bUpAll').disabled = !can('scan') || !R.some(r => r.status === 'pending' && r.tag);
+  const bad = R.filter(r => r.status === 'fail');
+  $('sErr').innerHTML = !SCAN ? '<p class="note">Chưa có.</p>' : table([['rel', 'File', r => `<span class="pathcell">${esc(r.path)}</span>`], ['reasons', 'Lý do', r => esc(r.reasons.join('; '))]], bad, {empty: 'Không có file lỗi.'});
+  $('bCopyErr').disabled = $('bRepErr').disabled = !bad.length;
 }
-const dt = t => isFinite(t) ? new Date(t).toLocaleString('vi-VN', {hour12: false}) : '–';
-function renderSessions() {
-  $('sessTbl').innerHTML = `<table class="stack"><thead><tr><th>Lần thử</th><th>Thiết bị</th><th>Loại</th><th>Bắt đầu</th><th>Kết thúc</th><th>File</th><th>Thông số</th>${can('delete') ? '<th></th>' : ''}</tr></thead><tbody>${DB.sessions.map(s => `<tr><td><b>${esc(s.code)}</b></td><td>${esc(s.eq)}</td><td>${esc(s.type)}</td><td>${dt(s.start)}</td><td>${dt(s.end)}</td><td class="n">${s.files.length}</td><td class="n">${Object.keys(s.series).length}</td>${can('delete') ? `<td><button class="alt sm" data-del="${esc(s.code)}">Xóa</button></td>` : ''}</tr>`).join('')}</tbody></table>`;
+$('sTbl').addEventListener('change', safe(async e => {
+  const s = e.target.closest('select[data-tag]'); if (!s) return;
+  const r = SCAN.rows[+s.dataset.tag]; r.tag = s.value || null;
+  // Tag đổi thì cấu hình lắp ghép lúc thử cũng đổi theo
+  r.chain = r.tag && r.first_ts ? (await api('/api/chain', {body: {tag: r.tag, date: r.first_ts}})).chain : [];
+  renderScan();
+}));
+async function doUpdate(idx) {
+  // Gửi từng file một: thấy được tiến độ và trình duyệt không ngắt vì chờ quá lâu
+  const res = [], todo = idx.map(i => ({i, tag: SCAN.rows[i].tag})), scan_id = SCAN.scan_id;
+  try {
+    for (const it of todo) {
+      $('sMsg').textContent = `Đang lưu ${res.length + 1}/${todo.length}…`;
+      try { res.push(...(await api('/api/update', {body: {scan_id, items: [it]}})).results); }
+      catch (e) { if (!ME) throw e; res.push({i: it.i, ok: false, msg: e.message}); }
+    }
+  } finally { $('sMsg').textContent = ''; }
+  let ok = 0; const msgs = [];
+  res.forEach(x => { const r = SCAN.rows[x.i]; if (x.ok) { r.status = 'saved'; r.tag = x.tag; ok++; } else msgs.push(`${r.rel}: ${x.msg}`); });
+  renderScan(); refreshStatus();
+  toast(`Đã lưu ${ok}/${res.length} file vào DB` + (msgs.length ? `. Không lưu: ${msgs.join(' | ')}` : ''), 8000);
 }
-function renderIssues() {
-  const sel = $('kFile'); const cur = sel.value;
-  sel.innerHTML = DB.files.map(f => `<option value="${f.id}">${esc(f.name)} (${esc(f.session)})</option>`).join('');
-  if (cur && DB.files.some(f => f.id == cur)) sel.value = cur; else sel.value = DB.files.at(-1)?.id;
-  const f = DB.files.find(x => x.id == sel.value); if (!f) { $('kOut').innerHTML = '<p>Chưa có file.</p>'; return; }
-  const ord = {ERROR: 0, WARN: 1, INFO: 2};
-  const c = l => f.issues.filter(i => i.level === l).length;
-  $('kOut').innerHTML = `<div class="kpis"><div><b class="big">${f.rows.toLocaleString('vi-VN')}</b><span>dòng x ${f.cols} cột</span></div><div><b class="big" style="color:var(--err)">${c('ERROR')}</b><span>lỗi</span></div><div><b class="big" style="color:var(--amber)">${c('WARN')}</b><span>cảnh báo</span></div><div><b class="big">${c('INFO')}</b><span>thông tin</span></div><div><b class="big">${Math.round(f.ms)} ms</b><span>thời gian xử lý</span></div></div>
-  <p class="note">Phân cách: ${esc(f.meta.sep ?? '–')}${f.meta.sheet ? ', sheet ' + esc(f.meta.sheet) : ''}. Thông số mới tạo: ${f.nNew}.</p>
-  <table class="stack"><thead><tr><th>Mức</th><th>Quy tắc</th><th>Cột</th><th>Số lượng</th><th>Mô tả</th></tr></thead><tbody>${[...f.issues].sort((a, b) => ord[a.level] - ord[b.level]).map(i => `<tr><td><span class="tag ${i.level}">${i.level}</span></td><td>${esc(i.rule)}</td><td>${esc(i.col ?? '')}</td><td class="n">${i.count.toLocaleString('vi-VN')}</td><td>${esc(i.msg)}</td></tr>`).join('') || '<tr><td colspan="5">Không phát hiện vấn đề.</td></tr>'}</tbody></table>`;
-}
-function allKeys(eq) { const k = new Set(); DB.sessions.filter(s => !eq || s.eq === eq).forEach(s => Object.keys(s.series).forEach(x => k.add(x))); return [...k].sort((a, b) => (a.startsWith('CH') - b.startsWith('CH')) || a.localeCompare(b)); }
-function fillSelect(sel, opts, keep) { const cur = sel.value; sel.innerHTML = opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(''); if (opts.some(o => o[0] === cur)) sel.value = cur; else if (keep && opts.some(o => o[0] === keep)) sel.value = keep; }
-const qOn = new Set();
-function stats(ser, good) {
-  // Hai lượt: lượt 1 tính trung bình, lượt 2 cộng (x - mean)^2. Không dùng sumsq - n*mean^2
-  // vì mất chính xác khi giá trị lớn so với độ phân tán (vd bộ đếm 10^20), giống query.stats bản Python.
-  const ok = i => { const v = ser.v[i], q = ser.q[i]; return isFinite(v) && q !== 2 && !(good && q !== 0); };
-  let n = 0, s = 0, mn = Infinity, mx = -Infinity;
-  for (let i = 0; i < ser.v.length; i++) { if (!ok(i)) continue; const v = ser.v[i]; n++; s += v; if (v < mn) mn = v; if (v > mx) mx = v; }
-  const mean = n ? s / n : NaN; let ss = 0;
-  for (let i = 0; i < ser.v.length; i++) if (ok(i)) { const d = ser.v[i] - mean; ss += d * d; }
-  const sd = n > 1 ? Math.sqrt(ss / (n - 1)) : NaN;
-  return {n, min: n ? mn : NaN, max: n ? mx : NaN, mean, sd, bad: ser.q.filter(q => q === 1 || q === 2).length};
-}
-function renderQuery() {
-  const eqs = [...new Set(DB.sessions.map(s => s.eq))];
-  fillSelect($('qEq'), [['', 'Tất cả'], ...eqs.map(e => [e, e])]);
-  const eq = $('qEq').value;
-  const keys = allKeys(eq);
-  fillSelect($('qParam'), keys.map(k => [k, k]), 'ENGINE_TEMP');
-  const key = $('qParam').value; const good = $('qGood').value === '1';
-  const sess = DB.sessions.filter(s => (!eq || s.eq === eq) && s.series[key]);
-  if (!qOn.size || ![...qOn].some(c => sess.some(s => s.code === c))) sess.forEach(s => qOn.add(s.code));
-  $('qSess').innerHTML = sess.map(s => `<button class="${qOn.has(s.code) ? '' : 'alt'}" data-s="${esc(s.code)}" aria-pressed="${qOn.has(s.code)}">${esc(s.code)}</button>`).join('');
-  const on = sess.filter(s => qOn.has(s.code));
-  const st = on.map(s => ({s, r: stats(s.series[key], good)}));
-  const unit = on[0]?.series[key].unit || '';
-  const all = st.reduce((a, {r}) => ({n: a.n + r.n, min: Math.min(a.min, r.min), max: Math.max(a.max, r.max), bad: a.bad + r.bad}), {n: 0, min: Infinity, max: -Infinity, bad: 0});
-  const last = st.at(-1)?.r;
-  $('qKpi').innerHTML = [[fmt(last?.mean), `Trung bình lần mới nhất (${esc(unit)})`], [fmt(all.min), 'Min'], [fmt(all.max), 'Max'], [all.n.toLocaleString('vi-VN'), 'giá trị dùng để tính'], [all.bad.toLocaleString('vi-VN'), 'giá trị bị đánh dấu']].map(([b, l]) => `<div><b class="big">${b}</b><span>${l}</span></div>`).join('');
-  $('qStats').innerHTML = `<table class="stack"><thead><tr><th>Lần thử</th><th>Thiết bị</th><th>Đơn vị</th><th>N</th><th>Min</th><th>Max</th><th>Average</th><th>Std</th></tr></thead><tbody>${st.map(({s, r}) => `<tr><td><b>${esc(s.code)}</b></td><td>${esc(s.eq)}</td><td>${esc(s.series[key].unit ?? '')}</td><td class="n">${r.n.toLocaleString('vi-VN')}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.max)}</td><td class="n">${fmt(r.mean)}</td><td class="n">${fmt(r.sd)}</td></tr>`).join('')}</tbody></table>`;
-  renderQuery.csv = ['session,equipment,parameter,unit,n,min,max,mean,std', ...st.map(({s, r}) => [s.code, s.eq, key, s.series[key].unit ?? '', r.n, r.min, r.max, r.mean, r.sd].join(','))].join('\n');
-  // bảng giá trị
-  const s0 = on[0];
-  if (s0) {
-    const ser = s0.series[key]; const n = Math.min(50, ser.v.length);
-    $('qRows').innerHTML = `<table class="stack"><thead><tr><th>Dòng</th><th>Thời gian</th><th>Giá trị chuẩn hóa</th><th>Chuỗi gốc</th><th>Chất lượng</th><th>File</th></tr></thead><tbody>${Array.from({length: n}, (_, i) => `<tr><td class="n">${ser.row[i]}</td><td>${dt(ser.t[i])}</td><td class="n">${isFinite(ser.v[i]) ? fmt(ser.v[i], 4) : '–'}</td><td>${esc(ser.raw.get(i) ?? '')}</td><td class="q${ser.q[i]}">${['Tốt', 'Ngoài ngưỡng', 'Lỗi'][ser.q[i]]}</td><td>${esc(ser.file[i])}</td></tr>`).join('')}</tbody></table>`;
-  } else $('qRows').innerHTML = '';
-  renderQuery.on = on; renderQuery.key = key; drawChart();
-}
-function drawChart() {
-  const svg = $('chart'); const on = renderQuery.on || []; const key = renderQuery.key; const good = $('qGood').value === '1';
-  const W = svg.clientWidth || 600, H = 300, L = 56, R = 12, T = 12, B = 30;
-  const lines = on.map(s => { const ser = s.series[key]; const pts = []; for (let i = 0; i < ser.v.length; i++) { const v = ser.v[i], q = ser.q[i]; if (isFinite(v) && q !== 2 && (!good || q === 0)) pts.push([(ser.t[i] - s.start) / 60000, v]); } return pts; });
-  const flat = lines.flat(); if (!flat.length) { svg.innerHTML = `<text x="${L}" y="40" fill="currentColor">Không có giá trị số cho thông số này.</text>`; return; }
-  let x1 = 0, x2 = Math.max(...flat.map(p => p[0])), y1 = Infinity, y2 = -Infinity; for (const p of flat) { if (p[1] < y1) y1 = p[1]; if (p[1] > y2) y2 = p[1]; }
-  if (y1 === y2) { y1 -= 1; y2 += 1; } const pad = (y2 - y1) * .05; y1 -= pad; y2 += pad; if (x2 === 0) x2 = 1;
-  const X = x => L + (x - x1) / (x2 - x1) * (W - L - R), Y = y => T + (1 - (y - y1) / (y2 - y1)) * (H - T - B);
-  const ticks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const m = [1, 2, 5, 10].find(k => (b - a) / (st * k) <= n) * st; const out = []; for (let v = Math.ceil(a / m) * m; v <= b; v += m) out.push(+v.toPrecision(10)); return out; };
-  const step = Math.max(1, Math.floor(flat.length / on.length / Math.max(200, W)));
-  let g = ticks(y1, y2, 5).map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--grey)">${fmt(v, 2)}</text>`).join('');
-  g += ticks(x1, x2, Math.max(2, Math.floor(W / 110))).map(v => `<text x="${X(v)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--grey)">${fmt(v, 1)} phút</text>`).join('');
-  g += lines.map((pts, k) => { const d = pts.filter((_, i) => i % step === 0).map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' '); const last = k === lines.length - 1; const lp = pts.at(-1); return `<polyline points="${d}" fill="none" stroke="${last ? 'var(--red)' : 'var(--ink)'}" stroke-opacity="${last ? 1 : .35 + .5 * k / Math.max(1, lines.length - 1)}" stroke-width="${last ? 2 : 1.3}"/>` + (lp ? `<text x="${Math.min(X(lp[0]), W - R) - 4}" y="${Y(lp[1]) - 6}" text-anchor="end" font-size="13" font-weight="700" fill="${last ? 'var(--red)' : 'var(--ink)'}">${esc(on[k].code)}</text>` : ''); }).join('');
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
-}
-function renderCompare() {
-  const eqs = [...new Set(DB.sessions.map(s => s.eq))];
-  fillSelect($('cEq'), [['', 'Tất cả'], ...eqs.map(e => [e, e])]);
-  const ceq = $('cEq').value;
-  fillSelect($('cParam'), allKeys(ceq).map(k => [k, k]), 'ENGINE_TEMP');
-  const key = $('cParam').value;
-  const rows = DB.sessions.filter(s => s.series[key] && (!ceq || s.eq === ceq)).sort((a, b) => a.start - b.start).map(s => ({s, r: stats(s.series[key], true)}));
-  renderCompare.rows = rows; drawTrend();
-  if (!rows.length) { $('cOut').innerHTML = ''; return; }
-  const base = rows[0].r.mean; const mx = Math.max(...rows.map(x => Math.abs(x.r.mean))) || 1; const unit = rows[0].s.series[key].unit || '';
-  const lastD = rows.length > 1 ? (rows.at(-1).r.mean - base) / Math.abs(base) * 100 : 0;
-  $('cOut').innerHTML = `<p class="big" style="margin-bottom:6px">${rows.length > 1 ? (lastD >= 0 ? '+' : '') + lastD.toFixed(1) + '%' : '–'}</p><p class="sub">Trung bình ${esc(key)} của ${esc(rows.at(-1).s.code)} so với lần đầu ${esc(rows[0].s.code)} (chỉ tính giá trị tốt, đơn vị ${esc(unit)}).</p>
-  <div class="bars">${rows.map(({s, r}, i) => `<div><b title="${esc(s.code)}">${esc(s.code)}</b><i class="${i === rows.length - 1 ? 'first' : ''}" style="width:${Math.abs(r.mean) / mx * 100}%"></i><span class="n">${fmt(r.mean, 2)} ${i ? `<small class="sub">(${r.mean - base >= 0 ? '+' : ''}${fmt(r.mean - base, 2)})</small>` : ''}</span></div>`).join('')}</div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Lần thử</th><th>Thiết bị</th><th>Bắt đầu</th><th>Min</th><th>Max</th><th>Average</th><th>Std</th></tr></thead><tbody>${rows.map(({s, r}) => `<tr><td><b>${esc(s.code)}</b></td><td>${esc(s.eq)}</td><td>${dt(s.start)}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.max)}</td><td class="n">${fmt(r.mean)}</td><td class="n">${fmt(r.sd)}</td></tr>`).join('')}</tbody></table></div>`;
-}
-function drawTrend(svg = $('cChart'), src = renderCompare.rows) {
-  const rows = (src || []).filter(x => x.r.n);
-  const W = svg.clientWidth || 600, H = 260, L = 56, R = 16, T = 16, B = 34;
-  if (!rows.length) { svg.innerHTML = ''; return; }
-  let x1 = rows[0].s.start, x2 = rows.at(-1).s.start; if (x1 === x2) { x1 -= 864e5; x2 += 864e5; }
-  let y1 = Math.min(...rows.map(x => x.r.min)), y2 = Math.max(...rows.map(x => x.r.max)); if (y1 === y2) { y1--; y2++; }
-  const pad = (y2 - y1) * .08; y1 -= pad; y2 += pad;
-  const X = x => L + (x - x1) / (x2 - x1) * (W - L - R - 20) + 10, Y = y => T + (1 - (y - y1) / (y2 - y1)) * (H - T - B);
-  const st = Math.pow(10, Math.floor(Math.log10((y2 - y1) / 4))); const m = [1, 2, 5, 10].find(k => (y2 - y1) / (st * k) <= 5) * st;
-  let g = ''; for (let v = Math.ceil(y1 / m) * m; v <= y2; v += m) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--grey)">${fmt(+v.toPrecision(10), 2)}</text>`;
-  g += `<polyline points="${rows.map(x => `${X(x.s.start)},${Y(x.r.mean)}`).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
-  g += rows.map((x, i) => { const cx = X(x.s.start), last = i === rows.length - 1, col = last ? 'var(--red)' : 'var(--ink)'; const d = new Date(x.s.start);
-    return `<line x1="${cx}" x2="${cx}" y1="${Y(x.r.min)}" y2="${Y(x.r.max)}" stroke="${col}" stroke-opacity=".45" stroke-width="6"/><circle cx="${cx}" cy="${Y(x.r.mean)}" r="6" fill="${col}"/><text x="${cx}" y="${Y(x.r.mean) - 12}" text-anchor="middle" font-size="12" font-weight="700" fill="${col}">${fmt(x.r.mean, 1)}</text><text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="12" fill="var(--grey)">${d.getDate()}/${d.getMonth() + 1}/${String(d.getFullYear()).slice(2)}</text>`; }).join('');
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
-}
-function renderParams() {
-  $('pTbl').innerHTML = `<table class="stack"><thead><tr><th>Mã</th><th>Tên</th><th>Đơn vị chuẩn</th><th>Ngưỡng</th><th>Kiểu</th><th>Alias</th></tr></thead><tbody>${DB.params.map(p => `<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name ?? '')}</td><td>${esc(p.unit ?? '')}</td><td>${p.min ?? '–'} … ${p.max ?? '–'}</td><td>${p.type}</td><td>${esc(p.aliases.join(', '))}</td></tr>`).join('')}</tbody></table>`;
-  $('uTbl').innerHTML = `<table class="stack"><thead><tr><th>Từ</th><th>Sang</th><th>Công thức</th></tr></thead><tbody>${Object.entries(DB.conv).map(([k, [f, o]]) => { const [a, b] = k.split('>'); return `<tr><td>${a}</td><td>${b}</td><td>x × ${+f.toPrecision(6)}${o ? (o > 0 ? ' + ' : ' − ') + Math.abs(+o.toPrecision(6)) : ''}</td></tr>`; }).join('')}</tbody></table>`;
-}
-function renderAudit() { $('aTbl').innerHTML = `<table class="stack"><thead><tr><th>Thời điểm</th><th>Người dùng</th><th>Thao tác</th><th>Chi tiết</th></tr></thead><tbody>${DB.audit.map(a => `<tr><td>${dt(a.at)}</td><td>${esc(a.user ?? '')}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join('')}</tbody></table>`; }
-function renderAll() { if (typeof renderAsm === 'function') renderAsm(); renderFlow(); renderSessions(); renderIssues(); renderQuery(); renderCompare(); renderParams(); renderAudit(); }
+$('sTbl').addEventListener('click', e => { const b = e.target.closest('button[data-up]'); if (b) safe(doUpdate)([+b.dataset.up]); });
+$('bUpAll').addEventListener('click', () => safe(doUpdate)(SCAN.rows.filter(r => r.status === 'pending' && r.tag).map(r => r.i)));
+$('bCopyErr').addEventListener('click', safe(async () => { const bad = SCAN.rows.filter(r => r.status === 'fail'); await copyText(bad.map(r => r.path).join('\r\n')); toast(`Đã sao chép ${bad.length} path vào clipboard`); }));
+$('bRepErr').addEventListener('click', safe(() => exportTo(`/api/scan_report?scan_id=${SCAN.scan_id}`)));
 
 // ---------- Nhập file ----------
-async function sha(buf) { try { const h = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch { return null; } }
-const impNum = v => (v ?? 0).toLocaleString('vi-VN');
+LOADERS.nhap = async () => {
+  const S = await api('/api/sessions');
+  $('sessTbl').innerHTML = table([['session', 'Lần thử'], ['equipment', 'Thiết bị'], ['started_at', 'Bắt đầu', r => esc((r.started_at || '').slice(0, 16))], ['files', 'Số file'], ['rows', 'Số dòng'],
+    ['x', '', r => can('delete') ? `<button class="alt sm" data-del="${esc(r.session)}">Xóa</button>` : '']], S);
+};
 // Danh sách file chờ nhập. eq = mã riêng của file; để trống thì dùng mã chung ở ô phía trên
 let IMP = [], impBusy = false;
 const SRC_LBL = {content: 'từ dữ liệu trong file', header: 'từ phần đầu file', name: 'từ tên file', mtime: 'từ ngày sửa đổi của file, hãy kiểm tra lại'};
@@ -750,18 +744,16 @@ const impOther = r => { const eq = impEq(r), pre = (eq.match(/^[A-Z]+(?=\d+$)/) 
 const localIso = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 function renderImp() {
   const ST = {wait: 'Đang chờ đọc', reading: 'Đang đọc…', saving: 'Đang nhập…', imported: '<span class="ok">Đã nhập</span>', skipped: 'Bỏ qua', rejected: '<span class="q2">Từ chối</span>', error: '<span class="q2">Lỗi</span>'};
-  IMP.forEach((r, i) => r.i = i);
-  const cols = [
-    ['file', 'File', r => esc(r.file) + (r.rows ? `<div class="note">${impNum(r.rows)} dòng, ${impNum(r.columns)} cột</div>` : '')],
+  $('impOut').innerHTML = !IMP.length ? '' : table([
+    ['file', 'File', r => esc(r.file) + (r.rows ? `<div class="note">${fmt(r.rows)} dòng, ${fmt(r.columns)} cột</div>` : '')],
     ['eq', 'Mã linh kiện', r => r.status === 'ready' ? `<input data-eq="${r.i}" value="${esc(r.eq)}" aria-label="Mã linh kiện của ${esc(r.file)}" autocomplete="off" style="width:120px"><div class="note perm" data-warn="${r.i}"></div>` : esc(r.equipment || '')],
     ['start', 'Ngày giờ', r => r.status === 'ready' && r.start_source !== 'content'
       ? `<input type="datetime-local" step="1" data-start="${r.i}" value="${esc(r.start || '')}" aria-label="Ngày giờ của ${esc(r.file)}"><div class="note">${esc(SRC_LBL[r.start_source] || 'không tìm thấy, hãy nhập')}</div>`
       : r.start ? `${esc(r.start.replace('T', ' '))}<div class="note">${esc(SRC_LBL[r.start_source])}</div>` : ''],
     ['status', 'Trạng thái', r => (r.status === 'ready' ? (r.reason ? '<span class="q2">Lỗi, bấm Nhập để thử lại</span>' : 'Sẵn sàng') : ST[r.status] || esc(r.status)) + (r.reason ? `<div class="note">${esc(r.reason)}</div>` : '')
-      + (r.status === 'imported' ? `<div class="note">Lần thử ${esc(r.session)}: ${impNum(r.measurements)} giá trị, ${r.errors} lỗi, ${r.warns} cảnh báo</div>` : '')],
+      + (r.status === 'imported' ? `<div class="note">Lần thử ${esc(r.session)}: ${fmt(r.measurements)} giá trị, ${r.errors} lỗi, ${r.warns} cảnh báo</div>` : '')],
     ['x', '', r => r.status === 'ready' ? `<button class="alt sm" data-drop="${r.i}" ${impBusy ? 'disabled' : ''}>Bỏ</button>` : ''],
-  ];
-  $('impOut').innerHTML = !IMP.length ? '' : `<table class="stack"><thead><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${IMP.map(r => `<tr>${cols.map(c => `<td>${c[2](r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  ], IMP.map((r, i) => Object.assign(r, {i})));
   syncImp();
 }
 function syncImp() {          // cập nhật tại chỗ, không vẽ lại bảng để con trỏ không nhảy khi đang gõ
@@ -773,679 +765,238 @@ function syncImp() {          // cập nhật tại chỗ, không vẽ lại b�
   $('bImpClr').hidden = !IMP.length; $('bImpClr').disabled = impBusy;
   $('impMsg').textContent = impBusy || !R.length ? '' : noEq ? 'Nhập mã linh kiện để tiếp tục' : noT ? `${noT} file chưa có ngày giờ` : '';
 }
-// Ngày giờ trong một chuỗi (tên file, dòng chú thích đầu file). Số đứng trước năm hiểu là ngày/tháng
-const TIME_RX = '(?:[T_\\-. ]{0,3}(\\d{2}|\\d(?=[:h]))[:h_\\-.]?(\\d{2})(?:[:m_\\-.]?(\\d{2}))?(?!\\d|[\\-.]\\d))?';
-const DATE_RX = [['(?:^|\\D)((?:19|20)\\d{2})([\\-_./ ])(\\d{1,2})\\2(\\d{1,2})(?!\\d)' + TIME_RX, 1, 3, 4, 5], ['(?:^|\\D)((?:19|20)\\d{2})(\\d{2})(\\d{2})' + TIME_RX + '(?!\\d)', 1, 2, 3, 4],
-  ['(?:^|\\D)(\\d{1,2})([\\-_./ ])(\\d{1,2})\\2((?:19|20)\\d{2})(?!\\d)' + TIME_RX, 4, 3, 1, 5], ['(?:^|\\D)(\\d{2})(\\d{2})((?:19|20)\\d{2})(?!\\d)' + TIME_RX, 3, 2, 1, 4]].map(([r, ...g]) => [new RegExp(r, 'g'), ...g]);
-function findDate(text) {
-  for (const [rx, y, mo, d, h] of DATE_RX) for (const m of text.matchAll(rx)) {
-    const Y = +m[y], M = +m[mo] - 1, D = +m[d], H = [0, 1, 2].map(i => +(m[h + i] || 0));
-    const day = new Date(Y, M, D); if (day.getMonth() !== M || day.getDate() !== D) continue;
-    return H[0] < 24 && H[1] < 60 && H[2] < 60 ? new Date(Y, M, D, ...H).getTime() : day.getTime();
-  }
-  return NaN;
-}
-// Ngày giờ bắt đầu: cột thời gian -> đầu file -> tên file -> ngày sửa đổi của file
-function startOf(name, parsed, mtime) {
-  const head = (parsed.comments || []).filter(c => /date|time|start|begin|ngày|giờ|thời gian|bắt đầu/i.test(c) && !/calib|expir|due|hiệu chuẩn|hết hạn/i.test(c)).map(findDate).find(t => !isNaN(t));
-  const byName = findDate(stem(name));
-  const names = parsed.header.map(h => { const m = UNIT_RE.exec(h); return (m ? m[1] : String(h)).trim().toLowerCase().replace(/ /g, '_'); });
-  let tc = names.findIndex(n => ['timestamp', 'time', 'datetime', 'date_time', 'date', 'thoi_gian', 'thoigian'].includes(n));
-  const vals = c => parsed.rows.map(r => r[c]).filter(Boolean), clock = v => v.length && v.every(x => /^\s*\d{1,2}:\d{2}(:\d{2}([.,]\d+)?)?\s*$/.test(x));
-  if (tc < 0) { const v = vals(0); if (v.length && v.every(x => isNaN(+x) && !isNaN(parseTime(x)))) tc = 0; }
-  if (tc >= 0) {
-    let v = vals(tc), src = 'content';
-    if (v.length && v.every(x => !isNaN(+x))) { parsed.header[tc] = 'Elapsed ' + parsed.header[tc]; v = []; }    // số giây đếm, không phải ngày giờ
-    else if (clock(v)) {                                                   // chỉ có giờ: ghép với ngày ở đầu file, tên file
-      const day = head ?? byName; src = head != null ? 'header' : 'name';
-      if (isNaN(day)) { parsed.header[tc] = 'Clock ' + parsed.header[tc]; v = []; }
-      else { const d = localIso(day).slice(0, 10); let add = 0, last = NaN; parsed.rows.forEach(r => { if (!r[tc]) return; const t = parseTime(d + ' ' + r[tc].trim().padStart(5, '0').replace(/^(\d):/, '0$1:')); if (t < last - 432e5) add += 864e5; last = t; r[tc] = localIso(t + add).replace('T', ' '); }); v = vals(tc); }
-    }
-    let min = Infinity; for (const x of v) { const t = parseTime(x); if (t < min) min = t; }
-    if (isFinite(min)) return {start: localIso(min), start_source: src};
-  }
-  for (const [t, src] of [[head ?? NaN, 'header'], [byName, 'name'], [mtime ?? NaN, 'mtime']]) if (!isNaN(t)) return {start: localIso(t), start_source: src};
-  return {start: null, start_source: null};
-}
-function newSession(name, eq, start) {
-  const base = codeRe(eq).test(stem(name)) ? stem(name) : `${eq}_${stem(name)}`, used = c => DB.sessions.some(s => s.code === c);
-  if (!used(base)) return base;
-  const b2 = `${base}_${start.replace(/[-:]/g, '').replace('T', '_')}`; let c = b2, n = 1; while (used(c)) c = `${b2}_${++n}`; return c;
-}
 async function addFiles(files) {
   if (!can('import') || !files.length) return;
-  if (impBusy) { toast('Đang xử lý, đợi xong rồi thêm file'); return; }
+  if (impBusy) return toast('Đang xử lý, đợi xong rồi thêm file');
   const add = [...files].map(x => ({file: x.name, blob: x, eq: '', codes: [], status: 'wait'}));
   IMP.push(...add); impBusy = true;
   try {
     for (const r of add) {
       r.status = 'reading'; renderImp();
-      try {
-        const buf = await r.blob.arrayBuffer(); r.hash = await sha(buf);
-        if (r.hash && DB.hashes.has(r.hash)) { r.status = 'skipped'; r.reason = 'Đã có trong DB'; continue; }
-        const p = await parseAny(r.file, buf); if (!p.rows.length) throw new Error('File rỗng');
-        Object.assign(r, startOf(r.file, p, r.blob.lastModified), {parsed: p, rows: p.rows.length, columns: p.header.length, status: 'ready'});
-        r.codes = [...new Set((stem(r.file) + ' ' + (p.comments || []).join(' ')).toUpperCase().match(/(?<![A-Z0-9])[A-Z]{1,6}\d{1,6}(?![A-Z0-9])/g) || [])];
-      } catch (e) { r.status = 'error'; r.reason = e.message; } finally { delete r.blob; }
+      const f = new FormData(); f.append('file', r.blob); f.append('mtime', localIso(r.blob.lastModified));
+      try { Object.assign(r, await api('/api/import_check', {form: f})); } catch (e) { r.status = 'error'; r.reason = e.message; }
+      delete r.blob;
     }
   } finally { impBusy = false; renderImp(); }
 }
 async function runImport() {
-  const todo = impReady(), type = $('fType').value; impBusy = true;
+  const todo = impReady(); impBusy = true;
+  // Chốt mã ngay lúc bấm: sửa ô mã chung trong khi đang nhập không ảnh hưởng các file còn lại
   todo.forEach(r => { r.equipment = impEq(r); r.status = 'saving'; r.reason = ''; });
+  const type = $('fType').value, auto = $('fAuto').checked;
   try {
     for (const [k, r] of todo.entries()) {
-      renderImp(); $('impMsg').textContent = `Đang nhập ${k + 1}/${todo.length}`; await new Promise(f => setTimeout(f, 30));
-      if (r.hash && DB.hashes.has(r.hash)) { r.status = 'skipped'; r.reason = 'Trùng nội dung với file đã nhập'; continue; }
-      try {
-        r.session = newSession(r.file, r.equipment, r.start);
-        const F = ingest(r.file, r.parsed, r.session, r.equipment, type, $('fAuto').checked, r.hash, parseTime(r.start));
-        F.hash = r.hash; r.status = 'imported'; r.measurements = F.vals; r.errors = F.issues.filter(i => i.level === 'ERROR').length; r.warns = F.issues.filter(i => i.level === 'WARN').length;
-      } catch (e) { r.status = 'error'; r.reason = e.message; }
-      r.parsed = null;
+      renderImp(); $('impMsg').textContent = `Đang nhập ${k + 1}/${todo.length}`;
+      try { Object.assign(r, await api('/api/import', {body: {token: r.token, equipment: r.equipment, start: r.start, type, auto}})); }
+      catch (e) { r.status = 'error'; r.reason = e.message; }
+      if (r.status === 'error') r.status = 'ready';       // file vẫn còn trên máy chủ, cho thử lại
     }
   } finally { impBusy = false; renderImp(); }
-  toast(`Đã nhập ${todo.filter(r => r.status === 'imported').length}/${todo.length} file`); qOn.clear(); renderAll();
+  toast(`Đã nhập ${todo.filter(r => r.status === 'imported').length}/${todo.length} file`);
+  LOADERS.nhap(); refreshStatus();
 }
-$('fFile').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); });
+$('fFile').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; await safe(addFiles)(fs); });
+$('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+$('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
+$('drop').addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); safe(addFiles)([...e.dataTransfer.files]); });
 $('fEq').addEventListener('input', syncImp);
-$('impOut').addEventListener('input', e => { const d = e.target.dataset; if (d.eq) IMP[+d.eq].eq = e.target.value; else if (d.start) IMP[+d.start].start = e.target.value; else return; syncImp(); });
-$('impOut').addEventListener('click', e => { const b = e.target.closest('button[data-drop]'); if (b && !impBusy) { IMP.splice(+b.dataset.drop, 1); renderImp(); } });
-$('bImp').addEventListener('click', runImport);
-$('bImpClr').addEventListener('click', () => { IMP = []; renderImp(); });
-const drop = $('drop');
-drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
-drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (!can('import')) return; addFiles([...e.dataTransfer.files]); });
-$('bSample').addEventListener('click', () => {
-  const n = DB.files.length, d = new Date(2026, 8, 5 + n, 8), csv = k => sampleCSV(600, 26, 6 + k, new Date(d.getTime() + k * 864e5), ';');
-  // file 1: đủ ngày giờ trong file; file 2: chỉ có giờ, ngày ở tên file; file 3: không có cột thời gian
-  const two = csv(1).split('\n').map((l, i) => i ? l.replace(/^\S+ /, '') : l.replace('Timestamp', 'Time')).join('\n');
-  const three = csv(2).split('\n').map(l => l.slice(l.indexOf(';') + 1)).join('\n');
-  const D = k => localIso(d.getTime() + k * 864e5).slice(0, 10);
-  addFiles([new File([csv(0)], `log_mau_${n + 1}.csv`), new File([two], `log_mau_${D(1)}.csv`), new File([three], `log_mau_${D(2)}_0930.csv`)]);
+$('impOut').addEventListener('input', e => {
+  const d = e.target.dataset;
+  if (d.eq) IMP[+d.eq].eq = e.target.value; else if (d.start) IMP[+d.start].start = e.target.value; else return;
+  syncImp();
 });
-$('bBig').addEventListener('click', () => {
-  $('bigOut').innerHTML = '<p>Đang sinh và xử lý 3,6 triệu giá trị, có thể mất 10 đến 30 giây trên điện thoại...</p>';
-  setTimeout(() => {
-    const t = performance.now(); const txt = sampleCSV(18000, 203, 12, new Date(2026, 11, 1, 8), ';'); const tg = performance.now() - t;
-    const F = ingest('tai_nang_203x18000.csv', parseText(txt), 'RUN_BIG', 'ENG-01', 'Thử nghiệm', $('fAuto').checked);
-    $('bigOut').innerHTML = `<p><b>Đã nhập</b> ${esc(F.name)}: ${F.rows.toLocaleString('vi-VN')} dòng x ${F.cols} cột = ${F.vals.toLocaleString('vi-VN')} giá trị. Xử lý ${(F.ms / 1000).toFixed(1)} giây (chưa tính ${(tg / 1000).toFixed(1)} giây sinh file). Cột Counter_ID chứa số 10^20 vẫn giữ nguyên.</p>`;
-    qOn.clear(); renderAll();
-  }, 50);
-});
-$('kFile').addEventListener('change', renderIssues);
-['qParam', 'qEq', 'qGood'].forEach(id => $(id).addEventListener('change', () => { if (id !== 'qGood') qOn.clear(); renderQuery(); }));
-$('qSess').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.s; qOn.has(c) ? qOn.delete(c) : qOn.add(c); if (!qOn.size) qOn.add(c); renderQuery(); });
-$('cParam').addEventListener('change', renderCompare);
-$('cEq').addEventListener('change', renderCompare);
-const ro2 = new ResizeObserver(() => drawTrend()); ro2.observe($('cChart'));
-$('bCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(renderQuery.csv || ''); toast('Đã sao chép, dán vào Excel được.'); } catch { toast('Trình duyệt không cho sao chép.'); } });
-$('bParam').addEventListener('click', () => {
-  if (!can('params')) return;
-  const code = $('pCode').value.trim().toUpperCase().replace(/\W+/g, '_'); if (!code) { toast('Nhập mã thông số'); return; }
-  let p = DB.params.find(x => x.code === code); if (!p) { p = {code, name: code, unit: null, min: null, max: null, type: 'float', aliases: []}; DB.params.push(p); }
-  const u = normUnit($('pUnit').value); if (u) p.unit = u;
-  const mn = parseFloat($('pMin').value.replace(',', '.')), mx = parseFloat($('pMax').value.replace(',', '.'));
-  if (!isNaN(mn)) p.min = mn; if (!isNaN(mx)) p.max = mx;
-  const a = normAlias($('pAlias').value); if (a) { DB.params.forEach(x => x.aliases = x.aliases.filter(y => y !== a)); p.aliases.push(a); }
-  audit('Sửa thông số', `${code}: đơn vị ${p.unit ?? '–'}, ngưỡng ${p.min ?? '–'}…${p.max ?? '–'}${a ? ', alias "' + a + '"' : ''}`);
-  ['pCode', 'pAlias', 'pUnit', 'pMin', 'pMax'].forEach(id => $(id).value = '');
-  toast('Đã lưu. Áp dụng cho file nhập sau.'); renderAll();
-});
+$('impOut').addEventListener('click', safe(async e => {
+  const b = e.target.closest('button[data-drop]'); if (!b || impBusy) return;
+  const [r] = IMP.splice(+b.dataset.drop, 1); renderImp();
+  await api('/api/import_cancel', {body: {token: r.token}});
+}));
+$('bImp').addEventListener('click', safe(runImport));
+$('bImpClr').addEventListener('click', safe(async () => {
+  const old = impReady(); IMP = []; renderImp();
+  for (const r of old) await api('/api/import_cancel', {body: {token: r.token}});
+}));
+$('sessTbl').addEventListener('click', safe(async e => {
+  const b = e.target.closest('button[data-del]'); if (!b) return;
+  if (!await dialog('Xóa lần thử', `<p>Xóa <b>${esc(b.dataset.del)}</b> cùng toàn bộ giá trị đo? Có thể quét và Update lại sau.</p>`, 'Xóa', true)) return;
+  toast((await api('/api/sessions/' + encodeURIComponent(b.dataset.del), {method: 'DELETE'})).msg); LOADERS.nhap(); refreshStatus();
+}));
 
-// ---------- Điều hướng ----------
-const views = ['saoluu', 'ketnoi', 'taikhoan', 'lapghep', 'quet', 'nhap', 'kiemtra', 'tracuu', 'sosanh', 'thongso', 'nhatky'];
-function route() {
-  let v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'lapghep';
-  // Mục đang bị ẩn theo vai trò hoặc theo bản thì không mở được bằng đường dẫn trực tiếp
-  if (document.querySelector(`nav a[href="#${v}"]`)?.hidden) v = 'lapghep';
-  document.querySelectorAll('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === v));
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + v));
-  $('tview').textContent = document.querySelector(`nav a[href="#${v}"]`)?.textContent || '';
-  $('main').scrollTop = 0;
-  if (v === 'tracuu') drawChart();
-  if (v === 'sosanh') drawTrend();
-  if (v === 'lapghep') renderAsm();
-}
-addEventListener('hashchange', route);
-const ro = new ResizeObserver(drawChart); ro.observe($('chart'));
-
-// ---------- Luồng quét theo số động cơ (theo flowchart) ----------
-const SUPPORTED = ['csv', 'txt', 'tsv', 'dat', 'log', 'xlsx', 'xls', 'xlsm'];
-const RULES = [
-  ['ext', 'Định dạng được hỗ trợ (CSV, TXT, DAT, XLSX)', true],
-  ['rows', 'Đọc được và có ít nhất 1 dòng dữ liệu', true],
-  ['time', 'Có cột thời gian', true],
-  ['num', 'Có ít nhất 1 cột số', true],
-  ['badts', 'Không có giá trị thời gian lỗi', true],
-  ['eng', 'Số động cơ có trong đường dẫn hoặc đầu file', false],
-];
-const ruleOn = Object.fromEntries(RULES.map(r => [r[0], r[2]]));
-$('sRules').innerHTML = RULES.map(([k, t]) => `<p><label style="display:inline;color:inherit"><input type="checkbox" id="rule_${k}" ${ruleOn[k] ? 'checked' : ''}> ${t}</label></p>`).join('');
-RULES.forEach(([k]) => $('rule_' + k).addEventListener('change', e => { if (can('rules')) ruleOn[k] = e.target.checked; }));
-const CLIP = []; let scanRows = [], scanEng = '', scanMeta = null;
-const extOf = n => n.includes('.') ? n.split('.').pop().toLowerCase() : '';
-const stem = n => n.replace(/^.*\//, '').replace(/\.[^.]+$/, '');
-async function parseAny(name, buf) {
-  if (['xlsx', 'xls', 'xlsm'].includes(extOf(name))) { if (!window.XLSX) throw new Error('Không tải được thư viện đọc Excel'); return parseXlsx(buf); }
-  let text; try { text = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch { text = new TextDecoder('windows-1258').decode(buf); }
-  return Object.assign(parseText(text), {head: text.slice(0, 500)});
-}
-function checkConditions(path, parsed, eng) {
-  const fail = [];
-  if (ruleOn.rows && (!parsed || !parsed.rows.length)) fail.push('File rỗng hoặc không có dòng dữ liệu');
-  if (parsed && parsed.rows.length) {
-    const names = parsed.header.map(h => { const m = UNIT_RE.exec(h); return (m ? m[1] : String(h)).trim().toLowerCase().replace(/ /g, '_'); });
-    const hints = ['timestamp','time','datetime','date_time','date','thoi_gian','thoigian'];
-    let tc = names.findIndex(n => hints.includes(n));
-    if (tc < 0) { const s = parsed.rows.slice(0, 200).map(r => r[0]).filter(Boolean); if (s.length && s.filter(x => isNaN(+x) && !isNaN(parseTime(x))).length / s.length >= .9) tc = 0; }
-    if (ruleOn.time && tc < 0) fail.push('Không có cột thời gian');
-    if (ruleOn.badts && tc >= 0) { const bad = parsed.rows.filter(r => r[tc] && isNaN(parseTime(r[tc]))).length; if (bad) fail.push(`${bad} giá trị thời gian lỗi`); }
-    if (ruleOn.num) { const ok = parsed.header.some((_, c) => c !== tc && parsed.rows.slice(0, 200).filter(r => r[c] !== '' && r[c] != null && !isNaN(Number(r[c]))).length >= 1); if (!ok) fail.push('Không có cột số'); }
-    if (ruleOn.eng && !(codeRe(eng).test(path) || String(parsed.head || '').toUpperCase().includes(eng))) fail.push('Không thấy số động cơ trong tên hoặc đầu file');
-  }
-  return fail;
-}
-const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// Khớp nguyên mã: DC32 khớp "DC32_run", "/DC32/" nhưng không khớp "DC320", "XDC32"
-const codeRe = c => new RegExp('(^|[^A-Z0-9])' + reEsc(c) + '(?![A-Z0-9])', 'i');
-// Tìm mọi mã cùng tiền tố (vd DC + số) trong một chuỗi
-function codesIn(text, eng) { const pre = (eng.match(/^[A-Za-z]+/) || [''])[0]; if (!pre) return []; const out = new Set(); const re = new RegExp('(?:^|[^A-Z0-9])(' + reEsc(pre) + '\\d+)(?![A-Z0-9])', 'gi'); let m; while ((m = re.exec(text))) out.add(m[1].toUpperCase()); return [...out]; }
-function firstTime(parsed) {
-  if (!parsed?.rows.length) return NaN;
-  const names = parsed.header.map(h => { const m = UNIT_RE.exec(h); return (m ? m[1] : String(h)).trim().toLowerCase().replace(/ /g, '_'); });
-  let tc = names.findIndex(n => ['timestamp','time','datetime','date_time','date','thoi_gian','thoigian'].includes(n)); if (tc < 0) tc = 0;
-  for (const r of parsed.rows) { const t = parseTime(r[tc]); if (!isNaN(t)) return t; } return NaN;
-}
-const tagOfHash = h => { const f = DB.files.find(x => x.hash === h); return f ? DB.sessions.find(s => s.code === f.session)?.eq : null; };
-async function runScan(entries, eng) {
-  eng = eng.trim().toUpperCase();
-  if (!eng) { toast('Nhập số động cơ'); return; }
-  const t0 = performance.now(); const re = codeRe(eng);
-  const matched = entries.filter(e => re.test(e.path)).sort((a, b) => a.path.localeCompare(b.path));
-  scanEng = eng; scanRows = [];
-  for (const e of matched) {
-    const row = {path: e.path, size: e.file.size, exists: false, fail: [], status: '', tag: eng, cands: [eng]};
-    try {
-      const buf = await e.file.arrayBuffer(); const h = await sha(buf); row.hash = h;
-      // 1. Kiểm tra tồn tại trong DB
-      if (h && DB.hashes.has(h)) { row.exists = true; row.status = 'exists'; row.tag = tagOfHash(h); scanRows.push(row); continue; }
-      // 2. Kiểm tra điều kiện
-      let parsed = null;
-      if (ruleOn.ext && !SUPPORTED.includes(extOf(e.path))) row.fail.push(`Định dạng .${extOf(e.path) || '?'} không hỗ trợ`);
-      else { try { parsed = await parseAny(e.path, buf); } catch (err) { row.fail.push('Không đọc được: ' + err.message); } }
-      if (!row.fail.length) row.fail = checkConditions(e.path, parsed, eng);
-      if (row.fail.length) {
-        if (!CLIP.some(c => c.path === e.path)) CLIP.push({path: e.path, reason: row.fail.join('; '), at: new Date()});
-        row.status = 'fail'; audit('Bỏ qua file', `${e.path}: ${row.fail.join('; ')}`);
-      } else {
-        // 3. Đạt: chờ người dùng bấm Update. Kiểm tra xung đột tag trong path và đầu file
-        row.parsed = parsed; row.t = firstTime(parsed);
-        const found = [...new Set([...codesIn(e.path, eng), ...codesIn(parsed.head || parsed.header.join(' '), eng)])];
-        row.cands = [...new Set([eng, ...found])];
-        row.conflict = found.some(c => c !== eng);
-        row.tag = row.conflict ? '' : eng;
-        row.status = 'pending';
-      }
-    } catch (err) { row.fail.push(err.message); row.status = 'fail'; }
-    scanRows.push(row);
-  }
-  audit('Quét động cơ', `${eng}: ${entries.length} file trong thư mục, ${matched.length} file khớp đúng mã`);
-  scanMeta = {nAll: entries.length, nMatch: matched.length, ms: performance.now() - t0};
-  renderScan();
-}
-function updateRow(i) {
-  const r = scanRows[i]; if (!r || r.status !== 'pending') return false;
-  const tag = (r.tag || '').trim().toUpperCase(); if (!tag) { toast('Chọn tag động cơ cho file ' + r.path.split('/').pop()); return false; }
-  if (r.hash && DB.hashes.has(r.hash)) { r.status = 'exists'; r.exists = true; r.tag = tagOfHash(r.hash); return false; }
-  // Mã lần thử = tên file, thêm tiền tố tag nếu tên file không chứa đúng mã (giống session_code_for bản Python)
-  const code = codeRe(tag).test(stem(r.path)) ? stem(r.path) : `${tag}_${stem(r.path)}`;
-  const old = DB.sessions.find(s => s.code === code);
-  if (old && old.eq && old.eq !== tag) { toast(`Lần thử ${code} đã thuộc ${old.eq}, không ghi vào ${tag}`); return false; }
-  const F = ingest(r.path, r.parsed, code, tag, 'Thử nghiệm', true, r.hash);
-  F.hash = r.hash; r.status = 'saved'; r.tag = tag; r.vals = F.vals; r.parsed = null;
-  audit('Update DB', `${r.path} → tag ${tag}`);
-  return true;
-}
-function afterUpdate() { renderScan(); qOn.clear(); renderAll(); const eng = scanEng; if ([...$('qEq').options].some(o => o.value === eng)) { $('qEq').value = eng; renderQuery(); } if ([...$('cEq').options].some(o => o.value === eng)) { $('cEq').value = eng; renderCompare(); } }
-function renderScan() {
-  const c = f => scanRows.filter(f).length, m = scanMeta || {};
-  const pend = c(r => r.status === 'pending');
-  $('sKpi').innerHTML = [[m.nMatch ?? 0, `file khớp đúng mã / ${m.nAll ?? 0} file`], [c(r => r.status === 'exists'), 'đã có trong DB'], [pend, 'đủ điều kiện, chờ Update'], [c(r => r.status === 'saved'), 'vừa lưu'], [c(r => r.status === 'fail'), 'không đạt, bỏ qua']].map(([b, l], i) => `<div><b class="big" ${i === 2 && b ? 'style="color:var(--err)"' : ''}>${b}</b><span>${l}</span></div>`).join('');
-  const chain = r => { const tag = (r.tag || '').toUpperCase(); return tag && isFinite(r.t) ? chainUp(tag, r.t).map(esc).join(' → ') : '–'; };
-  const cell = (r, i) => {
-    if (r.status === 'exists') return `<td>${esc(r.tag ?? '–')}</td><td>–</td><td>Đã có trong DB</td><td>Có</td><td></td>`;
-    if (r.status === 'fail') return `<td>–</td><td>–</td><td><span class="q2">Không đạt: ${esc(r.fail.join('; '))}</span></td><td>Chưa</td><td>Path vào clipboard</td>`;
-    if (r.status === 'saved') return `<td><b>${esc(r.tag)}</b></td><td>${chain(r)}</td><td>Đạt</td><td>Có</td><td>Đã lưu ${r.vals.toLocaleString('vi-VN')} giá trị</td>`;
-    return `<td><select data-i="${i}" class="tagsel" aria-label="Tag động cơ" ${can('scan') ? '' : 'disabled'}>${r.conflict ? '<option value="">Chọn tag</option>' : ''}${r.cands.map(x => `<option ${x === r.tag ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>${r.conflict ? `<br><span class="q1">Xung đột tag: path hoặc đầu file có ${r.cands.map(esc).join(', ')}</span>` : ''}</td><td>${chain(r)}</td><td>Đạt</td><td>Chưa</td><td><button class="sm" data-up="${i}" ${r.tag && can('scan') ? '' : 'disabled'}>Update</button></td>`;
-  };
-  $('sTbl').innerHTML = scanRows.length ? `<table class="stack"><thead><tr><th>Path</th><th>Tag động cơ</th><th>Cấu hình lúc thử</th><th>Kiểm tra điều kiện</th><th>Có trong DB</th><th>Thao tác</th></tr></thead><tbody>${scanRows.map((r, i) => `<tr><td><code>${esc(r.path)}</code></td>${cell(r, i)}</tr>`).join('')}</tbody></table>` : '<p>Không có file nào khớp đúng số động cơ.</p>';
-  $('bUpAll').disabled = !can('scan') || !scanRows.some(r => r.status === 'pending' && r.tag);
-  $('bUpAll').textContent = `Update tất cả (${scanRows.filter(r => r.status === 'pending' && r.tag).length})`;
-  renderClip();
-}
-$('sTbl').addEventListener('change', e => { const s = e.target.closest('.tagsel'); if (!s) return; scanRows[+s.dataset.i].tag = s.value; renderScan(); });
-$('sTbl').addEventListener('click', e => { const b = e.target.closest('button[data-up]'); if (!b || !can('scan')) return; if (updateRow(+b.dataset.up)) afterUpdate(); else renderScan(); });
-$('bUpAll').addEventListener('click', () => { let n = 0; scanRows.forEach((r, i) => { if (r.status === 'pending' && r.tag && updateRow(i)) n++; }); toast(`Đã lưu ${n} file.`); afterUpdate(); });
-function renderClip() {
-  $('sErr').innerHTML = CLIP.length ? `<table class="stack"><thead><tr><th>File</th><th>Path</th><th>Lý do</th></tr></thead><tbody>${CLIP.map(c => `<tr><td><b>${esc(c.path.replace(/^.*\//, ''))}</b></td><td><code>${esc(c.path)}</code></td><td>${esc(c.reason)}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Chưa có file lỗi.</p>';
-}
-$('sDir').addEventListener('change', e => { const fs = [...e.target.files]; runScan(fs.map(f => ({path: f.webkitRelativePath || f.name, file: f})), $('sEng').value); e.target.value = ''; });
-$('bScanSample').addEventListener('click', () => can('scan') && runScan(sampleFolder(), $('sEng').value));
-// Đọc bộ mock_data của repo (khi trang mở qua GitHub Pages hoặc máy chủ web; mở file trực tiếp thì trình duyệt chặn)
-let MOCK = null;
-$('bScanMock').addEventListener('click', async () => {
-  if (!can('scan')) return;
-  try {
-    if (!MOCK) {
-      const base = new URL('../mock_data/', location.href);
-      const list = await fetch(new URL('manifest.json', base)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-      MOCK = await Promise.all(list.files.map(async f => ({path: 'mock_data/' + f, file: new File([await fetch(new URL(f, base)).then(r => r.blob())], f.split('/').pop())})));
-    }
-    runScan(MOCK, $('sEng').value);
-  } catch { toast('Không đọc được mock_data: trang cần mở qua GitHub Pages hoặc máy chủ web. Dùng "Quét thư mục mẫu" hoặc chọn thư mục mock_data/LOG trên máy.'); }
-});
-$('bCopyErr').addEventListener('click', async () => { try { await navigator.clipboard.writeText(CLIP.map(c => `${c.path}\t${c.reason}`).join('\n')); toast(`Đã sao chép ${CLIP.length} path lỗi.`); } catch { toast('Trình duyệt không cho sao chép.'); } });
-$('bClrErr').addEventListener('click', () => { CLIP.length = 0; renderClip(); });
-let SAMPLE = null;
-function sampleFolder() {
-  if (SAMPLE) return SAMPLE;   // giữ nguyên nội dung để lần quét sau nhận ra "đã có trong DB"
-  const mk = (path, text) => ({path, file: new File([text], path.split('/').pop())});
-  const d = (y, m, dd, h) => new Date(y, m - 1, dd, h);
-  SAMPLE = [
-    mk('LOG/DC32/2026-01-10_DC32_chay_thu.csv', sampleCSV(1800, 26, 0, d(2026, 1, 10, 8), ';')),
-    mk('LOG/DC32/2026-03-15_DC32_chay_thu.txt', sampleCSV(1800, 26, 4, d(2026, 3, 15, 9), '\t')),
-    mk('LOG/DC32/2026-06-01_DC32_sau_bao_duong.csv', sampleCSV(1800, 26, 9, d(2026, 6, 1, 10), ',')),
-    mk('LOG/DC32/2026-09-20_DC32_chay_thu.csv', sampleCSV(1800, 26, 13, d(2026, 9, 20, 8), ';')),
-    mk('LOG/DC32/DC32_ghi_chu.pdf', '%PDF-1.4 tài liệu'),
-    mk('LOG/DC32/DC32_thieu_thoi_gian.csv', 'Engine Temp [degF];Speed [rpm]\n180;3000\n181;3010\n'),
-    mk('LOG/DC32/DC32_rong.csv', 'Timestamp;Engine Temp [degF]\n'),
-    mk('LOG/DC32/DC32_loi_thoi_gian.csv', 'Timestamp;Engine Temp [degF]\n2026-02-01 08:00:00;180\n32/13/2026 25:00;181\n'),
-    mk('LOG/DC33/2026-02-05_DC33_chay_thu.csv', sampleCSV(1200, 26, 2, d(2026, 2, 5, 8), ';')),
-    mk('LOG/DC33/2026-05-12_DC33_chay_thu.csv', sampleCSV(1200, 26, 6, d(2026, 5, 12, 8), ';')),
-    mk('LOG/DC32/DC33_chay_thu_de_nham.csv', sampleCSV(600, 26, 3, d(2026, 4, 2, 8), ';')),
-    // Các nhánh giống bộ mock_data trong repo
-    mk('LOG/DC32/2026-08-01_DC32_dau_file_ghi_DC33.csv', '# Engine: DC33\n' + sampleCSV(600, 26, 5, d(2026, 8, 1, 8), ';')),
-    mk('LOG/DC32/2026-07-07_DC32_don_vi_la.csv', sampleCSV(600, 26, 7, d(2026, 7, 7, 8), ';').replace('Engine Temp [degF]', 'Engine Temp [xyz]')),
-    mk('LOG/DC32/DC32_chi_co_chu.csv', 'Timestamp;Ghi chu\n2026-04-01 08:00:00;ok\n2026-04-01 08:00:01;ok\n'),
-    mk('LOG/DC320/2026-04-01_DC320_chay_thu.csv', sampleCSV(600, 26, 1, d(2026, 4, 1, 8), ';')),
-    mk('LOG/khac/README.txt', 'Thư mục chứa log thử nghiệm'),
-  ];
-  // Bản sao trùng nội dung (SHA-256) với file 2026-01-10: lưu file gốc xong thì bản sao là "đã có trong DB"
-  SAMPLE.push({path: 'LOG/DC32/sao_chep/2026-01-10_DC32_chay_thu_ban_sao.csv', file: new File([SAMPLE[0].file], 'ban_sao.csv')});
-  return SAMPLE;
-}
-
-// ---------- Quản lý lắp ghép thành phần ----------
-const dOnly = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
-const ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const dshort = t => t == null ? 'nay' : new Date(t).toLocaleDateString('vi-VN');
-const typeOf = c => (c.match(/^[A-Za-z]+/) || ['?'])[0].toUpperCase();
-const ASM = {comps: new Set(), links: []};
-function link(child, parent, from, to = null) { ASM.comps.add(child); ASM.comps.add(parent); ASM.links.push({child, parent, from: dOnly(from), to: to ? dOnly(to) : null}); }
-// Dữ liệu mẫu lắp ghép
-link('LK5', 'TP4', '2025-12-01');
-link('LK6', 'TP3', '2025-12-01', '2026-06-15');
-link('LK6', 'KH1', '2026-06-15');   // 15/06/2026 chèn KH1 giữa LK6 và TP3
-link('KH1', 'TP3', '2026-06-15');
-link('TP3', 'MD2', '2025-12-01');
-link('TP4', 'MD2', '2025-12-01');
-link('MD2', 'HT1', '2025-12-01');
-link('LK7', 'TP3', '2025-12-01');
-link('DC32', 'LK5', '2026-01-01', '2026-05-21');
-link('DC32', 'LK6', '2026-05-21');
-link('DC33', 'LK7', '2026-01-01', '2026-05-25');
-link('DC33', 'LK5', '2026-05-25');
-const active = (l, t) => l.from <= t && (l.to == null || t < l.to);
-const parentAt = (c, t) => ASM.links.find(l => l.child === c && active(l, t))?.parent || null;
-const childrenAt = (c, t) => ASM.links.filter(l => l.parent === c && active(l, t)).map(l => l.child);
-function chainUp(c, t) { const out = [c]; let p; while ((p = parentAt(out.at(-1), t)) && !out.includes(p)) out.push(p); return out; }
-function descendantsAt(c, t) { const out = []; const walk = x => childrenAt(x, t).forEach(k => { if (!out.includes(k)) { out.push(k); walk(k); } }); walk(c); return out; }
-const sessionsOf = c => DB.sessions.filter(s => isFinite(s.start) && chainUp(s.eq, s.start).includes(c)).sort((a, b) => a.start - b.start);
-let aSel = null;
-$('aDate').value = ymd(Date.now()); $('eDate').value = ymd(Date.now());
-function renderAsm() {
-  DB.sessions.forEach(s => ASM.comps.add(s.eq));
-  $('aList').innerHTML = [...ASM.comps].sort().map(c => `<option value="${esc(c)}">`).join('');
-  const code = $('aCode').value.trim().toUpperCase(); const t = $('aDate').value ? dOnly($('aDate').value) + 864e5 - 1 : Date.now();
-  if (!code) { $('aFlow').innerHTML = ''; $('aPanel').innerHTML = ''; return; }
-  if (!ASM.comps.has(code)) { $('aFlow').innerHTML = `<p>Chưa có thành phần ${esc(code)}. Thêm ở mục Cập nhật lắp ghép bên dưới.</p>`; $('aPanel').innerHTML = ''; return; }
-  const up = chainUp(code, t);
-  const kids = childrenAt(code, t);
-  const box = c => { const n = sessionsOf(c).length; return `<button class="anode ${c === aSel ? 'sel' : ''} ${c === code ? 'root' : ''}" data-c="${esc(c)}"><small>${esc(typeOf(c))}</small><b>${esc(c)}</b><span>${n} lần thử</span></button>`; };
-  const kidRow = kids.length ? `<div class="acol">${kids.map(k => { const gk = descendantsAt(k, t); return box(k) + (gk.length ? `<span class="note">gồm ${gk.map(esc).join(', ')}</span>` : ''); }).join('')}</div><div class="aar">→</div>` : '';
-  $('aFlow').innerHTML = `<div class="achain">${kidRow}${up.map(box).join('<div class="aar">→</div>')}</div>`;
-  if (!aSel || !ASM.comps.has(aSel)) aSel = code;
-  renderPanel(aSel);
-  if (typeof renderEdit === 'function') renderEdit();
-}
-function renderPanel(c) {
-  const now = Date.now();
-  const p = parentAt(c, now), pl = ASM.links.find(l => l.child === c && active(l, now));
-  const kids = childrenAt(c, now);
-  const hist = ASM.links.filter(l => l.child === c || l.parent === c).sort((a, b) => a.from - b.from);
-  const sess = sessionsOf(c);
-  const t0 = Math.min(...hist.map(l => l.from), ...sess.map(s => s.start), now), t1 = now;
-  const pos = t => ((t - t0) / (t1 - t0 || 1) * 100).toFixed(2);
-  const keys = (() => { const k = new Set(); sess.forEach(s => Object.keys(s.series).forEach(x => k.add(x))); return [...k].sort((a, b) => (a.startsWith('CH') - b.startsWith('CH')) || a.localeCompare(b)); })();
-  const curKey = $('aParam')?.value; const key = keys.includes(curKey) ? curKey : keys.includes('ENGINE_TEMP') ? 'ENGINE_TEMP' : keys[0];
-  const rows = key ? sess.filter(s => s.series[key]).map(s => ({s, r: stats(s.series[key], true)})) : [];
-  $('aPanel').innerHTML = `<div class="apanel">
-  <h2>${esc(c)}</h2>
-  <p>${p ? `Đang lắp vào <b>${esc(p)}</b> từ ${dshort(pl.from)}.` : 'Hiện không lắp vào thành phần nào.'} ${kids.length ? `Đang chứa: <b>${kids.map(esc).join(', ')}</b>.` : ''} ${can('assembly') ? '' : '<!--'}<button class="alt sm" id="aMove">Cập nhật lắp ghép ${esc(c)}</button>${can('assembly') ? '' : '-->'}</p>
-  <h3>Lịch sử lắp ghép</h3>
-  <div class="tl">${hist.map(l => { const me = l.child === c; return `<div><span>${me ? `Lắp vào <b>${esc(l.parent)}</b>` : `<b>${esc(l.child)}</b> lắp vào`}</span><i><i class="${l.to == null ? 'open' : ''}" style="left:${pos(l.from)}%;width:${Math.max(.8, pos(l.to ?? now) - pos(l.from))}%"></i>${sess.map(s => `<em style="left:${pos(s.start)}%" title="${esc(s.code)}"></em>`).join('')}</i><span class="note">${dshort(l.from)} → ${dshort(l.to)}</span></div>`; }).join('') || '<p class="note">Chưa có lịch sử lắp ghép.</p>'}</div>
-  <p class="note">Thanh xanh là đang lắp. Vạch nhỏ là thời điểm các lần thử.</p>
-  <h3>Data thử nghiệm</h3>
-  ${rows.length ? `<div class="grid"><div><label for="aParam">Thông số</label><select id="aParam">${keys.map(k => `<option ${k === key ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div></div>
-  <svg id="aChart" height="240" role="img" aria-label="Lịch sử thông số của thành phần" style="margin-top:12px"></svg>
-  <div class="scroll"><table class="stack"><thead><tr><th>Ngày thử</th><th>Lần thử</th><th>Cấu hình lúc thử</th><th>N</th><th>Min</th><th>Max</th><th>Average</th><th></th></tr></thead><tbody>${rows.map(({s, r}) => `<tr><td>${dshort(s.start)}</td><td><b>${esc(s.code)}</b></td><td>${chainUp(s.eq, s.start).map(esc).join(' → ')}</td><td class="n">${r.n.toLocaleString('vi-VN')}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.max)}</td><td class="n">${fmt(r.mean)}</td><td><a href="#tracuu" data-eq="${esc(s.eq)}" data-k="${esc(key)}">Xem chi tiết</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Chưa có lần thử nào gắn với thành phần này. Quét log của động cơ để có data.</p>'}
-  </div>`;
-  renderPanel.rows = rows;
-  if (rows.length) drawTrend($('aChart'), rows);
-}
-const roA = new ResizeObserver(() => { const s = $('aChart'); if (s && renderPanel.rows) drawTrend(s, renderPanel.rows); });
-$('aFlow').addEventListener('click', e => { const b = e.target.closest('.anode'); if (!b) return; aSel = b.dataset.c; renderAsm(); });
-$('aPanel').addEventListener('change', e => { if (e.target.id === 'aParam') renderPanel(aSel); });
-$('aPanel').addEventListener('click', e => {
-  if (e.target.id === 'aMove') { $('aEdit').open = true; eSel = aSel; eOp = 'replace'; $('eChild').value = aSel; renderEdit(); $('aEdit').scrollIntoView({block: 'start'}); return; }
-  const a = e.target.closest('a[data-eq]'); if (a) { qOn.clear(); renderQuery(); $('qEq').value = a.dataset.eq; renderQuery(); if ([...$('qParam').options].some(o => o.value === a.dataset.k)) { $('qParam').value = a.dataset.k; renderQuery(); } }
-});
-['aCode', 'aDate'].forEach(id => $(id).addEventListener('input', () => { aSel = null; renderAsm(); }));
-// ----- Cập nhật lắp ghép: chèn, thay, tháo, lắp/chuyển -----
-// Nguyên tắc: không sửa bản ghi cũ, chỉ đóng liên kết đang mở tại ngày t rồi thêm liên kết mới từ t.
-// Nhờ vậy lần thử trước ngày t vẫn tra ra cấu hình cũ.
-var eOp = 'insert', eSel = null;   // var: tránh lỗi TDZ nếu renderAsm chạy trước dòng này
-// Chuỗi đầy đủ của mã đang tra: đi xuống theo nhánh đầu tiên, rồi đi lên tới cấp cao nhất
-function chainFull(c, t) { const down = []; let x = c, k; while ((k = childrenAt(x, t)).length && !down.includes(k[0]) && k[0] !== c) { down.unshift(k[0]); x = k[0]; } return [...down, ...chainUp(c, t)]; }
-const eT = () => $('eDate').value ? dOnly($('eDate').value) : null;
-function closeOpen(c, t) { const l = ASM.links.find(x => x.child === c && x.to == null); if (!l) return null; if (t <= l.from) throw new Error(`Ngày phải sau ${dshort(l.from)}, ngày ${c} lắp vào ${l.parent}.`); l.to = t; return l; }
-function attachL(c, p, t) { ASM.comps.add(c); ASM.comps.add(p); ASM.links.push({child: c, parent: p, from: t, to: null}); }
-// Chuỗi dự kiến sau thao tác, để hiện Trước/Sau
-function eAfter(ch) {
-  const x = $('eNew').value.trim().toUpperCase() || '?';
-  if (eOp === 'insert') { const b = ($('eGap').value || '').split('|')[1]; const i = ch.indexOf(b); return i < 0 ? ch.map(c => ({c})) : [...ch.slice(0, i).map(c => ({c})), {c: x, st: 'new'}, ...ch.slice(i).map(c => ({c}))]; }
-  if (eOp === 'replace') return ch.flatMap(c => c === $('eTarget').value ? [{c, st: 'gone'}, {c: x, st: 'new'}] : [{c}]);
-  if (eOp === 'remove') return ch.map(c => ({c, st: c === $('eTarget').value ? 'gone' : ''}));
-  return ch.map(c => ({c}));
-}
-function renderEdit() {
-  const code = $('aCode').value.trim().toUpperCase(), t = (eT() ?? Date.now()) + 864e5 - 1;
-  const ch = ASM.comps.has(code) ? chainFull(code, t) : [];
-  const gaps = ch.slice(0, -1).map((a, i) => `${a}|${ch[i + 1]}`);
-  if (!gaps.includes($('eGap').value)) { const g = $('eGap').value; $('eGap').innerHTML = gaps.map(v => `<option value="${esc(v)}">${esc(v.replace('|', ' và '))}</option>`).join(''); if (gaps.includes(g)) $('eGap').value = g; }
-  else $('eGap').innerHTML = gaps.map(v => `<option value="${esc(v)}" ${v === $('eGap').value ? 'selected' : ''}>${esc(v.replace('|', ' và '))}</option>`).join('');
-  const tv = ch.includes(eSel) ? eSel : ch.includes($('eTarget').value) ? $('eTarget').value : ch[0];
-  $('eTarget').innerHTML = ch.map(c => `<option ${c === tv ? 'selected' : ''}>${esc(c)}</option>`).join('');
-  document.querySelectorAll('.eops button').forEach(b => b.classList.toggle('on', b.dataset.op === eOp));
-  document.querySelectorAll('#aEdit [data-for]').forEach(d => d.hidden = !d.dataset.for.split(' ').includes(eOp));
-  const gap = $('eGap').value, tgt = $('eTarget').value;
-  $('eChain').innerHTML = ch.length ? ch.map((c, i) => `<button class="echip ${(eOp === 'replace' || eOp === 'remove') && c === tgt ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>` + (i < ch.length - 1 ? `<button class="eplus ${eOp === 'insert' && gap === c + '|' + ch[i + 1] ? 'on' : ''}" data-gap="${esc(c + '|' + ch[i + 1])}" aria-label="Chèn giữa ${esc(c)} và ${esc(ch[i + 1])}" title="Chèn giữa ${esc(c)} và ${esc(ch[i + 1])}">+</button>` : '')).join('') + `<span class="note" style="margin-left:8px">${ch.length} cấp</span>` : '<span class="note">Tra một mã ở trên để xem chuỗi. Mã chưa có thì dùng Lắp / chuyển.</span>';
-  if (eOp === 'move' || !ch.length) { $('eCmp').innerHTML = ''; return; }
-  const chips = arr => arr.map(o => `<span class="echip ${o.st || ''}">${esc(o.c)}</span>`).join('<span class="earr">→</span>');
-  $('eCmp').innerHTML = `<div><em>Trước</em>${chips(ch.map(c => ({c, st: (eOp === 'replace' || eOp === 'remove') && c === tgt ? 'gone' : ''})))}</div><div><em>Sau</em>${chips(eAfter(ch).filter(o => o.st !== 'gone'))}</div>`;
-}
-$('eChain').addEventListener('click', e => {
-  const g = e.target.closest('[data-gap]'), c = e.target.closest('.echip[data-c]');
-  if (g) { eOp = 'insert'; renderEdit(); $('eGap').value = g.dataset.gap; renderEdit(); $('eNew').focus(); }
-  else if (c) { eSel = c.dataset.c; if (eOp !== 'replace' && eOp !== 'remove') eOp = 'replace'; renderEdit(); if (eOp === 'replace') $('eNew').focus(); }
-});
-document.querySelector('.eops').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; eOp = b.dataset.op; $('eMsg').textContent = ''; renderEdit(); if (eOp === 'move' && !$('eChild').value) $('eChild').value = aSel || ''; });
-['eGap', 'eTarget', 'eNew', 'eDate'].forEach(id => $(id).addEventListener('input', () => { if (id === 'eTarget') eSel = $('eTarget').value; renderEdit(); }));
-['aCode', 'aDate'].forEach(id => $(id).addEventListener('input', () => { eSel = null; renderEdit(); }));
-$('bAsm').addEventListener('click', () => {
-  if (!can('assembly')) return;
-  const msg = m => { $('eMsg').textContent = m; };
-  const t = eT(); if (t == null) return msg('Cần chọn ngày áp dụng.');
-  const snap = ASM.links.map(l => ({...l})), comps = new Set(ASM.comps);
-  try {
-    let what;
-    if (eOp === 'insert') {
-      const [a, b] = ($('eGap').value || '').split('|'), x = $('eNew').value.trim().toUpperCase();
-      if (!a || !b) throw new Error('Chuỗi cần ít nhất hai cấp để chèn vào giữa.');
-      if (!x) throw new Error('Nhập mã thành phần cần chèn.');
-      if (chainFull(a, t).includes(x)) throw new Error(`${x} đã có trong chuỗi này.`);
-      if (childrenAt(x, t).length) throw new Error(`${x} đang chứa ${childrenAt(x, t).join(', ')}. Tháo ra trước khi chèn.`);
-      closeOpen(a, t); const old = closeOpen(x, t);
-      attachL(a, x, t); attachL(x, b, t);
-      what = `Chèn ${x} giữa ${a} và ${b} từ ${dshort(t)}` + (old ? ` (tháo ${x} khỏi ${old.parent})` : '');
-    } else if (eOp === 'replace') {
-      const b = $('eTarget').value, y = $('eNew').value.trim().toUpperCase();
-      if (!y || y === b) throw new Error('Nhập mã thành phần thay thế.');
-      if (chainFull(b, t).includes(y)) throw new Error(`${y} đã có trong chuỗi này.`);
-      const p = parentAt(b, t), kids = childrenAt(b, t);
-      kids.forEach(k => { closeOpen(k, t); attachL(k, y, t); });
-      closeOpen(b, t); closeOpen(y, t); if (p) attachL(y, p, t); else ASM.comps.add(y);
-      what = `Thay ${b} bằng ${y} từ ${dshort(t)}`;
-    } else if (eOp === 'remove') {
-      const b = $('eTarget').value, p = parentAt(b, t), kids = childrenAt(b, t);
-      if (!b) throw new Error('Chọn thành phần cần tháo.');
-      kids.forEach(k => { closeOpen(k, t); if (p) attachL(k, p, t); });
-      closeOpen(b, t);
-      what = `Tháo ${b} từ ${dshort(t)}` + (kids.length && p ? `, ${kids.join(', ')} lắp thẳng vào ${p}` : '');
-    } else {
-      const c = $('eChild').value.trim().toUpperCase(), p = $('eParent').value.trim().toUpperCase();
-      if (!c) throw new Error('Cần nhập thành phần.');
-      if (c === p) throw new Error('Không thể lắp vào chính nó.');
-      if (p && chainUp(p, t).includes(c)) throw new Error(`${p} đang nằm trong ${c}, lắp vậy sẽ tạo vòng lặp.`);
-      const cur = ASM.links.find(l => l.child === c && l.to == null);
-      if (cur && cur.parent === p) throw new Error(`${c} đang lắp vào ${p}.`);
-      const open = closeOpen(c, t); ASM.comps.add(c); if (p) attachL(c, p, t);
-      what = p ? `${c} lắp vào ${p} từ ${dshort(t)}${open ? ` (tháo khỏi ${open.parent})` : ''}` : `${c} tháo khỏi ${open?.parent ?? '–'} từ ${dshort(t)}`;
-    }
-    audit('Lắp ghép', what); msg('Đã cập nhật: ' + what + '.');
-    $('eNew').value = ''; $('eParent').value = ''; eSel = null;
-    renderAsm(); renderAudit();
-  } catch (err) { ASM.links.splice(0, ASM.links.length, ...snap); ASM.comps = comps; msg(err.message); }
-});
-
-// ---------- Áp quyền lên giao diện ----------
-const PERM_EL = {scan: ['sDir', 'bScanSample', 'bUpAll'], import: ['fFile', 'fEq', 'bSample', 'bBig'], assembly: ['bAsm', 'eChild', 'eParent', 'eDate', 'eGap', 'eTarget', 'eNew'], params: ['bParam', 'pCode', 'pAlias', 'pUnit', 'pMin', 'pMax']};
-function applyRole() {
-  for (const [p, ids] of Object.entries(PERM_EL)) ids.forEach(id => { const e = $(id); if (e) e.disabled = !can(p); });
-  RULES.forEach(([k]) => { const e = $('rule_' + k); if (e) e.disabled = !can('rules'); });
-  document.querySelectorAll('[data-need]').forEach(e => { const ok = can(e.dataset.need); e.hidden = ok; });
-  document.querySelector('nav a[href="#taikhoan"]').hidden = !can('users');
-  $('drop').classList.toggle('off', !can('import'));
-  $('uName').textContent = `${CUR.name} · ${ROLE_LBL[CUR.role]}`; $('uIni').textContent = ini(CUR);
-  if (location.hash === '#taikhoan' && !can('users')) location.hash = '#lapghep';
-}
-function renderUsers() {
-  $('uSel').innerHTML = USERS.map(u => `<option value="${esc(u.username)}" ${u === CUR ? 'selected' : ''}>${esc(u.username)} (${ROLE_LBL[u.role]})</option>`).join('');
-  $('usTbl').innerHTML = `<table class="stack"><thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th></th></tr></thead><tbody>${USERS.map((u, i) => `<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.name)}</td><td><select data-ui="${i}" ${u === CUR || !can('users') ? 'disabled' : ''}>${Object.keys(ROLE_PERMS).map(r => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${ROLE_LBL[r]}</option>`).join('')}</select></td><td>${u === CUR ? '<span class="note">Đang dùng</span>' : `<button class="alt sm" data-ud="${i}" ${can('users') ? '' : 'disabled'}>Xóa</button>`}</td></tr>`).join('')}</tbody></table>`;
-  $('rTbl').innerHTML = `<table class="stack"><thead><tr><th>Quyền</th>${Object.keys(ROLE_PERMS).map(r => `<th>${ROLE_LBL[r]}</th>`).join('')}</tr></thead><tbody>${[['Xem, tra cứu, biểu đồ, sao chép bảng', null], ['Quét động cơ, Update vào DB, nhập file', 'scan'], ['Cập nhật lắp ghép', 'assembly'], ['Sửa thông số chuẩn, alias, điều kiện kiểm tra', 'params'], ['Xóa lần thử', 'delete'], ['Quản lý tài khoản, kết nối máy chủ', 'users'], ['Sao lưu, phục hồi', 'backup']].map(([t, p]) => `<tr><td>${t}</td>${Object.keys(ROLE_PERMS).map(r => `<td>${!p || ROLE_PERMS[r].includes(p) ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-}
-$('uSel').addEventListener('change', e => { CUR = USERS.find(u => u.username === e.target.value); audit('Đăng nhập', `${CUR.username} (${ROLE_LBL[CUR.role]})`); renderUsers(); applyRole(); renderAll(); applyEdition(); });
-$('usTbl').addEventListener('change', e => { const s = e.target.closest('select[data-ui]'); if (!s || !can('users')) return; const u = USERS[+s.dataset.ui];
-  // Nâng từ Viewer lên quyền ghi: bắt buộc có mật khẩu (bản thật hỏi bằng hộp thoại)
-  if (u.role === 'viewer' && s.value !== 'viewer' && !u.pw) { u.pw = 'matkhau1'; toast(`${u.username} lên ${ROLE_LBL[s.value]}: bản thật sẽ yêu cầu đặt mật khẩu. Bản xem trước đặt tạm: matkhau1`); }
-  u.role = s.value; audit('Đổi vai trò', `${u.username} → ${ROLE_LBL[u.role]}`); renderUsers(); renderAudit(); });
-$('usTbl').addEventListener('click', e => { const b = e.target.closest('button[data-ud]'); if (!b || !can('users')) return; const u = USERS.splice(+b.dataset.ud, 1)[0]; audit('Xóa tài khoản', u.username); renderUsers(); renderAudit(); });
-$('bUser').addEventListener('click', () => {
-  if (!can('users')) return;
-  const un = $('nUser').value.trim().toLowerCase(); if (!un) { toast('Nhập tên tài khoản'); return; }
-  if (USERS.some(u => u.username === un)) { toast('Tài khoản đã có'); return; }
-  if ($('nRole').value !== 'viewer' && $('nPass').value.length < 6) { toast('Mật khẩu tối thiểu 6 ký tự'); return; }
-  USERS.push({username: un, name: $('nName').value.trim() || un, role: $('nRole').value, pw: $('nPass').value}); $('nPass').value = '';
-  audit('Thêm tài khoản', `${un} (${ROLE_LBL[$('nRole').value]})`); $('nUser').value = ''; $('nName').value = ''; renderUsers(); renderAudit();
-});
-$('sessTbl').addEventListener('click', e => {
-  const b = e.target.closest('button[data-del]'); if (!b || !can('delete')) return;
-  const code = b.dataset.del;
-  if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Bấm lần nữa để xóa'; return; }
-  const S = DB.sessions.find(s => s.code === code); if (!S) return;
-  DB.files.filter(f => f.session === code).forEach(f => f.hash && DB.hashes.delete(f.hash));
-  DB.files = DB.files.filter(f => f.session !== code); DB.sessions = DB.sessions.filter(s => s !== S);
-  audit('Xóa lần thử', `${code} (${S.eq})`); toast(`Đã xóa ${code}. Quét lại để nhập lại nếu cần.`); qOn.clear(); renderAll();
-});
-
-// ---------- Hai bản phần mềm ----------
-let EDITION = '1';
-try { EDITION = localStorage.getItem('etdms-edition') || '1'; } catch {}
-const ED = {
-  '1': {name: 'Bản 1 · Một máy', db: 'SQLite: D:\\ETDMS\\etdms.db (máy này)'},
-  '2': {name: 'Bản 2 · Máy chủ', db: 'PostgreSQL: 192.168.1.10:5432/etdms (LAN, SSL)'},
+// ---------- Kiểm tra ----------
+LOADERS.kiemtra = async () => {
+  const F = await api('/api/files'), cur = $('kFile').value;
+  $('kFile').innerHTML = F.map(f => `<option value="${f.id}">${esc(f.file_name)} · ${esc(f.session)} · ${f.errors} lỗi, ${f.warns} cảnh báo</option>`).join('');
+  if (F.some(f => String(f.id) === cur)) $('kFile').value = cur;
+  await renderIssues(F);
 };
-const BK1 = [], BK2 = [];
-// Ảnh chụp toàn bộ DB (dùng cho sao lưu, phục hồi)
-function snapshot() {
-  return {params: DB.params, sessions: DB.sessions.map(s => ({...s, series: Object.fromEntries(Object.entries(s.series).map(([k, v]) => [k, {...v, raw: [...v.raw]}]))})),
-    files: DB.files, hashes: [...DB.hashes], links: ASM.links, comps: [...ASM.comps]};
+async function renderIssues(F) {
+  const id = $('kFile').value; if (!id) { $('kOut').innerHTML = '<p class="note">Chưa có file nào trong CSDL.</p>'; return; }
+  F = F || await api('/api/files');
+  const f = F.find(x => String(x.id) === id), I = await api('/api/issues?file_id=' + id), c = l => I.filter(i => i.level === l).length;
+  $('kOut').innerHTML = `<div class="kpis"><div><b class="big">${Number(f.n_rows || 0).toLocaleString('vi-VN')}</b><span>dòng x ${f.n_columns} cột</span></div><div><b class="big" style="color:var(--err)">${c('ERROR')}</b><span>lỗi</span></div><div><b class="big">${c('WARN')}</b><span>cảnh báo</span></div><div><b class="big">${c('INFO')}</b><span>thông tin</span></div></div>
+    <p class="note">Nhập lúc ${esc((f.imported_at || '').slice(0, 16))} bởi ${esc(f.imported_by || '')}.</p>
+    ${table([['level', 'Mức', r => `<span class="tag ${esc(r.level)}">${esc(r.level)}</span>`], ['rule', 'Quy tắc'], ['column_name', 'Cột'], ['row_no', 'Dòng'], ['count', 'Số lượng'], ['message', 'Mô tả']], I, {empty: 'Không có lỗi.'})}`;
 }
-function applySnapshot(sn) {
-  sn = structuredClone(sn);
-  DB.params.splice(0, DB.params.length, ...sn.params);
-  DB.sessions = sn.sessions.map(s => ({...s, series: Object.fromEntries(Object.entries(s.series).map(([k, v]) => [k, {...v, raw: new Map(v.raw)}]))}));
-  DB.files = sn.files; DB.hashes = new Set(sn.hashes);
-  ASM.links.splice(0, ASM.links.length, ...sn.links.map(l => ({...l}))); ASM.comps = new Set(sn.comps);
-  qOn.clear(); renderAll();
-}
-const sizeOf = sn => { const n = sn.sessions.reduce((a, s) => a + Object.values(s.series).reduce((b, x) => b + x.v.length, 0), 0); return n * 40 + 200000; };
-const mb = b => (b / 1048576).toLocaleString('vi-VN', {maximumFractionDigits: 1}) + ' MB';
-const tsName = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`;
-function renderBk() {
-  $('bk1').hidden = EDITION !== '1'; $('bk2').hidden = EDITION !== '2';
-  $('bkTitle').textContent = EDITION === '1' ? 'Sao lưu và phục hồi' : 'Sao lưu mã hóa và phục hồi';
-  const ok = can('backup');
-  ['bBk1', 'bBk2', 'bkDir', 'bkDest', 'bkKey', 'bkKey2', 'bkPg', 'bkSq'].forEach(id => $(id).disabled = !ok);
-  $('bk1Tbl').innerHTML = BK1.length ? `<table class="stack"><thead><tr><th>Thời điểm</th><th>File</th><th>Dung lượng</th><th>Nội dung</th><th></th></tr></thead><tbody>${BK1.map((b, i) => `<tr><td>${dt(b.at)}</td><td><code>${esc(b.name)}</code></td><td>${mb(b.size)}</td><td>${b.snap.sessions.length} lần thử, ${b.snap.files.length} file</td><td>${b.auto ? '<span class="note">Bản an toàn</span> ' : ''}<button class="alt sm" data-r1="${i}" ${ok ? '' : 'disabled'}>Phục hồi</button></td></tr>`).join('')}</tbody></table>` : '<p class="note">Chưa có bản sao lưu.</p>';
-  $('bk2Tbl').innerHTML = BK2.length ? `<table class="stack"><thead><tr><th>Thời điểm</th><th>Loại</th><th>File trên ổ dự phòng</th><th>Dung lượng</th><th></th></tr></thead><tbody>${BK2.map((b, i) => `<tr><td>${dt(b.at)}</td><td>${b.kind === 'pg' ? 'pg_dump mã hóa' : 'SQLite mã hóa'}</td><td><code>${esc(b.name)}</code></td><td>${mb(b.size)}</td><td><button class="alt sm" data-r2="${i}" ${ok ? '' : 'disabled'}>${b.kind === 'pg' ? 'Phục hồi về máy chủ' : 'Mở xem offline'}</button></td></tr>`).join('')}</tbody></table>` : '<p class="note">Chưa có bản dự phòng.</p>';
-}
-$('bBk1').addEventListener('click', () => {
-  if (!can('backup')) return;
-  const at = new Date(), snap = structuredClone(snapshot());
-  BK1.unshift({at, name: `${$('bkDir').value.replace(/[\\/]$/, '')}\\etdms_${tsName(at)}.db`, size: sizeOf(snap), snap});
-  audit('Sao lưu', BK1[0].name); toast('Đã sao lưu.'); renderBk(); renderAudit();
-});
-$('bk1Tbl').addEventListener('click', e => {
-  const b = e.target.closest('button[data-r1]'); if (!b || !can('restore')) return;
-  if (b.dataset.c !== '1') { b.dataset.c = '1'; b.textContent = 'Bấm lần nữa để ghi đè DB'; b.classList.add('red'); return; }
-  const src = BK1[+b.dataset.r1]; const at = new Date(), cur = structuredClone(snapshot());
-  BK1.unshift({at, name: `${$('bkDir').value.replace(/[\\/]$/, '')}\\etdms_truoc_phuc_hoi_${tsName(at)}.db`, size: sizeOf(cur), snap: cur, auto: true});
-  applySnapshot(src.snap);
-  audit('Phục hồi', `Từ ${src.name}. Đã giữ bản an toàn trước phục hồi.`);
-  toast('Đã phục hồi. Quét lại các file nhập sau thời điểm sao lưu.'); renderBk(); renderAudit();
-});
-// Mã hóa thật bằng WebCrypto: PBKDF2-SHA256 (200.000 vòng) -> AES-256-GCM
-async function keyFrom(pass, salt) {
-  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
-}
-async function encryptSnap(snap, pass) {
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = new TextEncoder().encode(JSON.stringify(snap));
-  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await keyFrom(pass, salt), data);
-  return {salt, iv, ct};
-}
-async function decryptSnap(b, pass) {
-  const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b.iv}, await keyFrom(pass, b.salt), b.ct);
-  return JSON.parse(new TextDecoder().decode(pt));
-}
-$('bBk2').addEventListener('click', async () => {
-  if (!can('backup')) return;
-  const k = $('bkKey').value, msg = t => $('bk2Msg').textContent = t;
-  if (k.length < 8) return msg('Khóa tối thiểu 8 ký tự.');
-  if (k !== $('bkKey2').value) return msg('Hai lần nhập khóa không khớp.');
-  if (!$('bkPg').checked && !$('bkSq').checked) return msg('Chọn ít nhất một loại.');
-  if (!crypto.subtle) return msg('Trình duyệt không hỗ trợ mã hóa (cần mở qua https hoặc localhost).');
-  msg('Đang mã hóa...');
-  const at = new Date(), snap = snapshot(), dest = $('bkDest').value.replace(/[\\/]$/, '');
-  for (const kind of ['pg', 'sq'].filter(x => $(x === 'pg' ? 'bkPg' : 'bkSq').checked)) {
-    const enc = await encryptSnap(snap, k);
-    BK2.unshift({at, kind, name: `${dest}\\etdms_${tsName(at)}.${kind === 'pg' ? 'dump' : 'db'}.enc`, size: enc.ct.byteLength, ...enc});
-  }
-  $('bkKey').value = ''; $('bkKey2').value = '';
-  audit('Sao lưu mã hóa', `${dest}: ${[$('bkPg').checked && 'pg_dump', $('bkSq').checked && 'SQLite'].filter(Boolean).join(' + ')}`);
-  msg('Đã tạo bản dự phòng mã hóa.'); renderBk(); renderAudit();
-});
-$('bk2Tbl').addEventListener('click', e => {
-  const b = e.target.closest('button[data-r2]'); if (!b || !can('restore')) return;
-  const it = BK2[+b.dataset.r2];
-  $('bk2Act').innerHTML = `<div class="apanel"><h3>${it.kind === 'pg' ? 'Phục hồi về máy chủ' : 'Mở xem offline'}: <code>${esc(it.name)}</code></h3>
-  <div class="grid"><div><label for="rKey">Khóa giải mã</label><input id="rKey" type="password" autocomplete="off"></div></div>
-  <div class="row"><button class="${it.kind === 'pg' ? 'red' : ''}" id="bDec" data-i="${b.dataset.r2}">${it.kind === 'pg' ? 'Giải mã và ghi đè DB máy chủ' : 'Giải mã và xem nội dung'}</button><span id="decMsg"></span></div></div>`;
-  $('rKey').focus();
-});
-$('bk2Act').addEventListener('click', async e => {
-  if (e.target.id !== 'bDec' || !can('restore')) return;
-  const it = BK2[+e.target.dataset.i]; const out = t => $('decMsg').innerHTML = t;
-  let sn; try { sn = await decryptSnap(it, $('rKey').value); } catch { audit('Giải mã thất bại', it.name); renderAudit(); return out('<span class="q2">Sai khóa: không giải mã được.</span>'); }
-  $('rKey').value = '';
-  if (it.kind === 'sq') { out(`Giải mã thành công: ${sn.sessions.length} lần thử, ${sn.files.length} file, ${sn.links.length} bản ghi lắp ghép. Bản này chỉ để xem, không ghi vào máy chủ.`); audit('Mở bản dự phòng', it.name); renderAudit(); return; }
-  applySnapshot(sn); audit('Phục hồi máy chủ', `Từ ${it.name}`); renderAudit();
-  out('Đã phục hồi DB máy chủ. Các máy trạm sẽ thấy dữ liệu mới ở lần tải tiếp theo.');
-});
-$('bCn').addEventListener('click', () => {
-  const ms = 2 + Math.round(Math.random() * 6);
-  $('cnMsg').innerHTML = `<b>Kết nối được</b> tới ${esc($('cnHost').value)}:${esc($('cnPort').value)}/${esc($('cnDb').value)} sau ${ms} ms${$('cnSsl').checked ? ', đường truyền đã mã hóa' : ''}. <span class="note">(mô phỏng)</span>`;
-});
-function renderCn() {
-  ['cnHost', 'cnPort', 'cnDb', 'cnUser', 'cnSsl'].forEach(id => $(id).disabled = !can('users'));
-  const rows = [['PC-THUNGHIEM-01', '192.168.1.21', 'kythuat1', 'Đang quét DC32'], ['PC-PHONGKT-02', '192.168.1.34', 'xem1', 'Đang xem So sánh'], ['PC-QUANTRI', '192.168.1.5', CUR.username, 'Máy này']];
-  $('cnTbl').innerHTML = `<table class="stack"><thead><tr><th>Máy trạm</th><th>Địa chỉ</th><th>Tài khoản</th><th>Hoạt động</th></tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-}
-function applyEdition() {
-  document.documentElement.dataset.ed = EDITION;
-  $('edSel').value = EDITION;
-  document.querySelector('nav a[href="#ketnoi"]').hidden = EDITION !== '2';
-  $('dbLbl').textContent = ED[EDITION].db;
-  if (location.hash === '#ketnoi' && EDITION !== '2') location.hash = '#saoluu';
-  renderBk(); renderCn();
-}
-$('edSel').addEventListener('change', e => { EDITION = e.target.value; try { localStorage.setItem('etdms-edition', EDITION); } catch {} audit('Chuyển bản', ED[EDITION].name); applyEdition(); renderAudit(); toast(`Đang xem ${ED[EDITION].name}`); });
+$('kFile').addEventListener('change', () => safe(renderIssues)());
+$('bExpIss').addEventListener('click', safe(() => exportTo('/api/export?kind=issues')));
 
-// ---------- Màn hình đăng nhập kiểu Windows 10 ----------
-const ini = u => (u.name || u.username).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-let lgPick = null;
-function renderLogin() {
-  $('lgUsers').innerHTML = USERS.filter(u => u.active !== false).map(u => `<button type="button" data-u="${esc(u.username)}" class="${lgPick === u ? 'on' : ''}"><i>${esc(ini(u))}</i><span>${esc(u.name)}<small>${esc(u.username)} · ${ROLE_LBL[u.role]}</small></span></button>`).join('');
+// ---------- Tra cứu, biểu đồ ----------
+const qOn = new Set();
+LOADERS.tracuu = async () => {
+  const E = await api('/api/equipments'), cur = $('qEq').value;
+  $('qEq').innerHTML = '<option value="">Tất cả</option>' + E.map(e => `<option>${esc(e)}</option>`).join('');
+  $('qEq').value = E.includes(cur) ? cur : (E[0] || '');
+  await qEqChanged();
+};
+async function qEqChanged() {
+  const eq = $('qEq').value, cur = $('qParam').value;
+  const P = await api('/api/params_of?equipment=' + encodeURIComponent(eq));
+  $('qParam').innerHTML = P.map(p => `<option>${esc(p)}</option>`).join('');
+  if (P.includes(cur)) $('qParam').value = cur;
+  const S = (await api('/api/sessions')).filter(s => !eq || s.equipment === eq);
+  qOn.clear(); S.slice(-3).forEach(s => qOn.add(s.session));
+  $('qSess').innerHTML = S.map(s => `<button data-s="${esc(s.session)}">${esc(s.session)}</button>`).join('') || '<span class="note">Chưa có lần thử.</span>';
+  await drawQuery();
 }
-function pickUser(u) {
-  lgPick = u; const L = $('login');
-  L.classList.remove('pick'); void L.offsetWidth;          // chạy lại hiệu ứng mỗi lần chọn
-  $('lgAv').textContent = ini(u); $('lgName').textContent = u.name; $('lgRole').textContent = `${u.username} · ${ROLE_LBL[u.role]}`;
-  $('lgMsg').textContent = ''; $('lgPw').value = ''; $('lgPw').type = 'password';
-  const nopw = u.role === 'viewer'; L.classList.toggle('nopw', nopw);     // viewer: không cần mật khẩu
-  $('lgHint').textContent = nopw ? 'Viewer chỉ xem, vào không cần mật khẩu' : u.demo ? `Bản xem trước: mật khẩu là ${u.demo}` : '';
-  L.classList.add('pick'); renderLogin();
-  setTimeout(() => (nopw ? L.querySelector('.lggo') : $('lgPw')).focus(), 150);
+async function drawQuery() {
+  $('qSess').querySelectorAll('button').forEach(b => b.classList.toggle('on', qOn.has(b.dataset.s)));
+  const p = $('qParam').value, ss = [...$('qSess').querySelectorAll('button.on')].map(b => b.dataset.s);
+  if (!p || !ss.length) { $('chart').innerHTML = ''; $('qStats').innerHTML = $('qRows').innerHTML = '<p class="note">Chọn thông số và lần thử.</p>'; return; }
+  const d = await api(`/api/series?param=${encodeURIComponent(p)}&sessions=${encodeURIComponent(ss.join(','))}&good=${$('qGood').value}&equipment=${encodeURIComponent($('qEq').value)}`);
+  lineChart($('chart'), d.series, ss);
+  $('qStats').innerHTML = table([['session', 'Lần thử'], ['unit', 'Đơn vị'], ['n', 'Số giá trị'], ['min', 'Min'], ['max', 'Max'], ['mean', 'Trung bình'], ['std', 'Độ lệch chuẩn']], d.stats);
+  $('qRows').innerHTML = table([['row_no', 'Dòng'], ['ts', 'Thời gian'], ['value_num', 'Giá trị'], ['value_text', 'Giá trị gốc (chữ hoặc số rất lớn)'], ['unit', 'Đơn vị'], ['quality', 'Chất lượng', r => r.quality ? `<span class="q${r.quality}">${r.quality}</span>` : '0']], d.rows);
 }
-function showLogin() {
-  lgPick = null; const L = $('login'); L.classList.remove('off', 'pick', 'nopw');
-  $('lgAv').textContent = '?'; $('lgName').textContent = 'Chọn tài khoản'; $('lgRole').textContent = 'Chọn tài khoản ở góc dưới bên trái';
-  $('lgMsg').textContent = ''; $('lgHint').textContent = ''; renderLogin();
+// Biểu đồ đường SVG đơn giản, không cần thư viện ngoài (chạy offline)
+function lineChart(svg, series, order) {
+  const W = svg.clientWidth || 900, H = +svg.getAttribute('height'), m = {l: 64, r: 16, t: 12, b: 30};
+  const keys = order.filter(k => series[k]); const all = keys.flatMap(k => series[k].y);
+  if (!all.length) { svg.innerHTML = `<text x="20" y="40" fill="currentColor">Không có giá trị số.</text>`; return; }
+  const xs = keys.flatMap(k => series[k].x), x0 = Math.min(...xs), x1 = Math.max(...xs) || 1;
+  let y0 = Math.min(...all), y1 = Math.max(...all); if (y0 === y1) { y0 -= 1; y1 += 1; }
+  const X = v => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  const ticks = [0, .25, .5, .75, 1].map(f => y0 + f * (y1 - y0));
+  const grid = ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--grey)">${fmt(v)}</text>`).join('');
+  const xt = [0, .5, 1].map(f => x0 + f * (x1 - x0)).map(v => `<text x="${X(v)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--grey)">${fmt(v, 1)} phút</text>`).join('');
+  const lines = keys.map((k, i) => { const s = series[k], last = i === keys.length - 1;
+    return `<polyline fill="none" stroke="${last ? 'var(--red)' : 'var(--grey)'}" stroke-opacity="${last ? 1 : .55}" stroke-width="${last ? 2 : 1.2}" points="${s.x.map((x, j) => `${X(x).toFixed(1)},${Y(s.y[j]).toFixed(1)}`).join(' ')}"><title>${esc(k)}</title></polyline>`; }).join('');
+  const lg = keys.map((k, i) => `<tspan fill="${i === keys.length - 1 ? 'var(--red)' : 'var(--grey)'}">■ ${esc(k)}  </tspan>`).join('');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = grid + xt + lines + `<text x="${m.l}" y="${m.t + 4}" font-size="12">${lg}</text>`;
 }
-$('lgUsers').addEventListener('click', e => { const b = e.target.closest('button[data-u]'); if (b) pickUser(USERS.find(u => u.username === b.dataset.u)); });
-$('lgForm').addEventListener('submit', e => {
-  e.preventDefault(); if (!lgPick) return;
-  if (lgPick.role !== 'viewer' && $('lgPw').value !== lgPick.pw) {
-    CUR = lgPick; audit('Đăng nhập sai', lgPick.username); CUR = SYSTEM;
-    $('lgMsg').textContent = 'Mật khẩu không đúng. Hãy thử lại.'; const B = $('lgBox'); B.classList.remove('shake'); void B.offsetWidth; B.classList.add('shake');
-    $('lgPw').select(); renderAudit(); return;
-  }
-  CUR = lgPick; $('lgPw').value = ''; $('lgPw').type = 'password';
-  audit('Đăng nhập', `${CUR.username} (${ROLE_LBL[CUR.role]})`);
-  $('login').classList.add('off'); renderUsers(); applyRole(); renderAll(); applyEdition(); route();
-});
-// Nút con mắt: giữ để xem mật khẩu, thả ra thì ẩn (giống Windows 10)
-const eyeOn = e => { e.preventDefault(); $('lgPw').type = 'text'; }, eyeOff = () => { $('lgPw').type = 'password'; };
-['pointerdown'].forEach(ev => $('lgEye').addEventListener(ev, eyeOn));
-['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(ev => $('lgEye').addEventListener(ev, eyeOff));
-$('lgEye').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') eyeOn(e); });
-$('lgEye').addEventListener('keyup', eyeOff);
-$('bLogout').addEventListener('click', () => { audit('Đăng xuất', CUR.username); CUR = SYSTEM; renderAudit(); showLogin(); });
-function tick() { const d = new Date(); $('lgTime').textContent = d.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}); $('lgDate').textContent = d.toLocaleDateString('vi-VN', {weekday: 'long', day: 'numeric', month: 'long'}); }
-tick(); setInterval(tick, 15000);
+$('qEq').addEventListener('change', () => safe(qEqChanged)());
+$('qParam').addEventListener('change', () => safe(drawQuery)());
+$('qGood').addEventListener('change', () => safe(drawQuery)());
+$('qSess').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b) return; qOn.has(b.dataset.s) ? qOn.delete(b.dataset.s) : qOn.add(b.dataset.s); safe(drawQuery)(); });
+$('bExpStats').addEventListener('click', safe(() => exportTo(`/api/export?kind=stats&param=${encodeURIComponent($('qParam').value)}&sessions=${encodeURIComponent([...qOn].join(','))}`)));
 
-renderUsers(); applyRole(); renderAll(); applyEdition(); route(); showLogin();
+// ---------- So sánh lịch sử ----------
+LOADERS.sosanh = async () => {
+  const E = await api('/api/equipments'), cur = $('cEq').value;
+  $('cEq').innerHTML = E.map(e => `<option>${esc(e)}</option>`).join('');
+  if (E.includes(cur)) $('cEq').value = cur;
+  await cEqChanged();
+};
+async function cEqChanged() {
+  const cur = $('cParam').value, P = await api('/api/params_of?equipment=' + encodeURIComponent($('cEq').value));
+  $('cParam').innerHTML = P.map(p => `<option>${esc(p)}</option>`).join('');
+  if (P.includes(cur)) $('cParam').value = cur;
+  await drawCompare();
+}
+async function drawCompare() {
+  const p = $('cParam').value; if (!p) { $('cChart').innerHTML = ''; $('cOut').innerHTML = '<p class="note">Chưa có dữ liệu.</p>'; return; }
+  const D = await api(`/api/compare?param=${encodeURIComponent(p)}&equipment=${encodeURIComponent($('cEq').value)}`);
+  const svg = $('cChart'), W = svg.clientWidth || 900, H = +svg.getAttribute('height'), m = {l: 80, r: 80, t: 14, b: 44};
+  if (D.length) {
+    let y0 = Math.min(...D.map(d => d.min)), y1 = Math.max(...D.map(d => d.max)); if (y0 === y1) { y0 -= 1; y1 += 1; }
+    const X = i => m.l + (D.length === 1 ? .5 : i / (D.length - 1)) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = [0, .5, 1].map(f => y0 + f * (y1 - y0)).map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--grey)">${fmt(v)}</text>`).join('')
+      + `<polyline fill="none" stroke="var(--red)" stroke-width="1.5" points="${D.map((d, i) => `${X(i)},${Y(d.mean)}`).join(' ')}"/>`
+      + D.map((d, i) => `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(d.min)}" y2="${Y(d.max)}" stroke="var(--grey)" stroke-width="2"/><circle cx="${X(i)}" cy="${Y(d.mean)}" r="4.5" fill="var(--red)"><title>${esc(d.session)}: ${fmt(d.mean)}</title></circle><text x="${X(i)}" y="${H - 24}" text-anchor="middle" font-size="11" fill="var(--grey)">${esc((d.started_at || '').slice(0, 10))}</text><text x="${X(i)}" y="${H - 10}" text-anchor="middle" font-size="11">${esc(d.session.length > 18 ? d.session.slice(0, 17) + '…' : d.session)}</text>`).join('');
+  } else svg.innerHTML = '';
+  $('cOut').innerHTML = table([['session', 'Lần thử'], ['started_at', 'Ngày thử', r => esc((r.started_at || '').slice(0, 16))], ['unit', 'Đơn vị'], ['n', 'Số giá trị'], ['min', 'Min'], ['max', 'Max'], ['mean', 'Trung bình'], ['std', 'Độ lệch chuẩn'], ['delta_mean_vs_first', 'Chênh so với lần đầu'], ['delta_pct', 'Chênh (%)']], D);
+}
+$('cEq').addEventListener('change', () => safe(cEqChanged)());
+$('cParam').addEventListener('change', () => safe(drawCompare)());
+$('bExpCmp').addEventListener('click', safe(() => exportTo(`/api/export?kind=compare&param=${encodeURIComponent($('cParam').value)}&equipment=${encodeURIComponent($('cEq').value)}`)));
+
+// ---------- Thông số chuẩn ----------
+LOADERS.thongso = async () => {
+  const d = await api('/api/params');
+  $('pTbl').innerHTML = table([['code', 'Mã'], ['aliases', 'Alias'], ['std_unit', 'Đơn vị chuẩn'], ['valid_min', 'Ngưỡng dưới'], ['valid_max', 'Ngưỡng trên'], ['data_type', 'Kiểu']], d.params);
+  $('uTbl').innerHTML = table([['from_unit', 'Từ'], ['to_unit', 'Sang'], ['factor', 'Hệ số'], ['offset', 'Cộng thêm']], d.conv, {empty: 'Chưa có quy tắc.'});
+};
+$('pTbl').addEventListener('click', e => { const tr = e.target.closest('tr'); if (!tr || !tr.cells[0] || tr.parentElement.tagName !== 'TBODY') return; $('pCode').value = tr.cells[0].textContent; $('pUnit').value = tr.cells[2].textContent; $('pMin').value = tr.cells[3].textContent.replace(/\./g, '').replace(',', '.'); $('pMax').value = tr.cells[4].textContent.replace(/\./g, '').replace(',', '.'); });
+$('bParam').addEventListener('click', safe(async () => {
+  toast((await api('/api/params', {body: {code: $('pCode').value, alias: $('pAlias').value, unit: $('pUnit').value, min: $('pMin').value, max: $('pMax').value}})).msg);
+  $('pAlias').value = ''; LOADERS.thongso();
+}));
+
+// ---------- Tài khoản ----------
+const PERM_ROWS = [['read', 'Xem, tra cứu, biểu đồ, xuất Excel'], ['scan', 'Quét động cơ, Update vào DB'], ['import', 'Nhập file'], ['assembly', 'Cập nhật lắp ghép'], ['params', 'Sửa thông số chuẩn, alias'], ['delete', 'Xóa lần thử'], ['users', 'Quản lý tài khoản'], ['backup', 'Sao lưu'], ['restore', 'Phục hồi']];
+LOADERS.taikhoan = async () => {
+  $('rTbl').innerHTML = `<table><thead><tr><th>Quyền</th><th>Viewer</th><th>Admin</th></tr></thead><tbody>${PERM_ROWS.map(([p, l]) => `<tr><td>${l}</td>${['viewer', 'admin'].map(r => `<td>${ROLE_PERMS[r].includes(p) ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const U = await api('/api/users');
+  $('usTbl').innerHTML = table([['username', 'Tài khoản', r => `<b>${esc(r.username)}</b>`], ['name', 'Họ tên'],
+    ['role', 'Vai trò', r => `<select data-role="${esc(r.username)}" ${r.username === ME.username ? 'disabled' : ''}>${Object.keys(ROLE_LBL).map(k => `<option value="${k}" ${k === r.role ? 'selected' : ''}>${ROLE_LBL[k]}</option>`).join('')}</select>`],
+    ['active', 'Trạng thái', r => r.active ? 'Đang dùng' : '<span class="q2">Đã khóa</span>'],
+    ['x', 'Thao tác', r => r.username === ME.username ? '<span class="note">Tài khoản của bạn</span>' : `<button class="alt sm" data-act="toggle" data-u="${esc(r.username)}">${r.active ? 'Khóa' : 'Mở khóa'}</button>${r.role === 'viewer' ? '<span class="note">Không dùng mật khẩu</span>' : `<button class="alt sm" data-act="password" data-u="${esc(r.username)}">Đặt lại mật khẩu</button>`}`]], U);
+  $('nPassBox').hidden = $('nRole').value === 'viewer';
+};
+$('usTbl').addEventListener('change', safe(async e => {
+  const s = e.target.closest('select[data-role]'); if (!s) return;
+  const old = s.querySelector('option[selected]')?.value, body = {action: 'role', username: s.dataset.role, role: s.value};
+  // Nâng từ Viewer (không mật khẩu) lên Admin: phải đặt mật khẩu mới
+  if (old === 'viewer' && s.value !== 'viewer') {
+    const v = await dialog(`Đặt mật khẩu cho ${s.dataset.role}`, `<p class="note">Viewer đăng nhập không cần mật khẩu. Lên ${ROLE_LBL[s.value]} cần mật khẩu từ 10 ký tự.</p><label for="rpw2">Mật khẩu mới</label><input id="rpw2" type="password">`, 'Đổi vai trò');
+    if (!v) { s.value = old; return; }
+    body.password = v.rpw2;
+  }
+  try { await api('/api/users', {body}); } catch (err) { s.value = old; throw err; }
+  toast(`Đã đổi vai trò ${s.dataset.role}`); LOADERS.taikhoan();
+}));
+$('usTbl').addEventListener('click', safe(async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const body = {action: b.dataset.act, username: b.dataset.u};
+  if (b.dataset.act === 'password') { const v = await dialog(`Đặt lại mật khẩu cho ${b.dataset.u}`, '<label for="rpw">Mật khẩu mới (từ 10 ký tự)</label><input id="rpw" type="password">', 'Đặt lại'); if (!v) return; body.password = v.rpw; }
+  await api('/api/users', {body}); toast('Đã cập nhật ' + b.dataset.u); LOADERS.taikhoan();
+}));
+$('nRole').addEventListener('change', () => $('nPassBox').hidden = $('nRole').value === 'viewer');   // viewer không cần mật khẩu
+$('bAddUser').addEventListener('click', safe(async () => {
+  await api('/api/users', {body: {action: 'add', username: $('nUser').value.trim().toLowerCase(), name: $('nName').value.trim(), password: $('nPass').value, role: $('nRole').value}});
+  toast('Đã thêm ' + $('nUser').value); ['nUser', 'nName', 'nPass'].forEach(i => $(i).value = ''); LOADERS.taikhoan();
+}));
+
+// ---------- Sao lưu, phục hồi ----------
+LOADERS.saoluu = async () => {
+  const d = await api('/api/backups?dir=' + encodeURIComponent($('bkDir').value.trim()));
+  if (!$('bkDir').placeholder) $('bkDir').placeholder = d.dir;
+  $('bkTbl').innerHTML = `<p class="note">Thư mục: ${esc(d.dir)}</p>` + table([['name', 'File'], ['at', 'Thời gian'], ['size', 'Dung lượng', r => (r.size / 1048576).toFixed(1) + ' MB'],
+    ['x', '', r => can('restore') ? `<button class="red sm" data-rs="${esc(r.path)}">Phục hồi</button>` : '']], d.files, {empty: 'Chưa có bản sao lưu nào trong thư mục này.'});
+};
+$('bBkPick').addEventListener('click', safe(async () => { const r = await api('/api/pick_folder', {body: {}}); if (r.folder) { $('bkDir').value = r.folder; LOADERS.saoluu(); } }));
+$('bBkList').addEventListener('click', () => safe(LOADERS.saoluu)());
+$('bBk').addEventListener('click', safe(async () => { toast((await api('/api/backup', {body: {dir: $('bkDir').value.trim()}})).msg, 8000); LOADERS.saoluu(); }));
+async function restore(path) {
+  if (!path) return toast('Chọn file sao lưu');
+  if (!await dialog('Phục hồi CSDL', `<p>Ghi đè CSDL hiện tại bằng:<br><code>${esc(path)}</code></p><p>Dữ liệu nhập sau thời điểm sao lưu sẽ không còn trong CSDL. Chương trình giữ lại một bản DB hiện tại trước khi ghi đè. Sau khi phục hồi cần đăng nhập lại.</p>`, 'Phục hồi', true)) return;
+  const r = await api('/api/restore', {body: {path}}); SCAN = null;
+  toast(r.msg, 10000); showLogin();
+}
+$('bkTbl').addEventListener('click', e => { const b = e.target.closest('button[data-rs]'); if (b) safe(restore)(b.dataset.rs); });
+$('bRs').addEventListener('click', () => safe(restore)($('rsPath').value.trim()));
+
+// ---------- Nhật ký ----------
+const ACT = {login: 'Đăng nhập', login_failed: 'Đăng nhập sai', logout: 'Đăng xuất', import: 'Nhập file', scan: 'Quét', assembly: 'Lắp ghép', backup: 'Sao lưu', restore: 'Phục hồi', export: 'Xuất Excel', delete_session: 'Xóa lần thử', param_upsert: 'Sửa thông số', user_add: 'Thêm tài khoản', user_role: 'Đổi vai trò', user_toggle: 'Khóa/mở tài khoản', user_password: 'Đặt lại mật khẩu', change_password: 'Đổi mật khẩu', scan_report: 'Lưu báo cáo lỗi'};
+LOADERS.nhatky = async () => {
+  $('logTbl').innerHTML = table([['at', 'Thời gian', r => esc((r.at || '').slice(0, 19))], ['username', 'Người dùng'], ['action', 'Thao tác', r => esc(ACT[r.action] || r.action)], ['object_id', 'Đối tượng'], ['detail', 'Chi tiết', r => `<span class="note">${esc(r.detail)}</span>`]], await api('/api/audit'));
+};
+
+// ---------- Khởi động ----------
 (async () => {
-  // Trạng thái mở đầu: DC33 đã lưu hết; DC32 đã lưu 3 file cũ, còn file mới chờ Update
-  await runScan(sampleFolder(), 'DC33'); scanRows.forEach((r, i) => r.status === 'pending' && updateRow(i));
-  await runScan(sampleFolder(), 'DC32'); scanRows.forEach((r, i) => r.status === 'pending' && !r.conflict && !r.path.includes('09-20') && updateRow(i));
-  $('sEng').value = 'DC32'; await runScan(sampleFolder(), 'DC32'); afterUpdate(); renderAsm();
+  const me = await fetch('/api/me').then(r => r.json()).catch(() => ({}));
+  if (me.user) enterApp(me); else showLogin();
 })();
-}
 </script>
 </body>
 </html>
