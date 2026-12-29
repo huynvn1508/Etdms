@@ -14,3 +14,9 @@ def test_giao_dien_that_goi_may_chu(api):
 
 def test_giao_dien_that_khong_chua_tai_khoan_mau():
     assert "const USERS = [" not in APP
+
+
+@pytest.mark.parametrize("path", ["etdms/web/static/index.html", "demo/index.html"])
+def test_mau_hien_tren_trinh_duyet_cu(path):
+    """light-dark() cần Chrome/Edge 123 trở lên; bản cũ hơn mất hết màu, viền và nền."""
+    assert "light-dark(#" not in (ROOT / path).read_text(encoding="utf-8")
