@@ -69,8 +69,6 @@ svg{display:block;width:100%}
 .plots>div{min-width:0}
 .plots .rd{min-height:20px;line-height:20px;margin:6px 0 2px;font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .plots svg{touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
-.phead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.phead label{margin:0}
-.zoom{display:flex;gap:6px}.zoom button{min-height:36px;padding:4px 10px;font-size:13px}
 .pkey{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}
 .pkey i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle;background:var(--grey)}.pkey i.new{background:var(--red)}
 .log{font-size:14px}
@@ -371,7 +369,7 @@ code{font-family:Consolas,monospace;font-size:14px}
 </div>
 <p class="note" style="margin-top:10px">Lần thử nghiệm (bấm để bật tắt):</p>
 <div class="chips" id="qSess"></div>
-<p class="note">Kéo ngang trên một đồ thị để phóng to vùng đó, chỉ đồ thị ấy thay đổi. Alt + lăn chuột để trượt trái, phải. Nhấp đúp để xem toàn bộ.</p>
+<p class="note">Kéo ngang trên một đồ thị để phóng to vùng đó, chỉ đồ thị ấy thay đổi. Ctrl + lăn chuột để phóng to, thu nhỏ; Alt + lăn chuột để trượt trái, phải. Nhấp đúp để xem toàn bộ.</p>
 <div class="pkey" id="qKey"></div>
 <div class="plots" id="qPlots"></div>
 <p class="note" id="qAxis"></p>
@@ -901,7 +899,7 @@ $('bExpIss').addEventListener('click', safe(() => exportTo('/api/export?kind=iss
 // ---------- Tra cứu, biểu đồ ----------
 const N_PLOT = 4, qOn = new Set();
 let qPick = [], qData = null, qSeq = 0;   // qPick: đại lượng của từng đồ thị ('' = để trống)
-$('qPlots').innerHTML = Array.from({length: N_PLOT}, (_, i) => `<div><div class="phead"><label for="qP${i}">Đồ thị ${i + 1}</label><div class="zoom" data-z="${i}">${[['in', 'Phóng to'], ['out', 'Thu nhỏ'], ['all', 'Toàn bộ']].map(([k, t]) => `<button class="alt" data-k="${k}" aria-label="${t} đồ thị ${i + 1}" disabled>${t}</button>`).join('')}</div></div><select id="qP${i}" data-i="${i}"></select><div class="rd" id="qR${i}"></div><svg id="qC${i}" height="240" role="img"></svg></div>`).join('');
+$('qPlots').innerHTML = Array.from({length: N_PLOT}, (_, i) => `<div><label for="qP${i}">Đồ thị ${i + 1}</label><select id="qP${i}" data-i="${i}"></select><div class="rd" id="qR${i}"></div><svg id="qC${i}" height="240" role="img"></svg></div>`).join('');
 LOADERS.tracuu = async () => {
   const E = await api('/api/equipments'), cur = $('qEq').value;
   $('qEq').innerHTML = '<option value="">Tất cả</option>' + E.map(e => `<option>${esc(e)}</option>`).join('');
@@ -984,8 +982,6 @@ function drawPlot(i) {
   const D = qData, V = D.view[i], p = D.pick[i], svg = $('qC' + i), W = svg.clientWidth || 500, H = +svg.getAttribute('height'), S = V.series[p] || {}, keys = D.keys.filter(k => S[k] && S[k].y.length);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.setAttribute('aria-label', p ? `Đồ thị ${p} theo thời gian` : 'Đồ thị để trống');
-  const Z = document.querySelector(`.zoom[data-z="${i}"]`).children;
-  Z[0].disabled = !keys.length || !(D.full.x1 > D.full.x0); Z[1].disabled = Z[2].disabled = !keys.length || !isZoomed(V);
   if (!keys.length) {
     svg.innerHTML = `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" fill="none" stroke="var(--line)"/><text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="14" fill="var(--grey)">${p ? 'Không có giá trị để vẽ' : 'Chọn đại lượng để vẽ'}</text>`;
     return null;
@@ -1060,7 +1056,6 @@ function zoomTo(i, a, b) {
   }), 80);
 }
 function zoomFull(i) { if (!qData) return; const V = qData.view[i]; V.seq++; V.got = null; Object.assign(V, qData.full); redraw(i); }
-const zoomBy = (i, f) => { if (!qData) return; const V = qData.view[i], c = (V.x0 + V.x1) / 2, w = (V.x1 - V.x0) * f; zoomTo(i, c - w / 2, c + w / 2); };
 // Đổi đại lượng hay bộ lọc thì từng đồ thị giữ vùng đang xem; đổi lần thử thì về toàn bộ
 function setPlots(D, pick) {
   const old = qData, same = old && old.mode === D.mode && old.keys.join('|') === D.keys.join('|');
@@ -1068,10 +1063,6 @@ function setPlots(D, pick) {
   D.view = Array.from({length: N_PLOT}, () => ({...D.full, seq: 0}));
   D.pick = pick; qData = D; drawPlots(); keep.forEach((r, i) => { if (r) zoomTo(i, ...r); });
 }
-$('qPlots').addEventListener('click', e => {
-  const b = e.target.closest('.zoom button'); if (!b) return; const i = +b.parentNode.dataset.z;
-  if (b.dataset.k === 'all') zoomFull(i); else zoomBy(i, b.dataset.k === 'in' ? .5 : 2);
-});
 let qDrag = null;
 // Đồ thị số i và thời điểm v dưới con trỏ
 function plotAt(e) {
@@ -1097,7 +1088,7 @@ $('qPlots').addEventListener('pointerup', e => {
 });
 $('qPlots').addEventListener('pointercancel', () => { if (qData && qDrag) drawSel(qDrag.i, null); qDrag = null; });
 $('qPlots').addEventListener('pointerleave', () => { if (qData && !qDrag) plotCursor(null); });
-$('qPlots').addEventListener('dblclick', e => { const h = plotAt(e); if (h) zoomFull(h.i); });
+$('qPlots').addEventListener('dblclick', e => { const s = e.target.closest('svg'); if (s) zoomFull(+s.id.slice(2)); });
 // Alt + lăn chuột: trượt trái, phải khi đã phóng to; lăn xuống là sang phải, dừng ở hai đầu
 let qAlt = false;
 function panBy(i, e) {
