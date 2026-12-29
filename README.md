@@ -254,12 +254,18 @@ Lần thử trước ngày áp dụng vẫn tra ra cấu hình cũ. API: `POST /
 
 Data của LK, TP là các lần thử của động cơ đang lắp trong nó vào ngày thử. Chuyển DC32 từ LK5 sang LK6 không làm đổi data cũ của LK5. Chương trình chặn lắp vòng, chặn ngày lắp trước ngày lắp hiện tại.
 
+## Cột lạ chờ admin duyệt
+
+Cột chưa có trong danh mục vẫn được lưu đủ giá trị, theo tên và đơn vị gốc trong file, và chờ ở trang Thông số chuẩn. Admin chọn một hoặc nhiều cột rồi duyệt: tạo thông số mới, hoặc gõ mã đã có để gán vào thông số đó. Giá trị đã lưu được đổi về đơn vị chuẩn và so với ngưỡng ngay lúc duyệt, không cần nhập lại file. Ngưỡng sửa sau khi duyệt chỉ áp dụng cho các lần nhập sau.
+
+Dòng lệnh: `alias-add` với tên cột đang chờ cũng là duyệt. `import --auto-params` duyệt luôn mọi cột lạ của file.
+
 ## Phân quyền
 
 | Vai trò | Quyền |
 |---|---|
 | viewer | xem, tra cứu, xuất file |
-| admin | + quét, Update, nhập file, cập nhật lắp ghép, thông số chuẩn, alias, đơn vị, xóa lần thử, tài khoản, sao lưu, phục hồi |
+| admin | + quét, Update, nhập file, cập nhật lắp ghép, duyệt cột lạ, thông số chuẩn, alias, đơn vị, xóa lần thử, tài khoản, sao lưu, phục hồi |
 
 Viewer đăng nhập không cần mật khẩu: chọn tài khoản rồi bấm Đăng nhập. Admin cần mật khẩu từ 10 ký tự. Nâng một tài khoản từ viewer lên admin bắt buộc đặt mật khẩu mới. Vai trò engineer đã bỏ: tài khoản engineer trong DB cũ tự chuyển thành viewer khi mở phần mềm. Quyền của viewer bị chặn ở phía máy chủ, không chỉ ẩn nút.
 

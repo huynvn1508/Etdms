@@ -98,6 +98,7 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 button:disabled{opacity:.35;cursor:not-allowed}
 .usr{display:flex;align-items:center;gap:8px;margin-left:18px}.usr select{min-height:30px;padding:2px 6px;font-size:14px;width:auto;background:#222;color:#f2f2f2;border:1px solid #555}
 .perm{color:var(--red);font-weight:600}
+nav a .cnt{margin-left:auto;padding:0 7px;border-radius:10px;background:var(--red);color:var(--bg);font-size:12px;line-height:20px;font-weight:600}
 .addbox{margin:14px 0 20px;padding:14px 16px 6px;border:1px solid var(--line);background:var(--soft)}.addbox h3{margin-top:0}
 .drop.off{opacity:.4;pointer-events:none}
 .edsel{width:auto;min-height:28px;padding:2px 8px;font:600 13px "Segoe UI",system-ui,sans-serif;background:var(--red);color:#fff;border:0;margin-left:6px}
@@ -320,7 +321,7 @@ code{font-family:Consolas,monospace;font-size:14px}
 <div><label for="fEq">Mã linh kiện (cho mọi file)</label><input id="fEq" placeholder="vd DC32" autocomplete="off"></div>
 <div><label for="fType">Loại</label><select id="fType"><option value="test">Thử nghiệm</option><option value="operation">Vận hành</option><option value="maintenance">Bảo dưỡng</option></select></div>
 </div>
-<p><label style="display:inline;color:inherit"><input type="checkbox" id="fAuto" checked> Tự tạo thông số cho cột chưa ánh xạ</label></p>
+<p class="note">Cột chưa có trong danh mục vẫn được lưu và chờ duyệt ở trang Thông số chuẩn.</p>
 <div class="scroll" id="impOut"></div>
 <div class="row"><button id="bImp" disabled>Nhập file</button><button class="alt" id="bImpClr" hidden>Xóa danh sách</button><span class="note" id="impMsg"></span></div>
 </div>
@@ -373,6 +374,14 @@ code{font-family:Consolas,monospace;font-size:14px}
 
 <section data-v="thongso">
 <h2>Danh mục thông số chuẩn</h2>
+<div id="pendBox" class="addbox" hidden>
+<h3 id="pendTitle">Cột chờ duyệt</h3>
+<p>Giá trị của các cột này đã lưu theo tên và đơn vị gốc trong file. Duyệt xong, chúng được đổi về đơn vị chuẩn và so với ngưỡng. Gõ mã đã có trong danh mục để gán cột vào thông số đó.</p>
+<p class="note perm" data-noperm="params">Chỉ Admin được duyệt cột.</p>
+<div class="row"><button id="bPend" data-perm="params">Duyệt các cột đã chọn</button><span class="note" id="pendMsg" role="status"></span></div>
+<div class="scroll" id="pendTbl"></div>
+<datalist id="pCodes"></datalist>
+</div>
 <div class="grid">
 <div><label for="pCode">Mã thông số</label><input id="pCode" placeholder="vd ENGINE_TEMP"></div>
 <div><label for="pAlias">Tên cột trong log (alias)</label><input id="pAlias" placeholder="vd Engine Temp"></div>
@@ -578,10 +587,15 @@ function route() {
   safe(LOADERS[v] || (() => {}))();
 }
 window.addEventListener('hashchange', route);
+// Số cột lạ đang chờ duyệt: hiện cạnh mục Thông số chuẩn và trong thông báo sau khi nhập file
+const pendNote = s => s && s.pending ? `. ${s.pending} cột chờ duyệt ở trang Thông số chuẩn` : '';
 async function refreshStatus() {
   const s = await api('/api/summary').catch(() => null); if (!s) return;
+  const a = document.querySelector('nav a[href="#thongso"]'), b = a.querySelector('.cnt') || a.appendChild(Object.assign(document.createElement('span'), {className: 'cnt'}));
+  b.textContent = s.pending; b.hidden = !s.pending; b.title = `${s.pending} cột chờ duyệt`;
   $('flow').innerHTML = [[s.files, 'file log'], [s.rows, 'dòng đã đọc'], [s.issues, 'lỗi, cảnh báo'], [s.params, 'thông số'], [s.values, 'giá trị trong CSDL'], [s.sessions, 'lần thử'], [s.components, 'thành phần']]
     .map(([n, l]) => `<span><b>${Number(n || 0).toLocaleString('vi-VN')}</b> ${l}</span>`).join('');
+  return s;
 }
 // Mở thư mục chứa file trong File Explorer
 async function openFolder(path) { await safe(api)('/api/open_folder', {body: {path}}); }
@@ -734,8 +748,8 @@ async function doUpdate(idx) {
   } finally { $('sMsg').textContent = ''; }
   let ok = 0; const msgs = [];
   res.forEach(x => { const r = SCAN.rows[x.i]; if (x.ok) { r.status = 'saved'; r.tag = x.tag; ok++; } else msgs.push(`${r.rel}: ${x.msg}`); });
-  renderScan(); refreshStatus(); safe(loadSessions)();
-  toast(`Đã lưu ${ok}/${res.length} file vào DB` + (msgs.length ? `. Không lưu: ${msgs.join(' | ')}` : ''), 8000);
+  renderScan(); safe(loadSessions)();
+  toast(`Đã lưu ${ok}/${res.length} file vào DB` + pendNote(await refreshStatus()) + (msgs.length ? `. Không lưu: ${msgs.join(' | ')}` : ''), 8000);
 }
 $('sTbl').addEventListener('click', e => { const b = e.target.closest('button[data-up]'); if (b) safe(doUpdate)([+b.dataset.up]); });
 $('bUpAll').addEventListener('click', () => safe(doUpdate)(SCAN.rows.filter(r => r.status === 'pending' && r.tag).map(r => r.i)));
@@ -800,17 +814,17 @@ async function runImport() {
   const todo = impReady(); impBusy = true;
   // Chốt mã ngay lúc bấm: sửa ô mã chung trong khi đang nhập không ảnh hưởng các file còn lại
   todo.forEach(r => { r.equipment = impEq(r); r.status = 'saving'; r.reason = ''; });
-  const type = $('fType').value, auto = $('fAuto').checked;
+  const type = $('fType').value;
   try {
     for (const [k, r] of todo.entries()) {
       renderImp(); $('impMsg').textContent = `Đang nhập ${k + 1}/${todo.length}`;
-      try { Object.assign(r, await api('/api/import', {body: {token: r.token, equipment: r.equipment, start: r.start, type, auto}})); }
+      try { Object.assign(r, await api('/api/import', {body: {token: r.token, equipment: r.equipment, start: r.start, type}})); }
       catch (e) { r.status = 'error'; r.reason = e.message; }
       if (r.status === 'error') r.status = 'ready';       // file vẫn còn trên máy chủ, cho thử lại
     }
   } finally { impBusy = false; renderImp(); }
-  toast(`Đã nhập ${todo.filter(r => r.status === 'imported').length}/${todo.length} file`);
-  safe(loadSessions)(); refreshStatus();
+  toast(`Đã nhập ${todo.filter(r => r.status === 'imported').length}/${todo.length} file` + pendNote(await refreshStatus()));
+  safe(loadSessions)();
 }
 $('fFile').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; await safe(addFiles)(fs); });
 $('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
@@ -1020,15 +1034,57 @@ $('cParam').addEventListener('change', () => safe(drawCompare)());
 $('bExpCmp').addEventListener('click', safe(() => exportTo(`/api/export?kind=compare&param=${encodeURIComponent($('cParam').value)}&equipment=${encodeURIComponent($('cEq').value)}`)));
 
 // ---------- Thông số chuẩn ----------
+let PEND = [], CODES = new Set();
+function renderPend() {
+  const on = can('params'), inp = (k, i, v, w, l) => `<input data-k="${k}" data-i="${i}" value="${esc(v)}" style="width:${w};max-width:100%" aria-label="${l}" ${k === 'code' ? 'list="pCodes"' : k === 'unit' ? '' : 'inputmode="decimal"'} ${on ? '' : 'disabled'}>`;
+  $('pendBox').hidden = !PEND.length;
+  $('pendTitle').textContent = `Cột chờ duyệt (${PEND.length})`;
+  $('pendTbl').innerHTML = !PEND.length ? '' : (on ? '<p><label style="display:inline;color:inherit"><input type="checkbox" id="pendAll"> Chọn tất cả</label></p>' : '') + table([
+    ...(on ? [['on', 'Duyệt', r => `<input type="checkbox" data-on="${r.i}" aria-label="Duyệt cột ${esc(r.raw_name)}">`]] : []),
+    ['raw_name', 'Cột trong file', r => `<b>${esc(r.raw_name)}</b><div class="note">${r.units.length ? 'đơn vị ' + esc(r.units.join(', ')) + ', ' : ''}${fmt(r.files)} file${r.data_type === 'text' ? ', dạng chữ' : ''}</div>`],
+    ['code', 'Mã thông số', r => inp('code', r.i, r.code, '15em', 'Mã thông số') + `<div class="note" data-st="${r.i}"></div>`],
+    ['unit', 'Đơn vị chuẩn', r => inp('unit', r.i, r.units[0] || '', '7em', 'Đơn vị chuẩn')],
+    ['min', 'Ngưỡng dưới', r => inp('min', r.i, '', '7em', 'Ngưỡng dưới')],
+    ['max', 'Ngưỡng trên', r => inp('max', r.i, '', '7em', 'Ngưỡng trên')]], PEND.map((r, i) => ({...r, i})));
+  PEND.forEach((_, i) => pendState(i)); pendCount();
+}
+const pendIn = (i, k) => $('pendTbl').querySelector(`[data-k="${k}"][data-i="${i}"]`);
+// Mã đã có: dùng đơn vị, ngưỡng của thông số có sẵn nên khóa ba ô đó
+function pendState(i) {
+  const old = CODES.has(pendIn(i, 'code').value.trim().toUpperCase());
+  $('pendTbl').querySelector(`[data-st="${i}"]`).textContent = old ? 'Gán vào thông số có sẵn' : 'Thông số mới';
+  ['unit', 'min', 'max'].forEach(k => pendIn(i, k).disabled = old || !can('params'));
+}
+function pendCount() {
+  const n = $('pendTbl').querySelectorAll('[data-on]:checked').length;
+  $('bPend').disabled = !n || !can('params'); $('pendMsg').textContent = n ? `Đã chọn ${n}/${PEND.length} cột` : '';
+  if ($('pendAll')) { $('pendAll').checked = n > 0 && n === PEND.length; $('pendAll').indeterminate = n > 0 && n < PEND.length; }
+}
+$('pendTbl').addEventListener('input', e => {
+  const d = e.target.dataset;
+  if (e.target.id === 'pendAll') $('pendTbl').querySelectorAll('[data-on]').forEach(x => x.checked = e.target.checked);
+  if (d.k === 'code') pendState(+d.i);
+  pendCount();
+});
+$('bPend').addEventListener('click', safe(async () => {
+  const items = [...$('pendTbl').querySelectorAll('[data-on]:checked')].map(x => +x.dataset.on)
+    .map(i => ({alias: PEND[i].alias, ...Object.fromEntries(['code', 'unit', 'min', 'max'].map(k => [k, pendIn(i, k).value]))}));
+  $('bPend').disabled = true; $('pendMsg').textContent = `Đang chuẩn hóa ${items.length} cột…`;
+  try { toast((await api('/api/params/approve', {body: {items}})).msg, 8000); } catch (e) { pendCount(); throw e; }
+  await LOADERS.thongso(); refreshStatus();
+}));
 LOADERS.thongso = async () => {
   const d = await api('/api/params');
+  PEND = d.pending; CODES = new Set(d.params.map(p => p.code));
+  $('pCodes').innerHTML = d.params.map(p => `<option value="${esc(p.code)}">`).join('');
+  renderPend();
   $('pTbl').innerHTML = table([['code', 'Mã'], ['aliases', 'Alias'], ['std_unit', 'Đơn vị chuẩn'], ['valid_min', 'Ngưỡng dưới'], ['valid_max', 'Ngưỡng trên'], ['data_type', 'Kiểu']], d.params);
   $('uTbl').innerHTML = table([['from_unit', 'Từ'], ['to_unit', 'Sang'], ['factor', 'Hệ số'], ['offset', 'Cộng thêm']], d.conv, {empty: 'Chưa có quy tắc.'});
 };
 $('pTbl').addEventListener('click', e => { const tr = e.target.closest('tr'); if (!tr || !tr.cells[0] || tr.parentElement.tagName !== 'TBODY') return; $('pCode').value = tr.cells[0].textContent; $('pUnit').value = tr.cells[2].textContent; $('pMin').value = tr.cells[3].textContent.replace(/\./g, '').replace(',', '.'); $('pMax').value = tr.cells[4].textContent.replace(/\./g, '').replace(',', '.'); });
 $('bParam').addEventListener('click', safe(async () => {
   toast((await api('/api/params', {body: {code: $('pCode').value, alias: $('pAlias').value, unit: $('pUnit').value, min: $('pMin').value, max: $('pMax').value}})).msg);
-  $('pAlias').value = ''; LOADERS.thongso();
+  $('pAlias').value = ''; LOADERS.thongso(); refreshStatus();
 }));
 
 // ---------- Tài khoản ----------

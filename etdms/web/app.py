@@ -29,12 +29,13 @@ from sqlalchemy.exc import OperationalError
 
 from .. import assembly as asm
 from .. import auth, config, models, query, report
-from ..models import (AppUser, AuditLog, Component, Measurement, Parameter, ParameterAlias, SourceFile, TestSession,
-                      ValidationIssue)
+from ..models import (AppUser, AuditLog, Component, Measurement, Parameter, ParameterAlias, PendingColumn, SourceFile,
+                      TestSession, ValidationIssue)
 from ..backup import backup_sqlite, check_sqlite_backup, restore_sqlite_file
 from ..filetime import start_time
 from ..parsers import _REGISTRY as SUPPORTED
 from ..parsers import parse_file
+from ..pending import apply_aliases, approve, list_pending
 from ..paths import resource_dir
 from ..pipeline import import_file, new_session_code, sha256_of
 from ..scan import check_conditions, scan_folder, session_code_for
@@ -359,6 +360,7 @@ def api_summary(u):
              "values": db.scalar(select(func.count(Measurement.id))),
              "sessions": db.scalar(select(func.count(TestSession.id))),
              "params": db.scalar(select(func.count(Parameter.id))),
+             "pending": db.scalar(select(func.count(func.distinct(PendingColumn.alias)))),
              "components": db.scalar(select(func.count(Component.id))),
              "issues": db.scalar(select(func.count(ValidationIssue.id)).where(ValidationIssue.level != "INFO"))}
     return jsonify(r)
@@ -420,7 +422,7 @@ def api_update(u):
         try:
             with WRITE_LOCK:
                 res = import_file(ENGINE, SF, r.path, session_code=session_code_for(r.path, tag), equipment_code=tag,
-                                  test_type="test", user=u.username, auto_params=True, source_path=r.path.resolve())
+                                  test_type="test", user=u.username, source_path=r.path.resolve())
         except Exception as e:  # noqa: BLE001  1 file lỗi không chặn các file khác
             results.append({"i": it["i"], "ok": False, "msg": str(e)})
             continue
@@ -428,6 +430,7 @@ def api_update(u):
         if ok:
             r.status, r.tag = "saved", tag
         results.append({"i": it["i"], "ok": ok, "tag": tag, "values": res.get("measurements", 0),
+                        "pending_columns": res.get("pending_columns", 0),
                         "msg": res.get("reason", "")})
     return jsonify(results=results)
 
@@ -593,7 +596,7 @@ def api_import(u):
         with WRITE_LOCK:
             with SF() as db:
                 code = new_session_code(db, session_code_for(path, eq), start)
-            r = import_file(ENGINE, SF, path, code, eq, typ, u.username, b.get("auto", True) is not False, start=start)
+            r = import_file(ENGINE, SF, path, code, eq, typ, u.username, start=start)
     except Exception as e:  # noqa: BLE001
         logging.getLogger("etdms").exception("Không nhập được %s", path.name)
         return jsonify(file=path.name, status="error", reason=str(e))      # giữ file chờ để nhập lại được
@@ -602,7 +605,7 @@ def api_import(u):
     else:
         _drop_staged(b["token"])
     return jsonify({k: r.get(k) for k in ("file", "status", "reason", "rows", "columns", "measurements",
-                                          "new_parameters", "source_file_id")}
+                                          "pending_columns", "source_file_id")}
                    | {"session": code, "equipment": eq,
                       "errors": sum(1 for i in r.get("issues", []) if i["level"] == "ERROR"),
                       "warns": sum(1 for i in r.get("issues", []) if i["level"] == "WARN")})
@@ -831,7 +834,27 @@ def api_params(u):
                         STRING_AGG(a.alias, ', ') AS aliases FROM parameter p
                         LEFT JOIN parameter_alias a ON a.parameter_id = p.id GROUP BY p.id ORDER BY p.code""", ENGINE)
     conv = pd.read_sql("SELECT from_unit, to_unit, factor, \"offset\" FROM unit_conversion ORDER BY from_unit", ENGINE)
-    return jsonify(params=df_json(df), conv=df_json(conv))
+    with SF() as db:
+        pending = list_pending(db)
+    return jsonify(params=df_json(df), conv=df_json(conv), pending=pending)
+
+
+@app.post("/api/params/approve")
+@need("params")
+def api_param_approve(u):
+    """Duyệt nhiều cột lạ cùng lúc: tạo thông số mới hoặc gán vào thông số có sẵn, rồi chuẩn hóa giá trị đã lưu."""
+    items = body().get("items")
+    if not isinstance(items, list) or not items or not all(isinstance(i, dict) for i in items):
+        raise ApiError("Chọn cột cần duyệt")
+    try:
+        with WRITE_LOCK, SF() as db, db.begin():
+            r = approve(db, items, u.username)
+    except ValueError as e:
+        raise ApiError(str(e)) from e
+    msg = f"Đã duyệt {r['approved']} cột, thêm {r['new_parameters']} thông số mới"
+    if r["unit_errors"]:
+        msg += f". {len(r['unit_errors'])} cột không đổi được đơn vị, giá trị bị đánh dấu lỗi: " + "; ".join(r["unit_errors"][:3])
+    return jsonify(r | {"msg": msg})
 
 
 @app.post("/api/params")
@@ -841,7 +864,7 @@ def api_param_save(u):
     code = (b.get("code") or "").strip().upper()
     if not code:
         raise ApiError("Nhập mã thông số")
-    with SF() as db, db.begin():
+    with WRITE_LOCK, SF() as db, db.begin():
         p = db.scalar(select(Parameter).where(Parameter.code == code)) or Parameter(code=code, name=code)
         if b.get("unit"):
             p.std_unit = norm_unit(b["unit"])
@@ -855,6 +878,8 @@ def api_param_save(u):
             al = db.scalar(select(ParameterAlias).where(ParameterAlias.alias == key)) or ParameterAlias(alias=key)
             al.parameter_id = p.id
             db.add(al)
+            db.flush()
+            apply_aliases(db)             # cột này đang chờ duyệt thì coi như đã duyệt
         db.add(AuditLog(username=u.username, action="param_upsert", object_id=code, detail=b))
     return jsonify(msg="Đã lưu, áp dụng cho các lần nhập sau")
 
@@ -984,6 +1009,7 @@ def api_restore(u):
     with WRITE_LOCK:
         ENGINE.dispose()
         safety = restore_sqlite_file(ENGINE.url.database, src, u.username)
+        models.init_db(ENGINE)        # bản sao lưu từ bản cũ có thể thiếu bảng
         auth.drop_engineer_role(SF)
     SCANS.clear()
     LOGINS.clear()                    # tài khoản trong bản sao lưu có thể khác: mọi người đăng nhập lại

@@ -164,6 +164,11 @@ def test_api_quet_va_update(client, mock_dir):
 
 
 def test_api_tra_cuu_so_sanh(client):
+    login(client, "quantri2", "quantri2pw1")
+    d = client.get("/api/params").json
+    assert d["params"] == [] and d["pending"]                            # quét, Update không tự thêm vào danh mục
+    r = client.post("/api/params/approve", json={"items": [{"alias": p["alias"], "code": p["code"]} for p in d["pending"]]})
+    assert r.status_code == 200, r.json
     login(client, "xem1", "xem1pw1")
     cmp = client.get("/api/compare?param=ENGINE_TEMP&equipment=DC32").json
     assert len(cmp) >= 5 and all(r["unit"] == "degC" for r in cmp)      # file đơn vị lạ bị loại
