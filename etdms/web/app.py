@@ -19,7 +19,7 @@ import time
 import uuid
 from datetime import datetime
 from functools import wraps
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from urllib.parse import urlsplit
 
 import pandas as pd
@@ -33,11 +33,13 @@ from ..models import (AppUser, AuditLog, Component, Measurement, Parameter, Para
                       ValidationIssue)
 from ..backup import backup_sqlite, check_sqlite_backup, restore_sqlite_file
 from ..filetime import start_time
+from ..parsers import _REGISTRY as SUPPORTED
 from ..parsers import parse_file
 from ..paths import resource_dir
 from ..pipeline import import_file, new_session_code, sha256_of
-from ..scan import scan_folder, session_code_for
+from ..scan import check_conditions, scan_folder, session_code_for
 from ..standardize import norm_alias, norm_unit
+from ..validate import validate_table
 
 STATIC = resource_dir() / "web" / "static"     # đúng cả khi chạy mã nguồn lẫn exe
 app = Flask(__name__, static_folder=None)
@@ -606,16 +608,72 @@ def api_import(u):
                       "warns": sum(1 for i in r.get("issues", []) if i["level"] == "WARN")})
 
 
+FILES_SQL = """SELECT f.id, f.file_name, s.code AS session, e.code AS equipment, f.n_rows, f.n_columns,
+               f.imported_at, f.imported_by,
+               (SELECT COUNT(*) FROM validation_issue v WHERE v.source_file_id = f.id AND v.level='ERROR') AS errors,
+               (SELECT COUNT(*) FROM validation_issue v WHERE v.source_file_id = f.id AND v.level='WARN') AS warns
+               FROM source_file f JOIN test_session s ON s.id = f.session_id
+               LEFT JOIN equipment e ON e.id = s.equipment_id"""
+
+
 @app.get("/api/files")
 @need("read")
 def api_files(u):
-    df = pd.read_sql("""SELECT f.id, f.file_name, s.code AS session, e.code AS equipment, f.n_rows, f.n_columns,
-                        f.imported_at, f.imported_by,
-                        (SELECT COUNT(*) FROM validation_issue v WHERE v.source_file_id = f.id AND v.level='ERROR') AS errors,
-                        (SELECT COUNT(*) FROM validation_issue v WHERE v.source_file_id = f.id AND v.level='WARN') AS warns
-                        FROM source_file f JOIN test_session s ON s.id = f.session_id
-                        LEFT JOIN equipment e ON e.id = s.equipment_id ORDER BY f.id DESC""", ENGINE)
-    return jsonify(df_json(df))
+    return jsonify(df_json(pd.read_sql(FILES_SQL + " ORDER BY f.id DESC", ENGINE)))
+
+
+# ---------- Kiểm tra một file theo đường dẫn ----------
+def _saved_check(fid: int, **extra):
+    f = df_json(pd.read_sql(text(FILES_SQL + " WHERE f.id = :id"), ENGINE, params={"id": fid}))[0]
+    return jsonify(saved=True, file=f, issues=df_json(query.list_issues(ENGINE, fid)), reasons=[], **extra)
+
+
+@app.post("/api/check_path")
+@need("read")
+def api_check_path(u):
+    """Dán đường dẫn file: đã có trong CSDL thì trả kết quả đã lưu, chưa có thì đọc và kiểm tra tại chỗ, không ghi gì.
+    Trên máy chủ LAN chỉ admin được đọc file theo đường dẫn; viewer chỉ tra được file đã có trong CSDL,
+    để không dò được file khác trên máy chủ."""
+    # "Copy as path" của Windows bọc đường dẫn trong dấu ngoặc kép
+    raw = str(body().get("path") or "").strip().strip("\"'").strip()
+    if not raw:
+        raise ApiError("Dán đường dẫn file")
+    may_read = not SERVER_MODE or "scan" in auth.ROLE_PERMS[u.role]
+    p = Path(raw)
+    try:
+        exists = may_read and p.is_file()
+    except (OSError, ValueError):                 # đường dẫn quá dài, có ký tự không hợp lệ
+        exists = False
+    if exists:
+        if p.suffix.lower().lstrip(".") in SUPPORTED:
+            try:
+                sha = sha256_of(p)
+            except OSError as e:
+                raise ApiError(f"Không đọc được file: {e.strerror or e}") from e
+            with SF() as db:
+                fid = db.scalar(select(SourceFile.id).where(SourceFile.sha256 == sha))
+            if fid:
+                return _saved_check(fid, matched="content")
+        reasons, pt = check_conditions(p)
+        issues = validate_table(pt.df, pt.time_col) + pt.notes if pt else []
+        order = {"ERROR": 0, "WARN": 1}
+        return jsonify(saved=False, reasons=reasons, issues=sorted(issues, key=lambda i: order.get(i["level"], 2)),
+                       file={"file_name": p.name, "n_rows": len(pt.df) if pt else None,
+                             "n_columns": len(pt.df.columns) if pt else None})
+    # Không đọc được file: tra đường dẫn gốc, rồi tên file, trong CSDL
+    norm = lambda s: str(s or "").replace("\\", "/").casefold()  # noqa: E731
+    with SF() as db:
+        known = db.execute(select(SourceFile.id, SourceFile.file_name, SourceFile.file_meta).order_by(SourceFile.id.desc())).all()
+    for fid, _, meta in known:
+        if norm((meta or {}).get("source_path")) == norm(raw):
+            return _saved_check(fid, matched="path")
+    same = [fid for fid, name, _ in known if norm(name) == norm(PureWindowsPath(raw).name)]
+    if same:
+        return _saved_check(same[0], matched="name", same_name=len(same))
+    if not may_read:
+        raise ApiError("File này chưa có trong CSDL. Cần quyền Admin để kiểm tra file chưa nhập", 404)
+    raise ApiError("Không tìm thấy file" + (" trên máy chủ. File nằm ở máy khác thì dùng nút Thêm file thủ công"
+                                            if SERVER_MODE else f": {raw}"), 404)
 
 
 # ---------- Lắp ghép ----------
