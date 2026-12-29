@@ -91,6 +91,7 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 button:disabled{opacity:.35;cursor:not-allowed}
 .usr{display:flex;align-items:center;gap:8px;margin-left:18px}.usr select{min-height:30px;padding:2px 6px;font-size:14px;width:auto;background:#222;color:#f2f2f2;border:1px solid #555}
 .perm{color:var(--red);font-weight:600}
+.addbox{margin:14px 0 20px;padding:14px 16px 6px;border:1px solid var(--line);background:var(--soft)}.addbox h3{margin-top:0}
 .drop.off{opacity:.4;pointer-events:none}
 .edsel{width:auto;min-height:28px;padding:2px 8px;font:600 13px "Segoe UI",system-ui,sans-serif;background:var(--red);color:#fff;border:0;margin-left:6px}
 .status .dbl{color:var(--ink);font-weight:600;padding-right:12px;border-right:1px solid var(--line)}.flowin{display:flex;gap:22px}
@@ -160,7 +161,7 @@ details summary{cursor:pointer;padding:6px 0}
 /* ===== Màn hình đăng nhập ===== */
 #login{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;
 background:radial-gradient(120% 90% at 70% 20%,#2b6cb0 0%,#103a6b 45%,#06182e 100%);overflow:hidden;transition:opacity .35s}
-#login::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-30%;height:70%;background:radial-gradient(60% 60% at 50% 100%,rgba(76,194,255,.35),transparent 70%)}
+#login::before{content:"";pointer-events:none;position:absolute;left:-10%;right:-10%;bottom:-30%;height:70%;background:radial-gradient(60% 60% at 50% 100%,rgba(76,194,255,.35),transparent 70%)}
 #login.off{opacity:0;pointer-events:none}
 .lgbox{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;transform:translateY(0);transition:transform .35s}
 .lgav{width:min(180px,40vw);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:56px;font-weight:300;
@@ -254,7 +255,6 @@ code{font-family:Consolas,monospace;font-size:14px}
 <nav id="nav">
 <a href="#lapghep"><svg viewBox="0 0 20 20"><rect x="2.5" y="7" width="4" height="6"/><rect x="8" y="7" width="4" height="6"/><rect x="13.5" y="7" width="4" height="6"/></svg>Cấu hình lắp ghép</a>
 <a href="#quet"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5"/><path d="M13 13l4 4"/></svg>Tìm kiếm thành phần</a>
-<a href="#nhap"><svg viewBox="0 0 20 20"><path d="M10 3v10M5 8l5 5 5-5M3 16h14"/></svg>Nhập file</a>
 <a href="#kiemtra"><svg viewBox="0 0 20 20"><path d="M4 10l4 4 8-9"/></svg>Kiểm tra</a>
 <a href="#tracuu"><svg viewBox="0 0 20 20"><path d="M3 16l5-6 4 3 5-8"/></svg>Tra cứu, biểu đồ</a>
 <a href="#sosanh"><svg viewBox="0 0 20 20"><path d="M4 16V9M10 16V4M16 16v-5"/></svg>So sánh lịch sử</a>
@@ -301,23 +301,10 @@ code{font-family:Consolas,monospace;font-size:14px}
 <div><label for="sEng">Số động cơ</label><input id="sEng" autocomplete="off" placeholder="vd DC32"></div>
 <div><label for="sDir">Thư mục chứa log</label><input id="sDir" autocomplete="off" placeholder="vd D:\LOG"></div>
 </div>
-<div class="row"><button class="alt" id="bPick" data-perm="scan">Chọn thư mục…</button><button id="bScan" data-perm="scan">Quét</button><span class="note" id="sMsg"></span></div>
-<details><summary>Điều kiện kiểm tra (tạm thời, chờ xác nhận)</summary>
-<ul class="note"><li>Định dạng được hỗ trợ: CSV, TXT, DAT, LOG, TSV, XLSX</li><li>Đọc được file (đúng bảng mã, đúng dấu phân cách)</li><li>File không rỗng</li><li>Có cột thời gian và thời gian đọc được</li><li>Có ít nhất một cột số</li></ul></details>
-<div class="kpis" id="sKpi" style="margin-top:16px"></div>
-<h3>Danh sách file theo path</h3>
-<div class="scroll" id="sTbl"><p class="note">Chưa quét.</p></div>
-<p class="note perm" data-noperm="scan">Tài khoản của bạn chỉ được xem. Cần quyền Admin để quét và Update.</p>
-<div class="row"><button id="bUpAll" data-perm="scan" disabled>Update tất cả</button></div>
-<h3>Báo cáo lỗi</h3>
-<div id="sErr"><p class="note">Chưa có.</p></div>
-<div class="row"><button class="alt" id="bCopyErr" disabled>Sao chép các path lỗi</button><button class="alt" id="bRepErr" disabled>Lưu báo cáo lỗi (CSV)</button><a href="#tracuu">Plot theo đại lượng đã chuẩn hóa</a><a href="#sosanh">Plot theo lịch sử thử nghiệm</a></div>
-</section>
-
-<section data-v="nhap">
-<h2>Nhập file log</h2>
-<p>Chọn một hoặc nhiều file, nhập mã linh kiện.</p>
-<p class="note perm" data-noperm="import">Tài khoản của bạn chỉ được xem. Cần quyền Admin để nhập file.</p>
+<div class="row"><button class="alt" id="bPick" data-perm="scan">Chọn thư mục…</button><button id="bScan" data-perm="scan">Quét</button><button class="alt" id="bAdd" aria-expanded="false" aria-controls="addBox" data-perm="import">Thêm file thủ công</button><span class="note" id="sMsg"></span></div>
+<div class="addbox" id="addBox" hidden>
+<h3>Thêm file thủ công</h3>
+<p>Dùng cho file không có trong thư mục quét, không có mã trong path hoặc không có cột thời gian. Chọn một hoặc nhiều file, nhập mã linh kiện.</p>
 <div class="drop" id="drop">
 <p style="margin:0 auto 10px">Kéo thả các file vào đây, hoặc</p>
 <input type="file" id="fFile" multiple aria-label="Chọn file log" accept=".csv,.txt,.tsv,.dat,.log,.xlsx,.xls" style="max-width:360px;margin:auto">
@@ -329,14 +316,25 @@ code{font-family:Consolas,monospace;font-size:14px}
 <p><label style="display:inline;color:inherit"><input type="checkbox" id="fAuto" checked> Tự tạo thông số cho cột chưa ánh xạ</label></p>
 <div class="scroll" id="impOut"></div>
 <div class="row"><button id="bImp" disabled>Nhập file</button><button class="alt" id="bImpClr" hidden>Xóa danh sách</button><span class="note" id="impMsg"></span></div>
+</div>
+<details><summary>Điều kiện kiểm tra (tạm thời, chờ xác nhận)</summary>
+<ul class="note"><li>Định dạng được hỗ trợ: CSV, TXT, DAT, LOG, TSV, XLSX</li><li>Đọc được file (đúng bảng mã, đúng dấu phân cách)</li><li>File không rỗng</li><li>Có cột thời gian và thời gian đọc được</li><li>Có ít nhất một cột số</li></ul></details>
+<div class="kpis" id="sKpi" style="margin-top:16px"></div>
+<h3>Danh sách file theo path</h3>
+<div class="scroll" id="sTbl"><p class="note">Chưa quét.</p></div>
+<p class="note perm" data-noperm="scan">Tài khoản của bạn chỉ được xem. Cần quyền Admin để quét, Update và thêm file.</p>
+<div class="row"><button id="bUpAll" data-perm="scan" disabled>Update tất cả</button></div>
+<h3>Báo cáo lỗi</h3>
+<div id="sErr"><p class="note">Chưa có.</p></div>
+<div class="row"><button class="alt" id="bCopyErr" disabled>Sao chép các path lỗi</button><button class="alt" id="bRepErr" disabled>Lưu báo cáo lỗi (CSV)</button><a href="#tracuu">Plot theo đại lượng đã chuẩn hóa</a><a href="#sosanh">Plot theo lịch sử thử nghiệm</a></div>
 <h3>Các lần thử nghiệm trong CSDL</h3>
 <div class="scroll" id="sessTbl"></div>
 </section>
 
 <section data-v="kiemtra">
 <h2>Kết quả kiểm tra dữ liệu</h2>
-<div class="row"><div style="flex:1 1 320px"><label for="kFile">File</label><select id="kFile"></select></div><button class="alt" id="bExpIss">Xuất Excel tất cả lỗi</button></div>
-<div id="kOut"></div>
+<div class="row"><div style="flex:1 1 320px"><label for="kPath">Đường dẫn file</label><input id="kPath" autocomplete="off" spellcheck="false" placeholder="vd D:\LOG\DC32\2026-01-10_DC32_chay_thu.csv"></div><button id="bCheck">Kiểm tra</button><button class="alt" id="bExpIss">Xuất Excel tất cả lỗi</button></div>
+<div id="kOut"><p class="note">Dán đường dẫn file để xem kết quả kiểm tra.</p></div>
 </section>
 
 <section data-v="tracuu">
@@ -543,7 +541,7 @@ function enterApp(r) {
 function applyRole() {
   document.querySelectorAll('[data-perm]').forEach(e => { if (e.tagName === 'A') e.hidden = !can(e.dataset.perm); else e.disabled = !can(e.dataset.perm); });
   document.querySelectorAll('[data-noperm]').forEach(e => e.hidden = can(e.dataset.noperm));
-  $('drop').classList.toggle('off', !can('import'));
+  $('drop').classList.toggle('off', !can('import')); if (!can('import')) openBox('bAdd', 'addBox', false);
 }
 
 // ---------- Menu tài khoản ----------
@@ -562,6 +560,8 @@ const VIEWS = [...document.querySelectorAll('section[data-v]')].map(s => s.datas
 const LOADERS = {};                 // hàm nạp dữ liệu khi mở từng mục
 function route() {
   if (!ME) return;
+  // Đường dẫn cũ của trang Nhập file: mở khung Thêm file thủ công ở trang quét
+  if (location.hash === '#nhap') { history.replaceState(null, '', '#quet'); if (can('import')) openBox('bAdd', 'addBox', true); }
   let v = location.hash.slice(1);
   if (!VIEWS.includes(v) || document.querySelector(`nav a[href="#${v}"]`)?.hidden) v = 'lapghep';
   document.querySelectorAll('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === v));
@@ -680,7 +680,7 @@ $('bAsm').addEventListener('click', safe(async () => {
 
 // ---------- Quét động cơ, Update ----------
 let SCAN = null;                    // {scan_id, engine, rows}
-LOADERS.quet = async () => { if (!SCAN) renderScan(); };
+LOADERS.quet = async () => { if (!SCAN) renderScan(); await loadSessions(); };
 $('bPick').addEventListener('click', safe(async () => { const r = await api('/api/pick_folder', {body: {}}); if (r.folder) $('sDir').value = r.folder; }));
 $('bScan').addEventListener('click', safe(async () => {
   $('sMsg').textContent = 'Đang quét…';
@@ -727,7 +727,7 @@ async function doUpdate(idx) {
   } finally { $('sMsg').textContent = ''; }
   let ok = 0; const msgs = [];
   res.forEach(x => { const r = SCAN.rows[x.i]; if (x.ok) { r.status = 'saved'; r.tag = x.tag; ok++; } else msgs.push(`${r.rel}: ${x.msg}`); });
-  renderScan(); refreshStatus();
+  renderScan(); refreshStatus(); safe(loadSessions)();
   toast(`Đã lưu ${ok}/${res.length} file vào DB` + (msgs.length ? `. Không lưu: ${msgs.join(' | ')}` : ''), 8000);
 }
 $('sTbl').addEventListener('click', e => { const b = e.target.closest('button[data-up]'); if (b) safe(doUpdate)([+b.dataset.up]); });
@@ -735,12 +735,15 @@ $('bUpAll').addEventListener('click', () => safe(doUpdate)(SCAN.rows.filter(r =>
 $('bCopyErr').addEventListener('click', safe(async () => { const bad = SCAN.rows.filter(r => r.status === 'fail'); await copyText(bad.map(r => r.path).join('\r\n')); toast(`Đã sao chép ${bad.length} path vào clipboard`); }));
 $('bRepErr').addEventListener('click', safe(() => exportTo(`/api/scan_report?scan_id=${SCAN.scan_id}`)));
 
-// ---------- Nhập file ----------
-LOADERS.nhap = async () => {
+// ---------- Thêm file thủ công ----------
+// Khung mở/đóng ngay trong trang quét
+const openBox = (btn, box, on) => { $(box).hidden = !on; $(btn).setAttribute('aria-expanded', on); };
+$('bAdd').addEventListener('click', () => openBox('bAdd', 'addBox', $('addBox').hidden));
+async function loadSessions() {
   const S = await api('/api/sessions');
   $('sessTbl').innerHTML = table([['session', 'Lần thử'], ['equipment', 'Thiết bị'], ['started_at', 'Bắt đầu', r => esc((r.started_at || '').slice(0, 16))], ['files', 'Số file'], ['rows', 'Số dòng'],
     ['x', '', r => can('delete') ? `<button class="alt sm" data-del="${esc(r.session)}">Xóa</button>` : '']], S);
-};
+}
 // Danh sách file chờ nhập. eq = mã riêng của file; để trống thì dùng mã chung ở ô phía trên
 let IMP = [], impBusy = false;
 const SRC_LBL = {content: 'từ dữ liệu trong file', header: 'từ phần đầu file', name: 'từ tên file', mtime: 'từ ngày sửa đổi của file, hãy kiểm tra lại'};
@@ -800,7 +803,7 @@ async function runImport() {
     }
   } finally { impBusy = false; renderImp(); }
   toast(`Đã nhập ${todo.filter(r => r.status === 'imported').length}/${todo.length} file`);
-  LOADERS.nhap(); refreshStatus();
+  safe(loadSessions)(); refreshStatus();
 }
 $('fFile').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; await safe(addFiles)(fs); });
 $('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
@@ -825,25 +828,29 @@ $('bImpClr').addEventListener('click', safe(async () => {
 $('sessTbl').addEventListener('click', safe(async e => {
   const b = e.target.closest('button[data-del]'); if (!b) return;
   if (!await dialog('Xóa lần thử', `<p>Xóa <b>${esc(b.dataset.del)}</b> cùng toàn bộ giá trị đo? Có thể quét và Update lại sau.</p>`, 'Xóa', true)) return;
-  toast((await api('/api/sessions/' + encodeURIComponent(b.dataset.del), {method: 'DELETE'})).msg); LOADERS.nhap(); refreshStatus();
+  toast((await api('/api/sessions/' + encodeURIComponent(b.dataset.del), {method: 'DELETE'})).msg); safe(loadSessions)(); refreshStatus();
 }));
 
 // ---------- Kiểm tra ----------
-LOADERS.kiemtra = async () => {
-  const F = await api('/api/files'), cur = $('kFile').value;
-  $('kFile').innerHTML = F.map(f => `<option value="${f.id}">${esc(f.file_name)} · ${esc(f.session)} · ${f.errors} lỗi, ${f.warns} cảnh báo</option>`).join('');
-  if (F.some(f => String(f.id) === cur)) $('kFile').value = cur;
-  await renderIssues(F);
-};
-async function renderIssues(F) {
-  const id = $('kFile').value; if (!id) { $('kOut').innerHTML = '<p class="note">Chưa có file nào trong CSDL.</p>'; return; }
-  F = F || await api('/api/files');
-  const f = F.find(x => String(x.id) === id), I = await api('/api/issues?file_id=' + id), c = l => I.filter(i => i.level === l).length;
-  $('kOut').innerHTML = `<div class="kpis"><div><b class="big">${Number(f.n_rows || 0).toLocaleString('vi-VN')}</b><span>dòng x ${f.n_columns} cột</span></div><div><b class="big" style="color:var(--err)">${c('ERROR')}</b><span>lỗi</span></div><div><b class="big">${c('WARN')}</b><span>cảnh báo</span></div><div><b class="big">${c('INFO')}</b><span>thông tin</span></div></div>
-    <p class="note">Nhập lúc ${esc((f.imported_at || '').slice(0, 16))} bởi ${esc(f.imported_by || '')}.</p>
-    ${table([['level', 'Mức', r => `<span class="tag ${esc(r.level)}">${esc(r.level)}</span>`], ['rule', 'Quy tắc'], ['column_name', 'Cột'], ['row_no', 'Dòng'], ['count', 'Số lượng'], ['message', 'Mô tả']], I, {empty: 'Không có lỗi.'})}`;
+let kBusy = false;
+async function checkPath() {
+  const path = $('kPath').value.trim(); if (!path || kBusy) return;
+  kBusy = true; $('bCheck').disabled = true; $('kOut').innerHTML = '<p class="note">Đang kiểm tra…</p>';
+  try { renderIssues(await api('/api/check_path', {body: {path}})); }
+  catch (e) { $('kOut').innerHTML = `<p class="perm">${esc(e.message)}</p>`; if (!ME) throw e; }
+  finally { kBusy = false; $('bCheck').disabled = false; }
 }
-$('kFile').addEventListener('change', () => safe(renderIssues)());
+function renderIssues(r) {
+  const f = r.file, I = r.issues, c = l => I.filter(i => i.level === l).length;
+  const st = r.saved ? `Đã có trong CSDL: lần thử ${esc(f.session)}, nhập lúc ${esc((f.imported_at || '').slice(0, 16))} bởi ${esc(f.imported_by || '')}.`
+    + (r.matched === 'name' ? ' <b>Tìm theo tên file, không đọc được file ở đường dẫn này.</b>' : '') + (r.same_name > 1 ? ` Có ${r.same_name} file cùng tên, đây là file nhập sau cùng.` : '')
+    : r.reasons.length ? `<span class="perm">Chưa có trong CSDL, không đạt điều kiện: ${esc(r.reasons.join('; '))}</span>` : 'Chưa có trong CSDL, đạt điều kiện để Update.';
+  $('kOut').innerHTML = `<h3>${esc(f.file_name)}</h3><p>${st}</p>` + (f.n_rows == null ? '' : `<div class="kpis"><div><b class="big">${Number(f.n_rows).toLocaleString('vi-VN')}</b><span>dòng x ${f.n_columns} cột</span></div><div><b class="big" style="color:var(--err)">${c('ERROR')}</b><span>lỗi</span></div><div><b class="big">${c('WARN')}</b><span>cảnh báo</span></div><div><b class="big">${c('INFO')}</b><span>thông tin</span></div></div>
+    ${table([['level', 'Mức', r => `<span class="tag ${esc(r.level)}">${esc(r.level)}</span>`], ['rule', 'Quy tắc'], ['column_name', 'Cột'], ['row_no', 'Dòng'], ['count', 'Số lượng'], ['message', 'Mô tả']], I, {empty: 'Không có lỗi.'})}`);
+}
+$('bCheck').addEventListener('click', () => safe(checkPath)());
+$('kPath').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); safe(checkPath)(); } });
+$('kPath').addEventListener('paste', () => setTimeout(() => safe(checkPath)()));     // dán xong thì kiểm tra luôn
 $('bExpIss').addEventListener('click', safe(() => exportTo('/api/export?kind=issues')));
 
 // ---------- Tra cứu, biểu đồ ----------
