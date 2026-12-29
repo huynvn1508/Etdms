@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ETDMS</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#d9d9d9,#333);--soft:light-dark(#f3f3f3,#1a1a1a);--red:#e4002b;--amber:light-dark(#b06a00,#f0a73a)}
+:root{color-scheme:light dark}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -76,8 +76,8 @@ svg{display:block;width:100%}
 .echain{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:12px 0;padding:10px;background:var(--soft)}
 .echip{min-height:36px;padding:2px 10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
 .echip.on{border-color:var(--acc,#0078d7);box-shadow:inset 0 0 0 1px var(--acc,#0078d7)}
-.echip.new{border-color:#107c10;background:light-dark(#dff6dd,#1b3a1b)}
-.echip.gone{border-color:#c50f1f;background:light-dark(#fde7e9,#4a1c20);text-decoration:line-through}
+.echip.new{border-color:#107c10;background:var(--add-bg)}
+.echip.gone{border-color:#c50f1f;background:var(--del-bg);text-decoration:line-through}
 .eplus{width:30px;min-height:30px;height:30px;padding:0;border-radius:50%;font-size:17px;line-height:1;background:var(--bg);color:var(--acc,#0078d7);border:1px solid var(--acc,#0078d7)}
 .eplus.on,.eplus:hover{background:var(--acc,#0078d7);color:#fff}
 .earr{color:var(--grey);padding:0 2px}
@@ -106,7 +106,10 @@ pre{background:var(--soft);padding:10px;max-height:240px;overflow:auto;font-size
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--grey)}.stack td:empty{display:none}.bars div{grid-template-columns:5em minmax(0,1fr) 6.5em}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* ===== Phong cách ứng dụng Windows 10 ===== */
-:root{--bg:light-dark(#fff,#1f1f1f);--ink:light-dark(#000,#fff);--grey:light-dark(#5d5d5d,#a6a6a6);--line:light-dark(#e5e5e5,#3a3a3a);--soft:light-dark(#f2f2f2,#2b2b2b);--red:light-dark(#0078d7,#4cc2ff);--err:light-dark(#c50f1f,#ff6b6b);--amber:light-dark(#9d5d00,#fce100);--hov:light-dark(#e6e6e6,#3a3a3a)}
+/* Không dùng light-dark(): Edge/Chrome trước bản 123 không hiểu, mất hết màu và viền */
+:root{--bg:#fff;--ink:#000;--grey:#5d5d5d;--line:#e5e5e5;--soft:#f2f2f2;--red:#0078d7;--err:#c50f1f;--amber:#9d5d00;--hov:#e6e6e6;--add-bg:#dff6dd;--del-bg:#fde7e9;--bd:#999;--bd-hov:#666;--btn:#ccc;--btn-hov:#7a7a7a;--bar:#7a7a7a;--ok:#107c10}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1f1f1f;--ink:#fff;--grey:#a6a6a6;--line:#3a3a3a;--soft:#2b2b2b;--red:#4cc2ff;--err:#ff6b6b;--amber:#fce100;--hov:#3a3a3a;--add-bg:#1b3a1b;--del-bg:#4a1c20;--bd:#777;--bd-hov:#aaa;--btn:#454545;--btn-hov:#999;--bar:#8a8a8a;--ok:#6ccb5f}}
+:root[data-theme=dark]{--bg:#1f1f1f;--ink:#fff;--grey:#a6a6a6;--line:#3a3a3a;--soft:#2b2b2b;--red:#4cc2ff;--err:#ff6b6b;--amber:#fce100;--hov:#3a3a3a;--add-bg:#1b3a1b;--del-bg:#4a1c20;--bd:#777;--bd-hov:#aaa;--btn:#454545;--btn-hov:#999;--bar:#8a8a8a;--ok:#6ccb5f}
 body,input,select,textarea,button{font-family:"Segoe UI","Segoe UI Variable",system-ui,-apple-system,sans-serif}
 body{font-size:15px;background:var(--bg)}
 h2{font-size:28px;font-weight:300;font-stretch:normal;margin-bottom:14px}
@@ -131,28 +134,28 @@ nav a.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4p
 nav svg{stroke-width:1.4}
 .main{padding:20px 32px 40px}
 label{color:var(--ink);font-size:14px}
-input,select,textarea{border:2px solid light-dark(#999,#777);min-height:36px;padding:4px 8px;font-size:15px}
-input:hover,select:hover{border-color:light-dark(#666,#aaa)}
+input,select,textarea{border:2px solid var(--bd);min-height:36px;padding:4px 8px;font-size:15px}
+input:hover,select:hover{border-color:var(--bd-hov)}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--red)}
 button{background:var(--red);border:2px solid var(--red);color:#fff;font-weight:400;font-size:15px;min-height:36px;padding:4px 20px}
 button:hover{filter:brightness(1.08)}
 button:active{filter:brightness(.92)}
-button.alt{background:light-dark(#ccc,#454545);border-color:transparent;color:var(--ink)}
-button.alt:hover{border-color:light-dark(#7a7a7a,#999);filter:none}
+button.alt{background:var(--btn);border-color:transparent;color:var(--ink)}
+button.alt:hover{border-color:var(--btn-hov);filter:none}
 button.red{background:var(--err);border-color:var(--err)}
 button:focus-visible,nav a:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 th{border-bottom:1px solid var(--line);font-weight:600;color:var(--grey);font-size:13px}
 td{border-bottom:1px solid var(--line)}
 tbody tr:hover{background:var(--soft)}
-.drop{border:2px dashed light-dark(#999,#777)}
+.drop{border:2px dashed var(--bd)}
 .q2,.perm{color:var(--err)}.ERROR{background:var(--err)}.status .hot b{color:var(--err)}
 .status{background:var(--red);color:#fff;border-top:0;height:26px;font-size:12px}
 .status b,.status .dbl,.status .hot b{color:#fff}.status .dbl{border-right-color:rgba(255,255,255,.35)}
-.anode{border:2px solid var(--line);background:var(--bg)}.anode:hover{border-color:light-dark(#999,#777)}
+.anode{border:2px solid var(--line);background:var(--bg)}.anode:hover{border-color:var(--bd)}
 .anode b{font-weight:600;font-stretch:normal}.anode.root{box-shadow:none;border-color:var(--ink)}
 .anode.sel{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 .apanel{border-top:1px solid var(--line)}
-.bars i{background:light-dark(#7a7a7a,#8a8a8a)}
+.bars i{background:var(--bar)}
 details summary{cursor:pointer;padding:6px 0}
 /* ===== Màn hình đăng nhập ===== */
 #login{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;
@@ -196,7 +199,7 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
 .chips button{min-height:30px;padding:2px 10px;font-size:13px;background:var(--soft);color:var(--ink);border:1px solid var(--line)}
 .chips button.on{background:var(--red);color:#fff;border-color:var(--red)}
-.ok{color:light-dark(#107c10,#6ccb5f);font-weight:600}
+.ok{color:var(--ok);font-weight:600}
 .busy{cursor:progress}
 .lgsetup{display:none;flex-direction:column;gap:8px;width:min(300px,80vw)}
 /* viewer: không cần mật khẩu, chỉ hiện nút Đăng nhập */
@@ -207,7 +210,11 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 .lgsetup button{background:rgba(255,255,255,.25);border:0;color:#fff}
 code{font-family:Consolas,monospace;font-size:14px}
 .pathcell{font-family:Consolas,monospace;font-size:13px;word-break:break-all}
+/* Màn hình hẹp: chữ trên thanh trạng thái và tiêu đề không đè nhau */
+.status>*,.flowin>*{flex:none}code{overflow-wrap:anywhere}
+@media(max-width:760px){.tview{display:none}.usr{white-space:nowrap;flex:none;margin-left:auto}.edsel{flex:1 1 0;width:0}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <!-- ===== Màn hình đăng nhập (kiểu màn hình khóa Windows 10) ===== -->
