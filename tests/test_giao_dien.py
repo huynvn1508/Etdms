@@ -30,3 +30,9 @@ def test_them_file_nam_trong_trang_quet(path):
     assert 'data-v="nhap"' not in html and 'href="#nhap"' not in html
     for el in ("bAdd", "addBox", "drop", "bImp", "sessTbl"):
         assert f'id="{el}"' in quet
+
+
+@pytest.mark.parametrize("path", ["etdms/web/static/index.html", "demo/index.html"])
+def test_tra_cuu_co_4_do_thi_o_ca_phan_mem_va_demo(path):
+    html = (ROOT / path).read_text(encoding="utf-8")
+    assert "N_PLOT = 4" in html and 'id="qPlots"' in html
