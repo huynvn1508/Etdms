@@ -30,3 +30,15 @@ def test_them_file_nam_trong_trang_quet(path):
     assert 'data-v="nhap"' not in html and 'href="#nhap"' not in html
     for el in ("bAdd", "addBox", "drop", "bImp", "sessTbl"):
         assert f'id="{el}"' in quet
+
+
+@pytest.mark.parametrize("path", ["etdms/web/static/index.html", "demo/index.html"])
+def test_cai_dat_o_goc_duoi_trai(path):
+    """Thông số chuẩn, Nhật ký và tài khoản nằm trong nút Cài đặt, không ở menu chính hay thanh tiêu đề."""
+    html = (ROOT / path).read_text(encoding="utf-8")
+    menu = html.split('<div class="setw">')[1].split('id="bSet"')[0]
+    chinh = html.split('<nav id="nav">')[1].split("</nav>")[0]
+    for h in ("#thongso", "#nhatky"):
+        assert f'href="{h}"' in menu and f'href="{h}"' not in chinh
+    assert 'id="uMenuHead"' in menu and "Đăng xuất" in menu
+    assert 'class="usr"' not in html
