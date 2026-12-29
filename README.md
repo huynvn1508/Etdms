@@ -256,7 +256,7 @@ Data của LK, TP là các lần thử của động cơ đang lắp trong nó v
 
 ## Cột lạ chờ admin duyệt
 
-Cột chưa có trong danh mục vẫn được lưu đủ giá trị, theo tên và đơn vị gốc trong file, và chờ ở trang Thông số chuẩn. Admin chọn một hoặc nhiều cột rồi duyệt: tạo thông số mới, hoặc gõ mã đã có để gán vào thông số đó. Giá trị đã lưu được đổi về đơn vị chuẩn và so với ngưỡng ngay lúc duyệt, không cần nhập lại file. Ngưỡng sửa sau khi duyệt chỉ áp dụng cho các lần nhập sau.
+Cột chưa có trong danh mục vẫn được lưu đủ giá trị, theo tên và đơn vị gốc trong file, và chờ ở Cài đặt > Thông số chuẩn (nút Cài đặt ở góc dưới bên trái). Admin chọn một hoặc nhiều cột rồi duyệt: tạo thông số mới, hoặc gõ mã đã có để gán vào thông số đó. Giá trị đã lưu được đổi về đơn vị chuẩn và so với ngưỡng ngay lúc duyệt, không cần nhập lại file. Ngưỡng sửa sau khi duyệt chỉ áp dụng cho các lần nhập sau.
 
 Dòng lệnh: `alias-add` với tên cột đang chờ cũng là duyệt. `import --auto-params` duyệt luôn mọi cột lạ của file.
 
