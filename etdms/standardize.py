@@ -36,6 +36,22 @@ BUILTIN_CONV = {
 }
 
 
+def suggest_code(key: str) -> str:
+    """Mã thông số gợi ý từ tên cột đã chuẩn hóa: 'engine temp' -> 'ENGINE_TEMP'."""
+    return re.sub(r"\W+", "_", key).strip("_").upper()[:100] or "UNNAMED"
+
+
+def guess_type(s: pd.Series) -> str:
+    s = s.dropna()
+    return "float" if len(s) == 0 or pd.to_numeric(s, errors="coerce").notna().mean() >= 0.5 else "text"
+
+
+def unmapped_issue(columns: list[str]) -> dict:
+    return {"level": "INFO", "rule": "unmapped", "column_name": None, "row_no": None, "count": len(columns),
+            "message": f"{len(columns)} cột chưa có trong danh mục, chờ admin duyệt: "
+                       + ", ".join(columns[:20]) + (" ..." if len(columns) > 20 else "")}
+
+
 class Standardizer:
     def __init__(self, db: Session):
         self.db = db
@@ -44,19 +60,17 @@ class Standardizer:
         self.conv = {(c.from_unit, c.to_unit): (c.factor, c.offset) for c in db.scalars(select(UnitConversion))}
 
     def auto_create_parameters(self, df: pd.DataFrame, columns, units) -> int:
-        """Tạo thông số + alias cho các cột chưa ánh xạ (dùng khi mới bắt đầu, sau đó rà lại)."""
+        """Tạo ngay thông số + alias cho các cột chưa ánh xạ, không chờ duyệt (lệnh import --auto-params, công cụ thử)."""
         n = 0
         for c in columns:
             key = norm_alias(c)
             if key in self.aliases:
                 continue
-            code = re.sub(r"\W+", "_", key).strip("_").upper()[:100] or "UNNAMED"
+            code = suggest_code(key)
             p = self.db.scalar(select(Parameter).where(Parameter.code == code))
             if p is None:
-                s = df[c].dropna()
-                is_num = len(s) == 0 or pd.to_numeric(s, errors="coerce").notna().mean() >= 0.5
                 p = Parameter(code=code, name=c, std_unit=norm_unit(units.get(c)),
-                              data_type="float" if is_num else "text")
+                              data_type=guess_type(df[c]))
                 self.db.add(p)
                 self.db.flush()
                 self.params[p.id] = p
@@ -66,6 +80,12 @@ class Standardizer:
             n += 1
         self.db.flush()
         return n
+
+    def pending_columns(self, df: pd.DataFrame, units: dict, time_col: str | None) -> list[dict]:
+        """Các cột chưa có trong danh mục, để ghi vào pending_column. Bỏ qua cột trống vì không có giá trị nào được lưu."""
+        return [{"raw_name": c, "alias": norm_alias(c), "unit": norm_unit(units.get(c)), "data_type": guess_type(df[c]),
+                 "n_values": int(df[c].notna().sum())}
+                for c in df.columns if c != time_col and norm_alias(c) not in self.aliases and df[c].notna().any()]
 
     def _factor(self, src: str | None, dst: str | None) -> tuple[float, float]:
         if not src or not dst or src == dst:
@@ -144,10 +164,7 @@ class Standardizer:
                 "quality": quality,
             }))
         long_df = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
-        unmapped = sorted({c for c in df.columns if c != time_col and norm_alias(c) not in self.aliases})
+        unmapped = [c["raw_name"] for c in self.pending_columns(df, units, time_col)]
         if unmapped:
-            issues.append({"level": "INFO", "rule": "unmapped", "column_name": None, "row_no": None,
-                           "count": len(unmapped),
-                           "message": f"{len(unmapped)} cột chưa ánh xạ thông số chuẩn: "
-                                      + ", ".join(unmapped[:20]) + (" ..." if len(unmapped) > 20 else "")})
+            issues.append(unmapped_issue(unmapped))
         return long_df, issues

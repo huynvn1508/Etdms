@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     BigInteger, DateTime, Float, ForeignKey, Index, Integer, String, Text,
-    UniqueConstraint, create_engine, event, JSON,
+    UniqueConstraint, create_engine, event, inspect, JSON,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -92,6 +92,25 @@ class ParameterAlias(Base):
     source_unit: Mapped[str | None] = mapped_column(String(50))   # đơn vị trong log nếu khác chuẩn
     __table_args__ = (UniqueConstraint("alias", name="uq_alias"),)
     parameter = relationship("Parameter")
+
+
+class PendingColumn(Base):
+    """Cột trong file log chưa có trong danh mục, chờ admin duyệt (xem pending.py).
+    Các cột từ parameter_id trở xuống chỉ dùng tạm trong lúc duyệt; duyệt xong thì dòng bị xóa."""
+    __tablename__ = "pending_column"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_file_id: Mapped[int] = mapped_column(ForeignKey("source_file.id", ondelete="CASCADE"))
+    raw_name: Mapped[str] = mapped_column(String(255))
+    alias: Mapped[str] = mapped_column(String(255), index=True)   # tên cột đã chuẩn hóa, giống parameter_alias
+    unit: Mapped[str | None] = mapped_column(String(50))          # đơn vị ghi trong file
+    data_type: Mapped[str] = mapped_column(String(20), default="float")
+    n_values: Mapped[int] = mapped_column(Integer, default=0)
+    parameter_id: Mapped[int | None] = mapped_column(ForeignKey("parameter.id"))
+    new_unit: Mapped[str | None] = mapped_column(String(50))
+    factor: Mapped[float | None] = mapped_column(Float)
+    offset: Mapped[float | None] = mapped_column(Float)
+    unit_ok: Mapped[int | None] = mapped_column(Integer)
+    __table_args__ = (UniqueConstraint("source_file_id", "raw_name", name="uq_pending"),)
 
 
 class UnitConversion(Base):
@@ -211,7 +230,13 @@ def get_engine(url: str | None = None):
 
 
 def init_db(engine) -> None:
+    has = inspect(engine).has_table
+    old_db = has("measurement") and not has("pending_column")
     Base.metadata.create_all(engine)
+    if old_db:
+        from .pending import fill_from_old_data
+        with engine.begin() as conn:
+            fill_from_old_data(conn)
 
 
 def make_session_factory(engine):

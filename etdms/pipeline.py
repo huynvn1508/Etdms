@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from . import config
 from .filetime import start_time
-from .models import AuditLog, Equipment, SourceFile, TestSession, ValidationIssue
+from .models import AuditLog, Equipment, PendingColumn, SourceFile, TestSession, ValidationIssue
 from .parsers import parse_file
 from .standardize import Standardizer
 from .validate import validate_table
@@ -82,6 +82,7 @@ def import_file(engine, SessionFactory, path, session_code, equipment_code=None,
             if auto_params else 0
         long_df, std_issues = std.to_long(pt.df, pt.units, pt.time_col)
         issues += std_issues
+        pending = std.pending_columns(pt.df, pt.units, pt.time_col)      # cột lạ: lưu giá trị, chờ admin duyệt
 
         # 4. Lưu metadata file
         sf = SourceFile(session_id=sess.id, file_name=path.name, file_format=path.suffix.lstrip(".").lower(),
@@ -91,6 +92,7 @@ def import_file(engine, SessionFactory, path, session_code, equipment_code=None,
         db.add(sf)
         db.flush()
         db.add_all(ValidationIssue(source_file_id=sf.id, **i) for i in issues)
+        db.add_all(PendingColumn(source_file_id=sf.id, **c) for c in pending)
 
         # Cập nhật khoảng thời gian của phiên thử nghiệm
         t0 = t1 = None
@@ -123,7 +125,8 @@ def import_file(engine, SessionFactory, path, session_code, equipment_code=None,
         db.add(AuditLog(username=user, action="import", object_type="source_file", object_id=str(sf.id),
                         detail={"file": path.name, "session": session_code, "rows": len(pt.df),
                                 "columns": len(pt.df.columns), "measurements": len(long_df),
-                                "new_parameters": n_new}))
+                                "new_parameters": n_new, "pending_columns": len(pending)}))
     return {"file": path.name, "status": "imported", "source_file_id": sf.id, "rows": len(pt.df),
             "columns": len(pt.df.columns), "measurements": len(long_df), "new_parameters": n_new,
+            "pending_columns": len(pending),
             "issues": issues}

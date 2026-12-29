@@ -18,6 +18,7 @@ from . import assembly as asm
 from . import auth, config, models, query, report
 from .models import (AppUser, AuditLog, Measurement, Parameter, ParameterAlias, SourceFile,
                      TestSession, UnitConversion, ValidationIssue)
+from .pending import apply_aliases
 from .pipeline import import_file
 from .scan import copy_paths_to_clipboard, scan_folder, session_code_for, write_error_report
 from .standardize import norm_alias, norm_unit
@@ -92,7 +93,7 @@ def build_parser():
     p.add_argument("--session", required=True, help="Mã lần thử nghiệm")
     p.add_argument("--equipment", help="Mã thiết bị / số động cơ")
     p.add_argument("--type", dest="test_type")
-    p.add_argument("--auto-params", action="store_true", help="Tự tạo thông số cho cột chưa ánh xạ")
+    p.add_argument("--auto-params", action="store_true", help="Duyệt luôn: tạo thông số cho cột lạ thay vì để chờ duyệt")
     p.add_argument("--force", action="store_true", help="Nhập lại file đã có (thay thế)")
 
     # --- Lắp ghép ---
@@ -253,7 +254,7 @@ def run(a, engine, SF):
                 continue
             try:
                 res = import_file(engine, SF, r.path, session_code=session_code_for(r.path, tag), equipment_code=tag,
-                                  test_type="test", user=user, auto_params=True, source_path=r.path.resolve())
+                                  test_type="test", user=user, source_path=r.path.resolve())
             except ValueError as e:      # vd lần thử đã thuộc thiết bị khác
                 print(f"[TỪ CHỐI] {r.rel}: {e}")
                 continue
@@ -315,9 +316,11 @@ def run(a, engine, SF):
             al = db.scalar(select(ParameterAlias).where(ParameterAlias.alias == key)) or ParameterAlias(alias=key)
             al.parameter_id, al.source_unit = p.id, norm_unit(a.source_unit)
             db.add(al)
+            db.flush()
+            errs = apply_aliases(db)
             db.add(AuditLog(username=user, action="map_alias", object_type="parameter_alias", object_id=key,
                             detail={"parameter": a.param_code}))
-        print("OK (áp dụng cho các lần nhập sau)")
+        print("\n".join(["OK (áp dụng cho cột đang chờ duyệt và các lần nhập sau)", *errs]))
 
     elif a.cmd == "unit-add":
         with SF() as db, db.begin():

@@ -58,6 +58,7 @@ app_user, audit_log
 | `source_file` | File đầu vào | `sha256` duy nhất, `raw_header`, `file_meta` (sep, encoding, đường dẫn kho) |
 | `parameter` | Danh mục thông số chuẩn | đơn vị chuẩn, ngưỡng `valid_min`/`valid_max`, kiểu float/text |
 | `parameter_alias` | Quy tắc ánh xạ tên cột | so khớp không phân biệt hoa thường, khoảng trắng, `_`, `-` |
+| `pending_column` | Cột lạ chờ admin duyệt | theo từng file; duyệt xong thì giá trị trong `measurement` được chuẩn hóa và dòng này bị xóa |
 | `unit_conversion` | Quy tắc đổi đơn vị | `std = value * factor + offset` |
 | `measurement` | Giá trị đo (bảng dài) | `value_num` (Float) dùng tính toán; `value_text` chỉ lưu khi là văn bản hoặc số > 2^53; `quality` 0/1/2 |
 | `validation_issue` | Kết quả kiểm tra | mức ERROR/WARN/INFO, quy tắc, cột, dòng, số lượng |
