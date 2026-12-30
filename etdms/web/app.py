@@ -757,22 +757,24 @@ def api_asm_set(u):
 @need("read")
 def api_parts(u):
     with SF() as db:
-        return jsonify(parts=parts.list_parts(db, request.args.get("code") or ""), types=parts.type_names(db))
+        code = request.args.get("code") or ""
+        return jsonify(parts=parts.list_parts(db, code), types=parts.type_names(db), history=parts.history(db, code))
 
 
 @app.post("/api/parts")
 @need("assembly")
 def api_parts_set(u):
-    """op: add {code, name, lot}, remove {code, id}, set {code, lots: {id: ghi chú số lô}} (chỉ gửi các ô đã sửa)."""
+    """op: add {code, name, lot}, remove {code, id}, set {code, lots: {id: ghi chú số lô}} (chỉ gửi các ô đã sửa).
+    date: ngày áp dụng YYYY-MM-DD, không gửi là hôm nay."""
     b = body()
     op, code = b.get("op"), b.get("code")
     with SF() as db, db.begin():
         if op == "add":
-            msg = parts.add_part(db, code, b.get("name"), b.get("lot"), u.username)
+            msg = parts.add_part(db, code, b.get("name"), b.get("lot"), u.username, b.get("date"))
         elif op == "remove":
-            msg = parts.remove_part(db, code, b.get("id"), u.username)
+            msg = parts.remove_part(db, code, b.get("id"), u.username, b.get("date"))
         elif op == "set":
-            msg = parts.set_lots(db, code, b.get("lots"), u.username)
+            msg = parts.set_lots(db, code, b.get("lots"), u.username, b.get("date"))
         else:
             raise ApiError("Thao tác không hợp lệ")
     return jsonify(msg=msg)

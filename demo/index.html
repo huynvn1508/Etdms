@@ -167,7 +167,7 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 .status>*,.flowin>*{flex:none}code{overflow-wrap:anywhere}
 @media(max-width:760px){.tview,.winctl{display:none}.edsel{flex:1 1 0;width:0}}
 /* Danh sách thành phần đã tích hợp và số lô */
-.esel{max-width:360px}.aedit{margin-top:18px;padding:4px 16px 8px;border:1px solid var(--line)}
+.esel{display:flex;flex-wrap:wrap;gap:12px 16px;max-width:760px}.esel>div{flex:1 1 240px;min-width:0}.aedit{margin-top:18px;padding:4px 16px 8px;border:1px solid var(--line)}
 .parts{max-width:760px;table-layout:fixed}.parts th:first-child{width:40%}.parts td{overflow-wrap:anywhere;white-space:pre-wrap;vertical-align:middle}
 .parts td.x,.parts th.x{width:84px;text-align:right}
 /* ===== Nút Cài đặt ở góc dưới bên trái ===== */
@@ -239,12 +239,13 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 
 <section data-v="lapghep">
 <h2>Cấu hình lắp ghép</h2>
-<div class="esel"><label for="aCode">Động cơ</label><select id="aCode"></select></div>
+<div class="esel"><div><label for="aCode">Động cơ</label><select id="aCode"></select></div><div><label for="aDate">Cấu hình theo ngày</label><select id="aDate"></select></div></div>
 <div id="aParts"></div>
 <details id="aEdit" class="aedit"><summary><b>Cập nhật lắp ghép</b></summary>
 <div class="grid" style="margin-top:10px">
 <div><label for="eEng">Số động cơ</label><select id="eEng"></select></div>
 <div id="eOther" hidden><label for="eCode">Nhập số động cơ mới</label><input id="eCode" autocomplete="off" placeholder="vd ĐC40"></div>
+<div><label for="eDate">Ngày áp dụng</label><input id="eDate" type="date"></div>
 </div>
 <div id="eList"></div>
 <h3>Thêm thành phần</h3>
@@ -256,6 +257,7 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <p class="note perm" data-need="assembly">Cần quyền Engineer hoặc Admin để cập nhật lắp ghép.</p>
 </details>
 <div id="aPanel"></div>
+<details id="aHist" class="aedit" hidden><summary><b id="aHistT">Lịch sử cấu hình</b></summary><div id="aHistB"></div></details>
 </section>
 
 <section data-v="quet">
@@ -1332,7 +1334,7 @@ function renderPanel(c) {
   <h3>Data thử nghiệm</h3>
   ${rows.length ? `<div class="grid"><div><label for="aParam">Thông số</label><select id="aParam">${keys.map(k => `<option ${k === key ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div></div>
   <svg id="aChart" height="240" role="img" aria-label="Lịch sử thông số của thành phần" style="margin-top:12px"></svg>
-  <div class="scroll"><table class="stack"><thead><tr><th>Ngày thử</th><th>Lần thử</th><th>Cấu hình</th><th>N</th><th>Min</th><th>Max</th><th>Average</th><th></th></tr></thead><tbody>${rows.map(({s, r}) => `<tr><td>${dshort(s.start)}</td><td><b>${esc(s.code)}</b></td><td class="cfg">${cfgText()}</td><td class="n">${r.n.toLocaleString('vi-VN')}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.max)}</td><td class="n">${fmt(r.mean)}</td><td><a href="#tracuu" data-eq="${esc(s.eq)}" data-k="${esc(key)}">Xem chi tiết</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Chưa có lần thử nào của động cơ này. Quét log của động cơ để có data.</p>'}
+  <div class="scroll"><table class="stack"><thead><tr><th>Ngày thử</th><th>Lần thử</th><th>Cấu hình lúc thử</th><th>N</th><th>Min</th><th>Max</th><th>Average</th><th></th></tr></thead><tbody>${rows.map(({s, r}) => `<tr><td>${dshort(s.start)}</td><td><b>${esc(s.code)}</b></td><td class="cfg" data-d="${ymd(s.start)}">${cfgText(ymd(s.start))}</td><td class="n">${r.n.toLocaleString('vi-VN')}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.max)}</td><td class="n">${fmt(r.mean)}</td><td><a href="#tracuu" data-eq="${esc(s.eq)}" data-k="${esc(key)}">Xem chi tiết</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Chưa có lần thử nào của động cơ này. Quét log của động cơ để có data.</p>'}
   </div>`;
   renderPanel.rows = rows;
   if (rows.length) drawTrend($('aChart'), rows);
@@ -1354,12 +1356,37 @@ function fillEng(list) {             // hai ô chọn động cơ luôn cùng m�
   $('eEng').innerHTML = opts + `<option value="${NEW_ENG}">Động cơ khác…</option>`; $('eEng').value = other || !aSel ? NEW_ENG : aSel;
   $('eOther').hidden = $('eEng').value !== NEW_ENG;
 }
-// Cấu hình của động cơ đang chọn: số ĐC và các thành phần đã tích hợp (danh sách hiện tại)
-const cfgText = () => esc(dc(aSel)) + (P_LIST.length ? ': ' + P_LIST.map(p => esc(p.name)).join(', ') : '');
+// ----- Cấu hình theo ngày: P_HIST là các khoảng {name, lot, from, to} của động cơ, tính cả ngày from, không tính ngày to -----
+let P_HIST = [], aDate = '';         // aDate = '' là cấu hình hiện tại
+const vnDay = s => s.split('-').reverse().join('/');
+const isoDay = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const segs = () => [...new Set(P_HIST.flatMap(p => p.to ? [p.from, p.to] : [p.from]))].sort();
+const partsAt = d => P_HIST.filter(p => p.from <= d && (!p.to || d < p.to));
+function drawHist() {
+  const S = segs(), n = S.length - 1; if (!S.slice(0, -1).includes(aDate)) aDate = '';
+  $('aDate').innerHTML = `<option value="">Hiện tại${n >= 0 ? ` (từ ${vnDay(S[n])})` : ''}</option>` + S.slice(0, -1).map((d, i) => `<option value="${d}">${vnDay(d)} đến ${vnDay(S[i + 1])}</option>`).reverse().join('');
+  $('aDate').value = aDate;
+  const ev = [];
+  P_HIST.forEach(p => {
+    const old = P_HIST.find(x => x.name === p.name && x.to === p.from);
+    ev.push([p.from, old ? 'Đổi số lô' : 'Thêm', p.name, old ? `${old.lot || '(trống)'} → ${p.lot || '(trống)'}` : p.lot, p.by]);
+    if (p.to && !P_HIST.some(x => x.name === p.name && x.from === p.to)) ev.push([p.to, 'Xóa', p.name, p.lot, p.closed_by]);
+  });
+  ev.sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0);
+  $('aHist').hidden = !aSel; $('aHistT').textContent = `Lịch sử cấu hình ${dc(aSel || '')}`;
+  $('aHistB').innerHTML = ev.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Ngày</th><th>Thay đổi</th><th>Thành phần</th><th>Số lô</th><th>Người ghi</th></tr></thead><tbody>${ev.map(([d, k, ...r]) => `<tr><td>${vnDay(d)}</td><td>${k}</td>${r.map(x => `<td>${esc(x || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="note">Chưa ghi thay đổi nào.</p>';
+}
+$('aDate').addEventListener('change', () => { aDate = $('aDate').value; drawParts(); });
+$('eDate').addEventListener('input', () => { $('eDate').dataset.set = '1'; });
+const eDay = () => $('eDate').dataset.set ? $('eDate').value : '';      // chưa chọn thì là hôm nay
+// Số ĐC và các thành phần có trong động cơ vào ngày thử d. Ngày đó chưa ghi gì thì chỉ có số ĐC
+const cfgText = d => { const L = d ? partsAt(d) : []; return esc(dc(aSel)) + (L.length ? ': ' + L.map(p => esc(p.name)).join(', ') : ''); };
 function drawParts() {
-  document.querySelectorAll('#aPanel .cfg').forEach(el => { el.innerHTML = cfgText(); });
+  drawHist(); const V = aDate ? partsAt(aDate) : P_LIST;
+  if (!$('eDate').dataset.set) $('eDate').value = isoDay(); $('eDate').max = isoDay();
+  document.querySelectorAll('#aPanel .cfg').forEach(el => { el.innerHTML = cfgText(el.dataset.d); });
   const head = x => `<thead><tr><th>Thành phần</th><th>Ghi chú số lô</th>${x}</tr></thead>`, none = '<p class="note">Chưa ghi thành phần nào.</p>';
-  $('aParts').innerHTML = aSel ? `<h3>Thành phần đã tích hợp vào ${esc(dc(aSel))}</h3>` + (P_LIST.length ? `<table class="parts">${head('')}<tbody>${P_LIST.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.lot)}</td></tr>`).join('')}</tbody></table>` : none) : '';
+  $('aParts').innerHTML = aSel ? `<h3>Thành phần đã tích hợp vào ${esc(dc(aSel))}${aDate ? ', ' + $('aDate').selectedOptions[0].text : ''}</h3>` + (V.length ? `<table class="parts">${head('')}<tbody>${V.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.lot)}</td></tr>`).join('')}</tbody></table>` : none) : '';
   if ($('eEng').value === NEW_ENG) { $('eList').innerHTML = ''; return; }
   const dis = can('assembly') ? '' : 'disabled';
   $('eList').innerHTML = `<h3>Đã tích hợp vào ${esc(dc(aSel))}</h3>` + (P_LIST.length ? `<table class="parts">${head('<th class="x"></th>')}<tbody>${P_LIST.map(p => `<tr><td>${esc(p.name)}</td><td><input data-lot="${p.id}" value="${esc(pDraft[p.id] ?? p.lot)}" maxlength="500" autocomplete="off" aria-label="Số lô ${esc(p.name)}" ${dis}></td><td class="x"><button class="alt sm" data-rm="${p.id}" aria-label="Xóa ${esc(p.name)}" ${dis}>Xóa</button></td></tr>`).join('')}</tbody></table>
@@ -1375,38 +1402,62 @@ $('eList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 ['ePart', 'eLot'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('eAdd').click(); }));
 const changedLots = () => Object.fromEntries(P_LIST.filter(p => p.id in pDraft && pDraft[p.id].trim() !== p.lot).map(p => [p.id, pDraft[p.id].trim()]));
 // Tên và số lô mẫu. ĐC33 để trống như động cơ đã thử mà không lưu lịch sử tích hợp
-const PART = {next: 4, lots: {DC32: [{id: 1, name: 'Linh kiện A', lot: 'Lô A-2512'}, {id: 2, name: 'Linh kiện B', lot: 'Lô B-0107, thay ngày 21/05/2026'}, {id: 3, name: 'Linh kiện C', lot: ''}]}};
+const PART = {next: 4, lots: {DC32: [{id: 1, name: 'Linh kiện A', lot: 'Lô A-2512'}, {id: 2, name: 'Linh kiện B', lot: 'Lô B-0107'}, {id: 3, name: 'Linh kiện C', lot: ''}]},
+  hist: {DC32: [
+    {name: 'Linh kiện A', lot: 'Lô A-2512', from: '2026-01-05', to: null, by: 'admin'},
+    {name: 'Linh kiện B', lot: 'Lô B-0093', from: '2026-01-05', to: '2026-05-21', by: 'admin', closed_by: 'admin'},
+    {name: 'Linh kiện D', lot: 'Lô D-0418', from: '2026-01-05', to: '2026-03-02', by: 'admin', closed_by: 'admin'},
+    {name: 'Linh kiện C', lot: '', from: '2026-03-02', to: null, by: 'admin'},
+    {name: 'Linh kiện B', lot: 'Lô B-0107', from: '2026-05-21', to: null, by: 'admin'}]}};
+// Ghi lịch sử theo ngày, cùng luật với etdms/parts.py. Trả về câu báo lỗi, hoặc '' nếu được
+function closeErr(code, name, d) { const p = (PART.hist[code] || []).find(x => x.name === name && !x.to); return p && d < p.from ? `${name} được ghi từ ngày ${vnDay(p.from)}. Chọn ngày áp dụng từ ngày đó trở đi` : ''; }
+function closePart(code, name, d) {
+  const H = PART.hist[code] || [], p = H.find(x => x.name === name && !x.to); if (!p) return;
+  if (d === p.from) PART.hist[code] = H.filter(x => x !== p); else { p.to = d; p.closed_by = CUR.username; }
+}
+function openPart(code, name, lot, d) {
+  const H = PART.hist[code] ||= [], last = H.filter(x => x.name === name).sort((a, b) => a.from < b.from ? 1 : -1)[0];
+  if (last && last.to > d) return `${name} đã được ghi tới ngày ${vnDay(last.to)}. Chọn ngày áp dụng từ ngày đó trở đi`;
+  if (last && last.to === d && last.lot === lot) { last.to = null; delete last.closed_by; } else H.push({name, lot, from: d, to: null, by: CUR.username});
+  H.sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0); return '';
+}
+const dayOr = () => { const d = eDay() || isoDay(); if (d > isoDay()) { toast('Ngày áp dụng không được sau hôm nay'); return null; } return d; };
+const onDay = d => d === isoDay() ? '' : `, từ ngày ${vnDay(d)}`;
 function loadParts() {
-  if (aSel !== pCode) { pCode = aSel; pDraft = {}; }
-  P_LIST = PART.lots[aSel] || [];
+  if (aSel !== pCode) { pCode = aSel; pDraft = {}; aDate = ''; delete $('eDate').dataset.set; }
+  P_LIST = PART.lots[aSel] || []; P_HIST = PART.hist[aSel] || [];
   $('ePartL').innerHTML = [...new Set(Object.values(PART.lots).flat().map(p => p.name))].sort().map(n => `<option value="${esc(n)}">`).join(''); drawParts();
 }
 const partLog = m => { audit('Lắp ghép', m); toast(m); renderAudit(); };
 $('eAdd').addEventListener('click', () => {
   if (!can('assembly')) return;
-  const code = eCur(), name = $('ePart').value.trim().replace(/\s+/g, ' '), lot = $('eLot').value.trim();
+  const code = eCur(), raw = $('ePart').value.trim().replace(/\s+/g, ' '), name = Object.values(PART.hist).flat().find(x => x.name.toLowerCase() === raw.toLowerCase())?.name || raw, lot = $('eLot').value.trim();
   if (!isEng(code)) return toast('Chọn động cơ, vd ĐC32');
   if (!name) return toast('Nhập tên thành phần');
   const L = PART.lots[code] || [];
   if (L.some(p => p.name.toLowerCase() === name.toLowerCase())) return toast(`${code} đã có ${name}. Sửa ghi chú số lô ở dòng đó`);
+  const d = dayOr(); if (!d) return; const err = openPart(code, name, lot, d); if (err) return toast(err);
   PART.lots[code] = [...L, {id: PART.next++, name, lot}]; ASM.comps.add(code);
-  partLog(`Thêm ${name} vào ${code}` + (lot ? `, số lô: ${lot}` : ''));
+  partLog(`Thêm ${name} vào ${code}` + (lot ? `, số lô: ${lot}` : '') + onDay(d)); aDate = '';
   $('ePart').value = $('eLot').value = $('eCode').value = ''; aSel = code; $('eEng').value = ''; renderAsm(); $('ePart').focus();
 });
 $('eList').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !can('assembly')) return;
+  const d = dayOr(); if (!d) return;
   if (b.id === 'pSave') {
-    const C = changedLots(), ch = P_LIST.filter(p => p.id in C).map(p => { const m = `${p.name}: ${p.lot || '(trống)'} → ${C[p.id] || '(trống)'}`; p.lot = C[p.id]; return m; });
-    if (ch.length) partLog(`${pCode}: ${ch.join('; ')}`); else toast('Không có thay đổi'); pDraft = {};
+    const C = changedLots(), err = P_LIST.filter(p => p.id in C).map(p => closeErr(pCode, p.name, d)).find(Boolean); if (err) return toast(err);
+    const ch = P_LIST.filter(p => p.id in C).map(p => { const m = `${p.name}: ${p.lot || '(trống)'} → ${C[p.id] || '(trống)'}`; p.lot = C[p.id]; closePart(pCode, p.name, d); openPart(pCode, p.name, p.lot, d); return m; });
+    if (ch.length) partLog(`${pCode}: ${ch.join('; ')}${onDay(d)}`); else toast('Không có thay đổi'); pDraft = {};
   } else {
-    const p = P_LIST.find(x => x.id === +b.dataset.rm); PART.lots[pCode] = P_LIST.filter(x => x !== p); delete pDraft[p.id];
-    partLog(`Xóa ${p.name} khỏi ${pCode}` + (p.lot ? `, số lô: ${p.lot}` : ''));
+    const p = P_LIST.find(x => x.id === +b.dataset.rm), err = closeErr(pCode, p.name, d); if (err) return toast(err);
+    closePart(pCode, p.name, d); PART.lots[pCode] = P_LIST.filter(x => x !== p); delete pDraft[p.id];
+    partLog(`Xóa ${p.name} khỏi ${pCode}` + (p.lot ? `, số lô: ${p.lot}` : '') + onDay(d));
   }
-  loadParts();
+  aDate = ''; loadParts();
 });
 
 // ---------- Áp quyền lên giao diện ----------
-const PERM_EL = {scan: ['sDir', 'bScanSample', 'bUpAll'], import: ['bAdd', 'fFile', 'fEq', 'bSample', 'bBig'], assembly: ['eAdd', 'ePart', 'eLot'], params: ['bParam', 'pCode', 'pAlias', 'pUnit', 'pMin', 'pMax']};
+const PERM_EL = {scan: ['sDir', 'bScanSample', 'bUpAll'], import: ['bAdd', 'fFile', 'fEq', 'bSample', 'bBig'], assembly: ['eAdd', 'ePart', 'eLot', 'eDate'], params: ['bParam', 'pCode', 'pAlias', 'pUnit', 'pMin', 'pMax']};
 function applyRole() {
   for (const [p, ids] of Object.entries(PERM_EL)) ids.forEach(id => { const e = $(id); if (e) e.disabled = !can(p); });
   RULES.forEach(([k]) => { const e = $('rule_' + k); if (e) e.disabled = !can('rules'); });

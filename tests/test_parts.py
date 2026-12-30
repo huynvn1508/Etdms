@@ -1,10 +1,11 @@
 """Mã ĐCx và bảng linh kiện, số lô của động cơ."""
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, text
 
-from etdms import models
+from etdms import models, parts
 from etdms.codes import ascii_dc, norm_code
 from etdms.scan import scan_folder
 
@@ -59,7 +60,7 @@ def test_thanh_phan_da_tich_hop(web):
     post = lambda **k: web.post("/api/parts", json=k)  # noqa: E731
     get = lambda c: web.get("/api/parts?code=" + c).json  # noqa: E731
     lots = lambda c: [(p["name"], p["lot"]) for p in get(c)["parts"]]  # noqa: E731
-    assert get("ĐC32") == {"parts": [], "types": []}                         # chưa ghi gì thì trống, không báo lỗi
+    assert get("ĐC32") == {"parts": [], "types": [], "history": []}                         # chưa ghi gì thì trống, không báo lỗi
     # Thêm bằng ĐC32, đọc bằng DC32; số lô để trống được
     assert post(op="add", code="ĐC32", name=" Bơm  A ", lot=" Lô 12 ").status_code == 200
     assert post(op="add", code="DC32", name="Van", lot="").status_code == 200
@@ -83,6 +84,43 @@ def test_thanh_phan_da_tich_hop(web):
         assert post(op="add", **bad).status_code == 400
 
 
+def test_lich_su_cau_hinh_theo_ngay(web):
+    post = lambda **k: web.post("/api/parts", json={"code": "DC32", **k}).status_code  # noqa: E731
+    hist = lambda: [(p["name"], p["lot"], p["from"], p["to"]) for p in web.get("/api/parts?code=ĐC32").json["history"]]  # noqa: E731
+    pid = lambda: web.get("/api/parts?code=DC32").json["parts"][0]["id"]  # noqa: E731
+    today, mai = date.today().isoformat(), (date.today() + timedelta(days=1)).isoformat()
+    assert post(op="add", name="Bơm", lot="1", date="2026-01-05") == 200
+    assert post(op="set", lots={pid(): "2"}, date="2026-01-01") == 400           # trước ngày bắt đầu
+    assert post(op="set", lots={pid(): "2"}, date="2026-03-01") == 200
+    assert hist() == [("Bơm", "1", "2026-01-05", "2026-03-01"), ("Bơm", "2", "2026-03-01", None)]
+    assert post(op="set", lots={pid(): "3"}, date="2026-03-01") == 200           # cùng ngày: sửa lại, không thêm dòng
+    assert post(op="set", lots={pid(): "1"}, date="2026-03-01") == 200           # trả về số lô cũ: nối liền
+    assert hist() == [("Bơm", "1", "2026-01-05", None)]
+    assert post(op="remove", id=pid(), date="2026-04-01") == 200
+    assert post(op="add", name="bơm", date="2026-02-01") == 400                  # chồng lên khoảng đã ghi
+    assert web.get("/api/parts?code=DC32").json["parts"] == []                   # lỗi thì không ghi nửa chừng
+    assert post(op="add", name="Bơm", date=None) == 200
+    assert hist() == [("Bơm", "1", "2026-01-05", "2026-04-01"), ("Bơm", "", today, None)]
+    assert post(op="remove", id=pid()) == 200 and len(hist()) == 1               # thêm nhầm, xóa ngay trong ngày
+    for bad in (mai, "05/01/2026", 5):
+        assert post(op="add", name="Van", date=bad) == 400
+
+
+def test_db_cu_duoc_bo_sung_lich_su(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path/'a.db'}")
+    models.init_db(engine)
+    with engine.begin() as c:
+        c.execute(text("DROP TABLE engine_part_period"))
+        c.execute(text("INSERT INTO component(id, code) VALUES (1,'DC32')"))
+        c.execute(text("INSERT INTO part_type(id, name) VALUES (1,'Bơm')"))
+        c.execute(text("INSERT INTO engine_part(component_id, part_type_id, lot, updated_at) VALUES (1,1,'L1','2026-12-29 12:00:00.000000')"))
+    for _ in range(2):                                                            # mở lại lần hai không ghi thêm
+        models.init_db(engine)
+    with models.make_session_factory(engine)() as db:
+        h = parts.history(db, "DC32")
+    assert [(p["name"], p["lot"], p["to"]) for p in h] == [("Bơm", "L1", None)] and h[0]["from"].startswith("2026-12-")
+
+
 def test_viewer_chi_xem_so_lo(web):
     web.post("/api/users", json={"action": "add", "username": "xem", "name": "xem", "role": "viewer"})
     web.post("/api/logout", json={})
@@ -97,7 +135,8 @@ def test_giao_dien_chon_dong_co(path):
     """Hai ô chọn động cơ, danh sách thành phần thay cho các ô liên kết LK, TP."""
     html = (ROOT / path).read_text(encoding="utf-8")
     muc = html.split('<section data-v="lapghep">')[1].split("</section>")[0]
-    for el in ('<select id="aCode"', '<select id="eEng"', 'id="aParts"', 'id="eLot"', 'id="eAdd"'):
+    for el in ('<select id="aCode"', '<select id="eEng"', 'id="aParts"', 'id="eLot"', 'id="eAdd"',
+               '<select id="aDate"', 'id="eDate"', '<details id="aHist"'):
         assert el in muc
     assert "aFlow" not in html and "eChain" not in html
-    assert "Lịch sử lắp ghép" not in html and "cfgText()" in html
+    assert "Lịch sử lắp ghép" not in html and "cfgText(" in html

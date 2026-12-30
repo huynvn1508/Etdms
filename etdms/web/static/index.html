@@ -165,7 +165,7 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 @media(prefers-reduced-motion:reduce){#login,.lgbox,.lgav,.lgpw{transition:none}.shake{animation:none}}
 
 /* Danh sách thành phần đã tích hợp và số lô */
-.esel{max-width:360px}.aedit{margin-top:18px;padding:4px 16px 8px;border:1px solid var(--line)}
+.esel{display:flex;flex-wrap:wrap;gap:12px 16px;max-width:760px}.esel>div{flex:1 1 240px;min-width:0}.aedit{margin-top:18px;padding:4px 16px 8px;border:1px solid var(--line)}
 .parts{max-width:760px;table-layout:fixed}.parts th:first-child{width:40%}.parts td{overflow-wrap:anywhere;white-space:pre-wrap;vertical-align:middle}
 .parts td.x,.parts th.x{width:84px;text-align:right}
 /* ===== Bổ sung cho bản chạy thật ===== */
@@ -264,12 +264,13 @@ code{font-family:Consolas,monospace;font-size:14px}
 
 <section data-v="lapghep">
 <h2>Cấu hình lắp ghép</h2>
-<div class="esel"><label for="aCode">Động cơ</label><select id="aCode"></select></div>
+<div class="esel"><div><label for="aCode">Động cơ</label><select id="aCode"></select></div><div><label for="aDate">Cấu hình theo ngày</label><select id="aDate"></select></div></div>
 <div id="aParts"></div>
 <details id="aEdit" class="aedit"><summary><b>Cập nhật lắp ghép</b></summary>
 <div class="grid" style="margin-top:10px">
 <div><label for="eEng">Số động cơ</label><select id="eEng"></select></div>
 <div id="eOther" hidden><label for="eCode">Nhập số động cơ mới</label><input id="eCode" autocomplete="off" placeholder="vd ĐC40"></div>
+<div><label for="eDate">Ngày áp dụng</label><input id="eDate" type="date" data-perm="assembly"></div>
 </div>
 <div id="eList"></div>
 <h3>Thêm thành phần</h3>
@@ -281,6 +282,7 @@ code{font-family:Consolas,monospace;font-size:14px}
 <p class="note perm" data-noperm="assembly">Cần quyền Admin để cập nhật lắp ghép.</p>
 </details>
 <div id="aPanel"></div>
+<details id="aHist" class="aedit" hidden><summary><b id="aHistT">Lịch sử cấu hình</b></summary><div id="aHistB"></div></details>
 </section>
 
 <section data-v="quet">
@@ -625,7 +627,7 @@ async function renderAsm() {
   $('aPanel').innerHTML = `<div class="apanel"><h3>Data thử nghiệm</h3>
     ${d2.params.length ? `<div style="max-width:360px"><label for="aParam">Thông số</label><select id="aParam">${d2.params.map(p => `<option ${p === aParam ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
     <div class="bars" style="margin-top:12px">${st.map((s, i) => `<div><b title="${esc(s.session)}">${esc(s.session)}</b><i class="${i === st.length - 1 ? 'first' : ''}" style="width:${(Math.abs(s.mean || 0) / mx * 100).toFixed(1)}%"></i><span>${fmt(s.mean)} ${esc(s.unit || '')}</span></div>`).join('')}</div>
-    ${table([['session', 'Lần thử'], ['started_at', 'Bắt đầu', r => esc((r.started_at || '').slice(0, 16))], ['chain', 'Cấu hình', () => `<span class="cfg">${cfgText()}</span>`], ['n', 'Số giá trị'], ['min', 'Min'], ['max', 'Max'], ['mean', 'Trung bình'], ['std', 'Độ lệch chuẩn']], st)}`
+    ${table([['session', 'Lần thử'], ['started_at', 'Bắt đầu', r => esc((r.started_at || '').slice(0, 16))], ['chain', 'Cấu hình lúc thử', r => { const d = (r.started_at || '').slice(0, 10); return `<span class="cfg" data-d="${d}">${cfgText(d)}</span>`; }], ['n', 'Số giá trị'], ['min', 'Min'], ['max', 'Max'], ['mean', 'Trung bình'], ['std', 'Độ lệch chuẩn']], st)}`
     : '<p class="note">Chưa có lần thử nào của động cơ này.</p>'}</div>`;
   $('aParam')?.addEventListener('change', e => { aParam = e.target.value; safe(renderAsm)(); });
 }
@@ -641,12 +643,37 @@ function fillEng(list) {             // hai ô chọn động cơ luôn cùng m�
   $('eEng').innerHTML = opts + `<option value="${NEW_ENG}">Động cơ khác…</option>`; $('eEng').value = other || !aSel ? NEW_ENG : aSel;
   $('eOther').hidden = $('eEng').value !== NEW_ENG;
 }
-// Cấu hình của động cơ đang chọn: số ĐC và các thành phần đã tích hợp (danh sách hiện tại)
-const cfgText = () => esc(dc(aSel)) + (P_LIST.length ? ': ' + P_LIST.map(p => esc(p.name)).join(', ') : '');
+// ----- Cấu hình theo ngày: P_HIST là các khoảng {name, lot, from, to} của động cơ, tính cả ngày from, không tính ngày to -----
+let P_HIST = [], aDate = '';         // aDate = '' là cấu hình hiện tại
+const vnDay = s => s.split('-').reverse().join('/');
+const isoDay = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const segs = () => [...new Set(P_HIST.flatMap(p => p.to ? [p.from, p.to] : [p.from]))].sort();
+const partsAt = d => P_HIST.filter(p => p.from <= d && (!p.to || d < p.to));
+function drawHist() {
+  const S = segs(), n = S.length - 1; if (!S.slice(0, -1).includes(aDate)) aDate = '';
+  $('aDate').innerHTML = `<option value="">Hiện tại${n >= 0 ? ` (từ ${vnDay(S[n])})` : ''}</option>` + S.slice(0, -1).map((d, i) => `<option value="${d}">${vnDay(d)} đến ${vnDay(S[i + 1])}</option>`).reverse().join('');
+  $('aDate').value = aDate;
+  const ev = [];
+  P_HIST.forEach(p => {
+    const old = P_HIST.find(x => x.name === p.name && x.to === p.from);
+    ev.push([p.from, old ? 'Đổi số lô' : 'Thêm', p.name, old ? `${old.lot || '(trống)'} → ${p.lot || '(trống)'}` : p.lot, p.by]);
+    if (p.to && !P_HIST.some(x => x.name === p.name && x.from === p.to)) ev.push([p.to, 'Xóa', p.name, p.lot, p.closed_by]);
+  });
+  ev.sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0);
+  $('aHist').hidden = !aSel; $('aHistT').textContent = `Lịch sử cấu hình ${dc(aSel || '')}`;
+  $('aHistB').innerHTML = ev.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Ngày</th><th>Thay đổi</th><th>Thành phần</th><th>Số lô</th><th>Người ghi</th></tr></thead><tbody>${ev.map(([d, k, ...r]) => `<tr><td>${vnDay(d)}</td><td>${k}</td>${r.map(x => `<td>${esc(x || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="note">Chưa ghi thay đổi nào.</p>';
+}
+$('aDate').addEventListener('change', () => { aDate = $('aDate').value; drawParts(); });
+$('eDate').addEventListener('input', () => { $('eDate').dataset.set = '1'; });
+const eDay = () => $('eDate').dataset.set ? $('eDate').value : '';      // chưa chọn thì là hôm nay
+// Số ĐC và các thành phần có trong động cơ vào ngày thử d. Ngày đó chưa ghi gì thì chỉ có số ĐC
+const cfgText = d => { const L = d ? partsAt(d) : []; return esc(dc(aSel)) + (L.length ? ': ' + L.map(p => esc(p.name)).join(', ') : ''); };
 function drawParts() {
-  document.querySelectorAll('#aPanel .cfg').forEach(el => { el.innerHTML = cfgText(); });
+  drawHist(); const V = aDate ? partsAt(aDate) : P_LIST;
+  if (!$('eDate').dataset.set) $('eDate').value = isoDay(); $('eDate').max = isoDay();
+  document.querySelectorAll('#aPanel .cfg').forEach(el => { el.innerHTML = cfgText(el.dataset.d); });
   const head = x => `<thead><tr><th>Thành phần</th><th>Ghi chú số lô</th>${x}</tr></thead>`, none = '<p class="note">Chưa ghi thành phần nào.</p>';
-  $('aParts').innerHTML = aSel ? `<h3>Thành phần đã tích hợp vào ${esc(dc(aSel))}</h3>` + (P_LIST.length ? `<table class="parts">${head('')}<tbody>${P_LIST.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.lot)}</td></tr>`).join('')}</tbody></table>` : none) : '';
+  $('aParts').innerHTML = aSel ? `<h3>Thành phần đã tích hợp vào ${esc(dc(aSel))}${aDate ? ', ' + $('aDate').selectedOptions[0].text : ''}</h3>` + (V.length ? `<table class="parts">${head('')}<tbody>${V.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.lot)}</td></tr>`).join('')}</tbody></table>` : none) : '';
   if ($('eEng').value === NEW_ENG) { $('eList').innerHTML = ''; return; }
   const dis = can('assembly') ? '' : 'disabled';
   $('eList').innerHTML = `<h3>Đã tích hợp vào ${esc(dc(aSel))}</h3>` + (P_LIST.length ? `<table class="parts">${head('<th class="x"></th>')}<tbody>${P_LIST.map(p => `<tr><td>${esc(p.name)}</td><td><input data-lot="${p.id}" value="${esc(pDraft[p.id] ?? p.lot)}" maxlength="500" autocomplete="off" aria-label="Số lô ${esc(p.name)}" ${dis}></td><td class="x"><button class="alt sm" data-rm="${p.id}" aria-label="Xóa ${esc(p.name)}" ${dis}>Xóa</button></td></tr>`).join('')}</tbody></table>
@@ -662,26 +689,26 @@ $('eList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 ['ePart', 'eLot'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('eAdd').click(); }));
 const changedLots = () => Object.fromEntries(P_LIST.filter(p => p.id in pDraft && pDraft[p.id].trim() !== p.lot).map(p => [p.id, pDraft[p.id].trim()]));
 async function loadParts() {
-  const code = aSel; if (code !== pCode) { pCode = code; pDraft = {}; P_LIST = []; drawParts(); }
+  const code = aSel; if (code !== pCode) { pCode = code; pDraft = {}; P_LIST = []; P_HIST = []; aDate = ''; delete $('eDate').dataset.set; drawParts(); }
   const r = await api('/api/parts?code=' + encodeURIComponent(code || '')); if (code !== pCode) return;
-  P_LIST = r.parts; $('ePartL').innerHTML = r.types.map(n => `<option value="${esc(n)}">`).join(''); drawParts();
+  P_LIST = r.parts; P_HIST = r.history; $('ePartL').innerHTML = r.types.map(n => `<option value="${esc(n)}">`).join(''); drawParts();
 }
 $('eAdd').addEventListener('click', safe(async () => {
   const code = eCur();
-  toast((await api('/api/parts', {body: {op: 'add', code, name: $('ePart').value, lot: $('eLot').value}})).msg);
+  toast((await api('/api/parts', {body: {op: 'add', code, name: $('ePart').value, lot: $('eLot').value, date: eDay()}})).msg); aDate = '';
   $('ePart').value = $('eLot').value = '';
   if (code !== aSel) { aSel = code; $('eEng').value = ''; $('eCode').value = ''; await LOADERS.lapghep(); } else await loadParts();
   refreshStatus(); $('ePart').focus();
 }));
 $('eList').addEventListener('click', safe(async e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'pSave') { toast((await api('/api/parts', {body: {op: 'set', code: pCode, lots: changedLots()}})).msg); pDraft = {}; }
+  if (b.id === 'pSave') { toast((await api('/api/parts', {body: {op: 'set', code: pCode, lots: changedLots(), date: eDay()}})).msg); pDraft = {}; }
   else {
     const code = pCode, p = P_LIST.find(x => x.id === +b.dataset.rm);
     if (!await dialog(`Xóa ${p.name} khỏi ${dc(code)}?`, p.lot ? `<p>Số lô: ${esc(p.lot)}</p>` : '', 'Xóa', true)) return;
-    toast((await api('/api/parts', {body: {op: 'remove', code, id: p.id}})).msg); delete pDraft[p.id];
+    toast((await api('/api/parts', {body: {op: 'remove', code, id: p.id, date: eDay()}})).msg); delete pDraft[p.id];
   }
-  await loadParts();
+  aDate = ''; await loadParts();
 }));
 
 // ---------- Quét động cơ, Update ----------
