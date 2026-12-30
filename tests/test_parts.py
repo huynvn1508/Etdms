@@ -100,3 +100,4 @@ def test_giao_dien_chon_dong_co(path):
     for el in ('<select id="aCode"', '<select id="eEng"', 'id="aParts"', 'id="eLot"', 'id="eAdd"'):
         assert el in muc
     assert "aFlow" not in html and "eChain" not in html
+    assert "Lịch sử lắp ghép" not in html and "cfgText()" in html
