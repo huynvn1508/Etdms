@@ -9,6 +9,7 @@ from datetime import datetime
 import pandas as pd
 from sqlalchemy import and_, or_, select
 
+from .codes import norm_code
 from .models import AssemblyLink, AuditLog, Component, TestSession, Equipment
 
 
@@ -22,7 +23,7 @@ def comp_type(code: str) -> str:
 
 
 def get_or_create(db, code: str) -> Component:
-    code = code.strip().upper()
+    code = norm_code(code)
     c = db.scalar(select(Component).where(Component.code == code))
     if c is None:
         c = Component(code=code, comp_type=comp_type(code))
@@ -45,7 +46,7 @@ def parent_at(db, code: str, t: datetime) -> str | None:
 
 def chain_up(db, code: str, t: datetime) -> list[str]:
     """[DC32, LK5, TP4] tại thời điểm t."""
-    out = [code.upper()]
+    out = [norm_code(code)]
     while (p := parent_at(db, out[-1], t)) and p not in out:
         out.append(p)
     return out
@@ -60,8 +61,8 @@ def children_at(db, code: str, t: datetime) -> list[str]:
 
 def set_parent(db, child: str, parent: str | None, t: datetime, user: str | None = None) -> str:
     """Lắp child vào parent từ ngày t (parent None = tháo ra). Tự đóng lần lắp đang mở."""
-    child = child.strip().upper()
-    parent = parent.strip().upper() if parent else None
+    child = norm_code(child)
+    parent = norm_code(parent) or None
     if parent == child:
         raise AssemblyError("Không thể lắp vào chính nó")
     c = get_or_create(db, child)
@@ -90,7 +91,7 @@ def set_parent(db, child: str, parent: str | None, t: datetime, user: str | None
 def chain_full(db, code: str, t: datetime) -> list[str]:
     """Chuỗi đầy đủ quanh một mã: đi xuống theo thành phần con đầu tiên, rồi đi lên tới cấp cao nhất.
     Vd tra LK5 khi DC32 -> LK5 -> TP4 cho ra [DC32, LK5, TP4]."""
-    code = code.strip().upper()
+    code = norm_code(code)
     down: list[str] = []
     x = code
     while (kids := sorted(children_at(db, x, t))) and kids[0] not in down and kids[0] != code:
@@ -125,14 +126,10 @@ def _audit(db, user, code, msg):
     return msg
 
 
-def _norm(x: str | None) -> str:
-    return (x or "").strip().upper()
-
-
 def insert_between(db, lower: str, upper: str, new: str, t: datetime, user: str | None = None) -> str:
     """Chèn new vào giữa lower (cấp dưới) và upper (cấp trên) từ ngày t:
     lower -> upper đóng lại; thêm lower -> new và new -> upper."""
-    lower, upper, new = _norm(lower), _norm(upper), _norm(new)
+    lower, upper, new = norm_code(lower), norm_code(upper), norm_code(new)
     if not new:
         raise AssemblyError("Nhập mã thành phần cần chèn")
     if parent_at(db, lower, t) != upper:
@@ -152,7 +149,7 @@ def insert_between(db, lower: str, upper: str, new: str, t: datetime, user: str 
 
 def replace_component(db, target: str, new: str, t: datetime, user: str | None = None) -> str:
     """Thay target bằng new từ ngày t: new nhận đúng vị trí (cha và các con) của target."""
-    target, new = _norm(target), _norm(new)
+    target, new = norm_code(target), norm_code(new)
     if not new or new == target:
         raise AssemblyError("Nhập mã thành phần thay thế")
     if new in chain_full(db, target, t):
@@ -176,7 +173,7 @@ def replace_component(db, target: str, new: str, t: datetime, user: str | None =
 
 def remove_component(db, target: str, t: datetime, user: str | None = None) -> str:
     """Tháo target khỏi chuỗi từ ngày t. Các thành phần đang lắp vào target chuyển lên lắp thẳng vào cha của target."""
-    target = _norm(target)
+    target = norm_code(target)
     parent, kids = parent_at(db, target, t), children_at(db, target, t)
     if not parent and not kids:
         raise AssemblyError(f"{target} không lắp với thành phần nào tại ngày {t:%d/%m/%Y}")
@@ -205,7 +202,7 @@ def history(db, code: str) -> pd.DataFrame:
 
 def sessions_of(db, code: str) -> list[tuple[TestSession, list[str]]]:
     """Các lần thử gắn với thành phần, kèm chuỗi lắp ghép lúc thử."""
-    code = code.upper()
+    code = norm_code(code)
     out = []
     q = select(TestSession, Equipment.code).join(Equipment, Equipment.id == TestSession.equipment_id) \
         .order_by(TestSession.started_at)

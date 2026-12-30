@@ -14,6 +14,7 @@ from pathlib import Path
 import pandas as pd
 from sqlalchemy import select
 
+from .codes import ascii_dc, norm_code
 from .models import Equipment, SourceFile, TestSession
 from .parsers import _REGISTRY, parse_file
 from .pipeline import sha256_of
@@ -73,7 +74,7 @@ def check_conditions(path: Path) -> tuple[list[str], object]:
 
 def scan_folder(db, root: str | Path, engine: str) -> list[ScanRow]:
     root = Path(root)
-    engine = engine.strip().upper()
+    engine = norm_code(engine)
     rx = code_regex(engine)
     known = {sf.sha256: (sf.id, sf.session_id) for sf in db.scalars(select(SourceFile))}
     rows = []
@@ -81,7 +82,7 @@ def scan_folder(db, root: str | Path, engine: str) -> list[ScanRow]:
         rel = p.relative_to(root).as_posix()
         # So khớp trên đường dẫn đầy đủ, không chỉ phần bên dưới thư mục đã chọn:
         # chọn thẳng D:\LOG\DC32 thì D:\LOG\DC32\run1.csv vẫn được lấy.
-        full = p.resolve().as_posix()
+        full = ascii_dc(p.resolve().as_posix())      # thư mục ĐC32 cũng là DC32
         if not rx.search(full):
             continue
         r = ScanRow(path=p, rel=rel, tag=engine, candidates=[engine])
@@ -99,6 +100,7 @@ def scan_folder(db, root: str | Path, engine: str) -> list[ScanRow]:
         else:
             r.status = "pending"
             head = " ".join(pt.meta.get("header_comments", []) or []) + " " + " ".join(pt.columns_raw)
+            head = ascii_dc(head)
             found = codes_in(full, engine) | codes_in(head, engine)
             r.candidates = sorted({engine} | found)
             r.conflict = any(c != engine for c in found)
@@ -114,7 +116,7 @@ def session_code_for(path: Path, tag: str) -> str:
     """Mã lần thử cho file quét: tên file, thêm tiền tố tag nếu tên file không chứa đúng mã động cơ.
     Nhờ vậy file cùng tên của hai động cơ khác nhau không bị gộp chung một lần thử."""
     stem = Path(path).stem
-    return stem if code_regex(tag).search(stem.upper()) else f"{tag}_{stem}"
+    return stem if code_regex(tag).search(ascii_dc(stem)) else f"{tag}_{stem}"
 
 
 def write_error_report(rows: list[ScanRow], engine: str, out_dir: str | Path = ".") -> Path | None:

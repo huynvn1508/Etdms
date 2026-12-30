@@ -15,6 +15,7 @@ import pandas as pd
 from sqlalchemy import delete, select
 
 from . import assembly as asm
+from .codes import norm_code
 from . import auth, config, models, query, report
 from .models import (AppUser, AuditLog, Measurement, Parameter, ParameterAlias, SourceFile,
                      TestSession, UnitConversion, ValidationIssue)
@@ -223,9 +224,9 @@ def run(a, engine, SF):
                             "tag": r.tag or ("CHỌN: " + "/".join(r.candidates) if r.conflict else ""),
                             "cau_hinh_luc_thu": chain,
                             "ghi_chu": "; ".join(r.reasons) or ("Xung đột tag" if r.conflict else "")})
-        print(f"Số động cơ {a.engine.upper()}: {len(rows)} file khớp đúng mã.")
+        print(f"Số động cơ {norm_code(a.engine)}: {len(rows)} file khớp đúng mã.")
         print(pd.DataFrame(out).to_string(index=False) if out else "(không có file nào)")
-        rep = write_error_report(rows, a.engine.upper(), a.report_dir or config.REPORT_DIR)
+        rep = write_error_report(rows, norm_code(a.engine), a.report_dir or config.REPORT_DIR)
         if rep:
             print("Báo cáo lỗi:", rep)
             if a.copy:
@@ -244,7 +245,7 @@ def run(a, engine, SF):
             for m in miss:
                 print(f"[BỎ QUA] {m}: không ở trạng thái chờ Update (đã có, không đạt hoặc sai path)")
         for r in picked:
-            tag = (tags.get(r.rel) or r.tag or "").upper()
+            tag = norm_code(tags.get(r.rel) or r.tag)
             if r.conflict and r.rel not in tags:
                 print(f"[CHỜ CHỌN TAG] {r.rel}: path hoặc đầu file có {', '.join(r.candidates)}. "
                       f"Thêm --tag \"{r.rel}=<mã>\"")
@@ -264,7 +265,7 @@ def run(a, engine, SF):
         files = sorted({f for pat in a.files for f in (glob.glob(pat) or [pat])})
         for f in files:
             try:
-                r = import_file(engine, SF, f, a.session, a.equipment, a.test_type, user, a.auto_params, a.force)
+                r = import_file(engine, SF, f, a.session, norm_code(a.equipment) or None, a.test_type, user, a.auto_params, a.force)
             except Exception as e:  # 1 file lỗi không chặn các file khác
                 print(f"[LỖI] {f}: {e}", file=sys.stderr)
                 continue
@@ -280,7 +281,7 @@ def run(a, engine, SF):
 
     elif a.cmd == "asm-show":
         t = _date(a.at) if a.at else datetime.now()
-        code = a.code.upper()
+        code = norm_code(a.code)
         with SF() as db:
             chain, kids = asm.chain_up(db, code, t), asm.children_at(db, code, t)
             print(f"Cấu hình tại {t:%d/%m/%Y}: {' -> '.join(chain)}" + (f"   | đang chứa: {', '.join(kids)}" if kids else ""))

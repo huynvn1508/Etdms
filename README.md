@@ -255,6 +255,12 @@ Lần thử trước ngày áp dụng vẫn tra ra cấu hình cũ. API: `POST /
 
 Data của LK, TP là các lần thử của động cơ đang lắp trong nó vào ngày thử. Chuyển DC32 từ LK5 sang LK6 không làm đổi data cũ của LK5. Chương trình chặn lắp vòng, chặn ngày lắp trước ngày lắp hiện tại.
 
+## Linh kiện và số lô của động cơ
+
+Giao diện ghi số động cơ là ĐC32. File log và CSDL vẫn dùng DC32, gõ cách nào cũng được.
+
+Trang Cấu hình lắp ghép: bấm một động cơ để xem các loại linh kiện kèm ghi chú số lô. Ô chưa ghi thì để trống. Admin bấm Sửa để ghi số lô hoặc thêm loại linh kiện; danh mục loại dùng chung cho mọi động cơ. Số lô cũ xem lại ở Nhật ký.
+
 ## Cột lạ chờ admin duyệt
 
 Cột chưa có trong danh mục vẫn được lưu đủ giá trị, theo tên và đơn vị gốc trong file, và chờ ở Cài đặt > Thông số chuẩn (nút Cài đặt ở góc dưới bên trái). Admin chọn một hoặc nhiều cột rồi duyệt: tạo thông số mới, hoặc gõ mã đã có để gán vào thông số đó. Giá trị đã lưu được đổi về đơn vị chuẩn và so với ngưỡng ngay lúc duyệt, không cần nhập lại file. Ngưỡng sửa sau khi duyệt chỉ áp dụng cho các lần nhập sau.

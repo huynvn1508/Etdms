@@ -197,6 +197,13 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 /* Màn hình hẹp: chữ trên thanh trạng thái và tiêu đề không đè nhau */
 .status>*,.flowin>*{flex:none}code{overflow-wrap:anywhere}
 @media(max-width:760px){.tview,.winctl{display:none}.edsel{flex:1 1 0;width:0}}
+/* Danh sách động cơ và bảng linh kiện, số lô */
+.engs{display:flex;flex-wrap:wrap;gap:6px}
+.engs button{min-height:30px;padding:2px 10px;font-size:13px;background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.engs button.on{background:var(--red);color:#fff;border-color:var(--red)}
+.engs{max-height:132px;overflow:auto;margin:4px 0 14px}
+.parts{max-width:760px;table-layout:fixed}.parts th:first-child{width:40%}.parts td{overflow-wrap:anywhere;white-space:pre-wrap}
+.parts td.x,.parts th.x{width:84px;text-align:right}.parts td{vertical-align:middle}
 /* ===== Nút Cài đặt ở góc dưới bên trái ===== */
 .app{grid-template-rows:40px minmax(0,1fr) auto 26px}
 .titlebar{grid-row:1}.side{grid-area:2/1}.setw{grid-area:3/1}.main{grid-area:2/2/4/3}.status{grid-row:4}
@@ -267,8 +274,9 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 
 <section data-v="lapghep">
 <h2>Cấu hình lắp ghép</h2>
+<div id="aEngW"><label id="aEngL">Động cơ</label><div class="chips engs" id="aEng" role="group" aria-labelledby="aEngL"></div></div>
 <div class="grid">
-<div><label for="aCode">Tra mã thành phần</label><input id="aCode" value="DC32" autocomplete="off" list="aList"><datalist id="aList"></datalist></div>
+<div><label for="aCode">Tra mã thành phần</label><input id="aCode" value="ĐC32" autocomplete="off" list="aList"><datalist id="aList"></datalist></div>
 <div><label for="aDate">Cấu hình tại ngày</label><input type="date" id="aDate"></div>
 </div>
 <div id="aFlow" class="aflow"></div>
@@ -281,7 +289,7 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <div class="grid" style="margin-top:12px">
 <div data-for="insert"><label for="eGap">Chèn giữa</label><select id="eGap"></select></div>
 <div data-for="replace remove"><label for="eTarget">Thành phần</label><select id="eTarget"></select></div>
-<div data-for="move"><label for="eChild">Thành phần</label><input id="eChild" placeholder="vd DC32" autocomplete="off" list="aList"></div>
+<div data-for="move"><label for="eChild">Thành phần</label><input id="eChild" placeholder="vd ĐC32" autocomplete="off" list="aList"></div>
 <div data-for="insert replace"><label for="eNew">Mã thành phần mới</label><input id="eNew" placeholder="vd BL2" autocomplete="off" list="aList"></div>
 <div data-for="move"><label for="eParent">Lắp vào (để trống là tháo ra)</label><input id="eParent" placeholder="vd LK6" autocomplete="off" list="aList"></div>
 <div><label for="eDate">Áp dụng từ ngày</label><input type="date" id="eDate"></div>
@@ -296,10 +304,10 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <section data-v="quet">
 <h2>Quét dữ liệu theo số động cơ</h2>
 <div class="grid">
-<div><label for="sEng">Số động cơ</label><input id="sEng" value="DC32" autocomplete="off"></div>
+<div><label for="sEng">Số động cơ</label><input id="sEng" value="ĐC32" autocomplete="off"></div>
 <div><label for="sDir">Thư mục local</label><input type="file" id="sDir" webkitdirectory directory multiple></div>
 </div>
-<div class="row"><button id="bScanSample">Quét thư mục mẫu</button><button class="alt" id="bScanMock">Quét mock_data trong repo</button><button class="alt" id="bAdd" aria-expanded="false" aria-controls="addBox">Thêm file thủ công</button><span class="note">Thư mục mẫu có động cơ DC32 và DC33, kèm vài file lỗi.</span></div>
+<div class="row"><button id="bScanSample">Quét thư mục mẫu</button><button class="alt" id="bScanMock">Quét mock_data trong repo</button><button class="alt" id="bAdd" aria-expanded="false" aria-controls="addBox">Thêm file thủ công</button><span class="note">Thư mục mẫu có động cơ ĐC32 và ĐC33, kèm vài file lỗi.</span></div>
 <div class="addbox" id="addBox" hidden>
 <h3>Thêm file thủ công</h3>
 <p>Dùng cho file không có trong thư mục quét, không có mã trong path hoặc không có cột thời gian. Chọn một hoặc nhiều file, nhập mã linh kiện.</p>
@@ -308,7 +316,7 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <input type="file" id="fFile" multiple accept=".csv,.txt,.tsv,.dat,.log,.xlsx,.xls" style="max-width:360px;margin:auto">
 </div>
 <div class="grid" style="margin-top:14px">
-<div><label for="fEq">Mã linh kiện (cho mọi file)</label><input id="fEq" placeholder="vd DC32" autocomplete="off"></div>
+<div><label for="fEq">Mã linh kiện (cho mọi file)</label><input id="fEq" placeholder="vd ĐC32" autocomplete="off"></div>
 <div><label for="fType">Loại</label><select id="fType"><option>Thử nghiệm</option><option>Vận hành</option><option>Bảo dưỡng</option></select></div>
 </div>
 <p><label style="display:inline;color:inherit"><input type="checkbox" id="fAuto" checked> Tự tạo thông số cho cột chưa ánh xạ</label></p>
@@ -458,7 +466,13 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (x, d) => x == null || !isFinite(x) ? '–' : Math.abs(x) >= 1e7 ? x.toExponential(3) : x.toLocaleString('vi-VN', {maximumFractionDigits: d ?? 3});
-const toast = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3500); };
+// Mã động cơ: người dùng viết ĐC32, dữ liệu lưu DC32. dc() đổi sang ĐC32 lúc hiển thị, toCode() đổi mã gõ vào về DC32.
+// dc() không đụng tới tên file, đường dẫn và mã lần thử, vd DC32_chay_thu hay LOG/DC32
+const dc = s => String(s ?? '').replace(/(?<![\w\/\\.-])DC(?=\d+(?![\w\/\\-]|\.\w))/g, 'ĐC');
+const toCode = s => String(s ?? '').trim().toUpperCase().replace(/^[ĐÐ]C(?=\d)/, 'DC');
+const isEng = c => /^DC\d+$/.test(c);
+const byCode = (a, b) => a.localeCompare(b, 'vi', {numeric: true});
+const toast = m => { const t = $('toast'); t.textContent = dc(m); t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3500); };
 
 // ---------- "CSDL" trong bộ nhớ ----------
 const DB = {
@@ -673,7 +687,7 @@ function renderFlow() {
 }
 const dt = t => isFinite(t) ? new Date(t).toLocaleString('vi-VN', {hour12: false}) : '–';
 function renderSessions() {
-  $('sessTbl').innerHTML = `<table class="stack"><thead><tr><th>Lần thử</th><th>Thiết bị</th><th>Loại</th><th>Bắt đầu</th><th>Kết thúc</th><th>File</th><th>Thông số</th>${can('delete') ? '<th></th>' : ''}</tr></thead><tbody>${DB.sessions.map(s => `<tr><td><b>${esc(s.code)}</b></td><td>${esc(s.eq)}</td><td>${esc(s.type)}</td><td>${dt(s.start)}</td><td>${dt(s.end)}</td><td class="n">${s.files.length}</td><td class="n">${Object.keys(s.series).length}</td>${can('delete') ? `<td><button class="alt sm" data-del="${esc(s.code)}">Xóa</button></td>` : ''}</tr>`).join('')}</tbody></table>`;
+  $('sessTbl').innerHTML = `<table class="stack"><thead><tr><th>Lần thử</th><th>Thiết bị</th><th>Loại</th><th>Bắt đầu</th><th>Kết thúc</th><th>File</th><th>Thông số</th>${can('delete') ? '<th></th>' : ''}</tr></thead><tbody>${DB.sessions.map(s => `<tr><td><b>${esc(s.code)}</b></td><td>${esc(dc(s.eq))}</td><td>${esc(s.type)}</td><td>${dt(s.start)}</td><td>${dt(s.end)}</td><td class="n">${s.files.length}</td><td class="n">${Object.keys(s.series).length}</td>${can('delete') ? `<td><button class="alt sm" data-del="${esc(s.code)}">Xóa</button></td>` : ''}</tr>`).join('')}</tbody></table>`;
 }
 function renderIssues() {
   // Bản xem trước chạy trong trình duyệt, không đọc được ổ đĩa: chỉ tra trong các file đã quét hoặc đã nhập
@@ -721,7 +735,7 @@ function thin(x, y, buckets = 750) {
 }
 function renderQuery() {
   const eqs = [...new Set(DB.sessions.map(s => s.eq))];
-  fillSelect($('qEq'), [['', 'Tất cả'], ...eqs.map(e => [e, e])]);
+  fillSelect($('qEq'), [['', 'Tất cả'], ...eqs.map(e => [e, dc(e)])]);
   const eq = $('qEq').value, good = $('qGood').value === '1';
   const all = DB.sessions.filter(s => !eq || s.eq === eq);
   const keys = allKeys(eq).filter(k => all.some(s => s.series[k] && s.series[k].v.some(isFinite)));
@@ -932,7 +946,7 @@ $('qPlots').addEventListener('wheel', e => {
 }, {passive: false});
 function renderCompare() {
   const eqs = [...new Set(DB.sessions.map(s => s.eq))];
-  fillSelect($('cEq'), [['', 'Tất cả'], ...eqs.map(e => [e, e])]);
+  fillSelect($('cEq'), [['', 'Tất cả'], ...eqs.map(e => [e, dc(e)])]);
   const ceq = $('cEq').value;
   fillSelect($('cParam'), allKeys(ceq).map(k => [k, k]), 'ENGINE_TEMP');
   const key = $('cParam').value;
@@ -943,7 +957,7 @@ function renderCompare() {
   const lastD = rows.length > 1 ? (rows.at(-1).r.mean - base) / Math.abs(base) * 100 : 0;
   $('cOut').innerHTML = `<p class="big" style="margin-bottom:6px">${rows.length > 1 ? (lastD >= 0 ? '+' : '') + lastD.toFixed(1) + '%' : '–'}</p><p class="sub">Trung bình ${esc(key)} của ${esc(rows.at(-1).s.code)} so với lần đầu ${esc(rows[0].s.code)} (chỉ tính giá trị tốt, đơn vị ${esc(unit)}).</p>
   <div class="bars">${rows.map(({s, r}, i) => `<div><b title="${esc(s.code)}">${esc(s.code)}</b><i class="${i === rows.length - 1 ? 'first' : ''}" style="width:${Math.abs(r.mean) / mx * 100}%"></i><span class="n">${fmt(r.mean, 2)} ${i ? `<small class="sub">(${r.mean - base >= 0 ? '+' : ''}${fmt(r.mean - base, 2)})</small>` : ''}</span></div>`).join('')}</div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Lần thử</th><th>Thiết bị</th><th>Bắt đầu</th><th>Min</th><th>Max</th><th>Average</th><th>Std</th></tr></thead><tbody>${rows.map(({s, r}) => `<tr><td><b>${esc(s.code)}</b></td><td>${esc(s.eq)}</td><td>${dt(s.start)}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.max)}</td><td class="n">${fmt(r.mean)}</td><td class="n">${fmt(r.sd)}</td></tr>`).join('')}</tbody></table></div>`;
+  <div class="scroll"><table class="stack"><thead><tr><th>Lần thử</th><th>Thiết bị</th><th>Bắt đầu</th><th>Min</th><th>Max</th><th>Average</th><th>Std</th></tr></thead><tbody>${rows.map(({s, r}) => `<tr><td><b>${esc(s.code)}</b></td><td>${esc(dc(s.eq))}</td><td>${dt(s.start)}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.max)}</td><td class="n">${fmt(r.mean)}</td><td class="n">${fmt(r.sd)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function drawTrend(svg = $('cChart'), src = renderCompare.rows) {
   const rows = (src || []).filter(x => x.r.n);
@@ -964,7 +978,7 @@ function renderParams() {
   $('pTbl').innerHTML = `<table class="stack"><thead><tr><th>Mã</th><th>Tên</th><th>Đơn vị chuẩn</th><th>Ngưỡng</th><th>Kiểu</th><th>Alias</th></tr></thead><tbody>${DB.params.map(p => `<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name ?? '')}</td><td>${esc(p.unit ?? '')}</td><td>${p.min ?? '–'} … ${p.max ?? '–'}</td><td>${p.type}</td><td>${esc(p.aliases.join(', '))}</td></tr>`).join('')}</tbody></table>`;
   $('uTbl').innerHTML = `<table class="stack"><thead><tr><th>Từ</th><th>Sang</th><th>Công thức</th></tr></thead><tbody>${Object.entries(DB.conv).map(([k, [f, o]]) => { const [a, b] = k.split('>'); return `<tr><td>${a}</td><td>${b}</td><td>x × ${+f.toPrecision(6)}${o ? (o > 0 ? ' + ' : ' − ') + Math.abs(+o.toPrecision(6)) : ''}</td></tr>`; }).join('')}</tbody></table>`;
 }
-function renderAudit() { $('aTbl').innerHTML = `<table class="stack"><thead><tr><th>Thời điểm</th><th>Người dùng</th><th>Thao tác</th><th>Chi tiết</th></tr></thead><tbody>${DB.audit.map(a => `<tr><td>${dt(a.at)}</td><td>${esc(a.user ?? '')}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join('')}</tbody></table>`; }
+function renderAudit() { $('aTbl').innerHTML = `<table class="stack"><thead><tr><th>Thời điểm</th><th>Người dùng</th><th>Thao tác</th><th>Chi tiết</th></tr></thead><tbody>${DB.audit.map(a => `<tr><td>${dt(a.at)}</td><td>${esc(a.user ?? '')}</td><td>${esc(a.action)}</td><td>${esc(dc(a.detail))}</td></tr>`).join('')}</tbody></table>`; }
 function renderAll() { if (typeof renderAsm === 'function') renderAsm(); renderFlow(); renderSessions(); renderIssues(); renderQuery(); renderCompare(); renderParams(); renderAudit(); }
 
 // ---------- Thêm file thủ công ----------
@@ -976,7 +990,7 @@ const impNum = v => (v ?? 0).toLocaleString('vi-VN');
 // Danh sách file chờ nhập. eq = mã riêng của file; để trống thì dùng mã chung ở ô phía trên
 let IMP = [], impBusy = false;
 const SRC_LBL = {content: 'từ dữ liệu trong file', header: 'từ phần đầu file', name: 'từ tên file', mtime: 'từ ngày sửa đổi của file, hãy kiểm tra lại'};
-const impEq = r => (r.eq || $('fEq').value).trim().toUpperCase();
+const impEq = r => toCode(r.eq || $('fEq').value);
 const impReady = () => IMP.filter(r => r.status === 'ready');
 // Mã trong tên hoặc đầu file cùng loại nhưng khác mã đã nhập, vd nhập DC32 cho file của DC33
 const impOther = r => { const eq = impEq(r), pre = (eq.match(/^[A-Z]+(?=\d+$)/) || [''])[0]; return pre && !r.codes.includes(eq) ? r.codes.filter(c => c.replace(/\d+$/, '') === pre) : []; };
@@ -986,7 +1000,7 @@ function renderImp() {
   IMP.forEach((r, i) => r.i = i);
   const cols = [
     ['file', 'File', r => esc(r.file) + (r.rows ? `<div class="note">${impNum(r.rows)} dòng, ${impNum(r.columns)} cột</div>` : '')],
-    ['eq', 'Mã linh kiện', r => r.status === 'ready' ? `<input data-eq="${r.i}" value="${esc(r.eq)}" aria-label="Mã linh kiện của ${esc(r.file)}" autocomplete="off" style="width:120px"><div class="note perm" data-warn="${r.i}"></div>` : esc(r.equipment || '')],
+    ['eq', 'Mã linh kiện', r => r.status === 'ready' ? `<input data-eq="${r.i}" value="${esc(r.eq)}" aria-label="Mã linh kiện của ${esc(r.file)}" autocomplete="off" style="width:120px"><div class="note perm" data-warn="${r.i}"></div>` : esc(dc(r.equipment))],
     ['start', 'Ngày giờ', r => r.status === 'ready' && r.start_source !== 'content'
       ? `<input type="datetime-local" step="1" data-start="${r.i}" value="${esc(r.start || '')}" aria-label="Ngày giờ của ${esc(r.file)}"><div class="note">${esc(SRC_LBL[r.start_source] || 'không tìm thấy, hãy nhập')}</div>`
       : r.start ? `${esc(r.start.replace('T', ' '))}<div class="note">${esc(SRC_LBL[r.start_source])}</div>` : ''],
@@ -999,8 +1013,8 @@ function renderImp() {
 }
 function syncImp() {          // cập nhật tại chỗ, không vẽ lại bảng để con trỏ không nhảy khi đang gõ
   const R = impReady(), noEq = R.filter(r => !impEq(r)).length, noT = R.filter(r => !r.start).length;
-  document.querySelectorAll('#impOut [data-eq]').forEach(x => { x.placeholder = $('fEq').value.trim().toUpperCase() || 'Nhập mã'; });
-  document.querySelectorAll('#impOut [data-warn]').forEach(x => { const o = impOther(IMP[+x.dataset.warn]); x.textContent = o.length ? `File ghi mã ${o.join(', ')}` : ''; });
+  document.querySelectorAll('#impOut [data-eq]').forEach(x => { x.placeholder = dc(toCode($('fEq').value)) || 'Nhập mã'; });
+  document.querySelectorAll('#impOut [data-warn]').forEach(x => { const o = impOther(IMP[+x.dataset.warn]); x.textContent = o.length ? `File ghi mã ${dc(o.join(', '))}` : ''; });
   $('bImp').textContent = R.length ? `Nhập ${R.length} file` : 'Nhập file';
   $('bImp').disabled = impBusy || !can('import') || !R.length || noEq > 0 || noT > 0;
   $('bImpClr').hidden = !IMP.length; $('bImpClr').disabled = impBusy;
@@ -1058,7 +1072,7 @@ async function addFiles(files) {
         if (r.hash && DB.hashes.has(r.hash)) { r.status = 'skipped'; r.reason = 'Đã có trong DB'; continue; }
         const p = await parseAny(r.file, buf); if (!p.rows.length) throw new Error('File rỗng');
         Object.assign(r, startOf(r.file, p, r.blob.lastModified), {parsed: p, rows: p.rows.length, columns: p.header.length, status: 'ready'});
-        r.codes = [...new Set((stem(r.file) + ' ' + (p.comments || []).join(' ')).toUpperCase().match(/(?<![A-Z0-9])[A-Z]{1,6}\d{1,6}(?![A-Z0-9])/g) || [])];
+        r.codes = [...new Set((stem(r.file) + ' ' + (p.comments || []).join(' ')).toUpperCase().replace(/[ĐÐ]C(?=\d)/g, 'DC').match(/(?<![A-Z0-9])[A-Z]{1,6}\d{1,6}(?![A-Z0-9])/g) || [])];
       } catch (e) { r.status = 'error'; r.reason = e.message; } finally { delete r.blob; }
     }
   } finally { impBusy = false; renderImp(); }
@@ -1194,9 +1208,9 @@ function checkConditions(path, parsed, eng) {
 }
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Khớp nguyên mã: DC32 khớp "DC32_run", "/DC32/" nhưng không khớp "DC320", "XDC32"
-const codeRe = c => new RegExp('(^|[^A-Z0-9])' + reEsc(c) + '(?![A-Z0-9])', 'i');
+const codeRe = c => new RegExp('(^|[^A-Z0-9])' + reEsc(c).replace(/^DC/, '[DĐÐ]C') + '(?![A-Z0-9])', 'i');
 // Tìm mọi mã cùng tiền tố (vd DC + số) trong một chuỗi
-function codesIn(text, eng) { const pre = (eng.match(/^[A-Za-z]+/) || [''])[0]; if (!pre) return []; const out = new Set(); const re = new RegExp('(?:^|[^A-Z0-9])(' + reEsc(pre) + '\\d+)(?![A-Z0-9])', 'gi'); let m; while ((m = re.exec(text))) out.add(m[1].toUpperCase()); return [...out]; }
+function codesIn(text, eng) { const pre = (eng.match(/^[A-Za-z]+/) || [''])[0]; if (!pre) return []; const out = new Set(); const re = new RegExp('(?:^|[^A-Z0-9])(' + reEsc(pre).replace(/^DC$/i, '[DĐÐ]C') + '\\d+)(?![A-Z0-9])', 'gi'); let m; while ((m = re.exec(text))) out.add(toCode(m[1])); return [...out]; }
 function firstTime(parsed) {
   if (!parsed?.rows.length) return NaN;
   const names = parsed.header.map(h => { const m = UNIT_RE.exec(h); return (m ? m[1] : String(h)).trim().toLowerCase().replace(/ /g, '_'); });
@@ -1205,7 +1219,7 @@ function firstTime(parsed) {
 }
 const tagOfHash = h => { const f = DB.files.find(x => x.hash === h); return f ? DB.sessions.find(s => s.code === f.session)?.eq : null; };
 async function runScan(entries, eng) {
-  eng = eng.trim().toUpperCase();
+  eng = toCode(eng);
   if (!eng) { toast('Nhập số động cơ'); return; }
   const t0 = performance.now(); const re = codeRe(eng);
   const matched = entries.filter(e => re.test(e.path)).sort((a, b) => a.path.localeCompare(b.path));
@@ -1242,7 +1256,7 @@ async function runScan(entries, eng) {
 }
 function updateRow(i) {
   const r = scanRows[i]; if (!r || r.status !== 'pending') return false;
-  const tag = (r.tag || '').trim().toUpperCase(); if (!tag) { toast('Chọn tag động cơ cho file ' + r.path.split('/').pop()); return false; }
+  const tag = toCode(r.tag); if (!tag) { toast('Chọn tag động cơ cho file ' + r.path.split('/').pop()); return false; }
   if (r.hash && DB.hashes.has(r.hash)) { r.status = 'exists'; r.exists = true; r.tag = tagOfHash(r.hash); return false; }
   // Mã lần thử = tên file, thêm tiền tố tag nếu tên file không chứa đúng mã (giống session_code_for bản Python)
   const code = codeRe(tag).test(stem(r.path)) ? stem(r.path) : `${tag}_${stem(r.path)}`;
@@ -1258,12 +1272,12 @@ function renderScan() {
   const c = f => scanRows.filter(f).length, m = scanMeta || {};
   const pend = c(r => r.status === 'pending');
   $('sKpi').innerHTML = [[m.nMatch ?? 0, `file khớp đúng mã / ${m.nAll ?? 0} file`], [c(r => r.status === 'exists'), 'đã có trong DB'], [pend, 'đủ điều kiện, chờ Update'], [c(r => r.status === 'saved'), 'vừa lưu'], [c(r => r.status === 'fail'), 'không đạt, bỏ qua']].map(([b, l], i) => `<div><b class="big" ${i === 2 && b ? 'style="color:var(--err)"' : ''}>${b}</b><span>${l}</span></div>`).join('');
-  const chain = r => { const tag = (r.tag || '').toUpperCase(); return tag && isFinite(r.t) ? chainUp(tag, r.t).map(esc).join(' → ') : '–'; };
+  const chain = r => { const tag = (r.tag || '').toUpperCase(); return tag && isFinite(r.t) ? chainUp(tag, r.t).map(dc).map(esc).join(' → ') : '–'; };
   const cell = (r, i) => {
-    if (r.status === 'exists') return `<td>${esc(r.tag ?? '–')}</td><td>–</td><td>Đã có trong DB</td><td>Có</td><td></td>`;
+    if (r.status === 'exists') return `<td>${esc(dc(r.tag ?? '–'))}</td><td>–</td><td>Đã có trong DB</td><td>Có</td><td></td>`;
     if (r.status === 'fail') return `<td>–</td><td>–</td><td><span class="q2">Không đạt: ${esc(r.fail.join('; '))}</span></td><td>Chưa</td><td>Path vào clipboard</td>`;
-    if (r.status === 'saved') return `<td><b>${esc(r.tag)}</b></td><td>${chain(r)}</td><td>Đạt</td><td>Có</td><td>Đã lưu ${r.vals.toLocaleString('vi-VN')} giá trị</td>`;
-    return `<td><select data-i="${i}" class="tagsel" aria-label="Tag động cơ" ${can('scan') ? '' : 'disabled'}>${r.conflict ? '<option value="">Chọn tag</option>' : ''}${r.cands.map(x => `<option ${x === r.tag ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>${r.conflict ? `<br><span class="q1">Xung đột tag: path hoặc đầu file có ${r.cands.map(esc).join(', ')}</span>` : ''}</td><td>${chain(r)}</td><td>Đạt</td><td>Chưa</td><td><button class="sm" data-up="${i}" ${r.tag && can('scan') ? '' : 'disabled'}>Update</button></td>`;
+    if (r.status === 'saved') return `<td><b>${esc(dc(r.tag))}</b></td><td>${chain(r)}</td><td>Đạt</td><td>Có</td><td>Đã lưu ${r.vals.toLocaleString('vi-VN')} giá trị</td>`;
+    return `<td><select data-i="${i}" class="tagsel" aria-label="Tag động cơ" ${can('scan') ? '' : 'disabled'}>${r.conflict ? '<option value="">Chọn tag</option>' : ''}${r.cands.map(x => `<option value="${esc(x)}" ${x === r.tag ? 'selected' : ''}>${esc(dc(x))}</option>`).join('')}</select>${r.conflict ? `<br><span class="q1">Xung đột tag: path hoặc đầu file có ${r.cands.map(dc).map(esc).join(', ')}</span>` : ''}</td><td>${chain(r)}</td><td>Đạt</td><td>Chưa</td><td><button class="sm" data-up="${i}" ${r.tag && can('scan') ? '' : 'disabled'}>Update</button></td>`;
   };
   $('sTbl').innerHTML = scanRows.length ? `<table class="stack"><thead><tr><th>Path</th><th>Tag động cơ</th><th>Cấu hình lúc thử</th><th>Kiểm tra điều kiện</th><th>Có trong DB</th><th>Thao tác</th></tr></thead><tbody>${scanRows.map((r, i) => `<tr><td><code>${esc(r.path)}</code></td>${cell(r, i)}</tr>`).join('')}</tbody></table>` : '<p>Không có file nào khớp đúng số động cơ.</p>';
   $('bUpAll').disabled = !can('scan') || !scanRows.some(r => r.status === 'pending' && r.tag);
@@ -1352,14 +1366,14 @@ let aSel = null;
 $('aDate').value = ymd(Date.now()); $('eDate').value = ymd(Date.now());
 function renderAsm() {
   DB.sessions.forEach(s => ASM.comps.add(s.eq));
-  $('aList').innerHTML = [...ASM.comps].sort().map(c => `<option value="${esc(c)}">`).join('');
-  const code = $('aCode').value.trim().toUpperCase(); const t = $('aDate').value ? dOnly($('aDate').value) + 864e5 - 1 : Date.now();
+  $('aList').innerHTML = [...ASM.comps].sort().map(c => `<option value="${esc(dc(c))}">`).join('');
+  const code = toCode($('aCode').value); $('aEng').innerHTML = [...ASM.comps].filter(isEng).sort(byCode).map(c => `<button data-c="${esc(c)}" class="${c === code ? 'on' : ''}" aria-pressed="${c === code}">${esc(dc(c))}</button>`).join(''); const t = $('aDate').value ? dOnly($('aDate').value) + 864e5 - 1 : Date.now();
   if (!code) { $('aFlow').innerHTML = ''; $('aPanel').innerHTML = ''; return; }
-  if (!ASM.comps.has(code)) { $('aFlow').innerHTML = `<p>Chưa có thành phần ${esc(code)}. Thêm ở mục Cập nhật lắp ghép bên dưới.</p>`; $('aPanel').innerHTML = ''; return; }
+  if (!ASM.comps.has(code)) { $('aFlow').innerHTML = `<p>Chưa có thành phần ${esc(dc(code))}. Thêm ở mục Cập nhật lắp ghép bên dưới.</p>`; $('aPanel').innerHTML = ''; return; }
   const up = chainUp(code, t);
   const kids = childrenAt(code, t);
-  const box = c => { const n = sessionsOf(c).length; return `<button class="anode ${c === aSel ? 'sel' : ''} ${c === code ? 'root' : ''}" data-c="${esc(c)}"><small>${esc(typeOf(c))}</small><b>${esc(c)}</b><span>${n} lần thử</span></button>`; };
-  const kidRow = kids.length ? `<div class="acol">${kids.map(k => { const gk = descendantsAt(k, t); return box(k) + (gk.length ? `<span class="note">gồm ${gk.map(esc).join(', ')}</span>` : ''); }).join('')}</div><div class="aar">→</div>` : '';
+  const box = c => { const n = sessionsOf(c).length; return `<button class="anode ${c === aSel ? 'sel' : ''} ${c === code ? 'root' : ''}" data-c="${esc(c)}"><small>${esc(dc(c).replace(/\d.*$/, ''))}</small><b>${esc(dc(c))}</b><span>${n} lần thử</span></button>`; };
+  const kidRow = kids.length ? `<div class="acol">${kids.map(k => { const gk = descendantsAt(k, t); return box(k) + (gk.length ? `<span class="note">gồm ${gk.map(dc).map(esc).join(', ')}</span>` : ''); }).join('')}</div><div class="aar">→</div>` : '';
   $('aFlow').innerHTML = `<div class="achain">${kidRow}${up.map(box).join('<div class="aar">→</div>')}</div>`;
   if (!aSel || !ASM.comps.has(aSel)) aSel = code;
   renderPanel(aSel);
@@ -1377,27 +1391,69 @@ function renderPanel(c) {
   const curKey = $('aParam')?.value; const key = keys.includes(curKey) ? curKey : keys.includes('ENGINE_TEMP') ? 'ENGINE_TEMP' : keys[0];
   const rows = key ? sess.filter(s => s.series[key]).map(s => ({s, r: stats(s.series[key], true)})) : [];
   $('aPanel').innerHTML = `<div class="apanel">
-  <h2>${esc(c)}</h2>
-  <p>${p ? `Đang lắp vào <b>${esc(p)}</b> từ ${dshort(pl.from)}.` : 'Hiện không lắp vào thành phần nào.'} ${kids.length ? `Đang chứa: <b>${kids.map(esc).join(', ')}</b>.` : ''} ${can('assembly') ? '' : '<!--'}<button class="alt sm" id="aMove">Cập nhật lắp ghép ${esc(c)}</button>${can('assembly') ? '' : '-->'}</p>
+  <h2>${esc(dc(c))}</h2>
+  ${isEng(c) ? '<div id="pBox"></div>' : ''}
+  <p>${p ? `Đang lắp vào <b>${esc(dc(p))}</b> từ ${dshort(pl.from)}.` : 'Hiện không lắp vào thành phần nào.'} ${kids.length ? `Đang chứa: <b>${kids.map(dc).map(esc).join(', ')}</b>.` : ''} ${can('assembly') ? '' : '<!--'}<button class="alt sm" id="aMove">Cập nhật lắp ghép ${esc(dc(c))}</button>${can('assembly') ? '' : '-->'}</p>
   <h3>Lịch sử lắp ghép</h3>
-  <div class="tl">${hist.map(l => { const me = l.child === c; return `<div><span>${me ? `Lắp vào <b>${esc(l.parent)}</b>` : `<b>${esc(l.child)}</b> lắp vào`}</span><i><i class="${l.to == null ? 'open' : ''}" style="left:${pos(l.from)}%;width:${Math.max(.8, pos(l.to ?? now) - pos(l.from))}%"></i>${sess.map(s => `<em style="left:${pos(s.start)}%" title="${esc(s.code)}"></em>`).join('')}</i><span class="note">${dshort(l.from)} → ${dshort(l.to)}</span></div>`; }).join('') || '<p class="note">Chưa có lịch sử lắp ghép.</p>'}</div>
+  <div class="tl">${hist.map(l => { const me = l.child === c; return `<div><span>${me ? `Lắp vào <b>${esc(dc(l.parent))}</b>` : `<b>${esc(dc(l.child))}</b> lắp vào`}</span><i><i class="${l.to == null ? 'open' : ''}" style="left:${pos(l.from)}%;width:${Math.max(.8, pos(l.to ?? now) - pos(l.from))}%"></i>${sess.map(s => `<em style="left:${pos(s.start)}%" title="${esc(s.code)}"></em>`).join('')}</i><span class="note">${dshort(l.from)} → ${dshort(l.to)}</span></div>`; }).join('') || '<p class="note">Chưa có lịch sử lắp ghép.</p>'}</div>
   <p class="note">Thanh xanh là đang lắp. Vạch nhỏ là thời điểm các lần thử.</p>
   <h3>Data thử nghiệm</h3>
   ${rows.length ? `<div class="grid"><div><label for="aParam">Thông số</label><select id="aParam">${keys.map(k => `<option ${k === key ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div></div>
   <svg id="aChart" height="240" role="img" aria-label="Lịch sử thông số của thành phần" style="margin-top:12px"></svg>
-  <div class="scroll"><table class="stack"><thead><tr><th>Ngày thử</th><th>Lần thử</th><th>Cấu hình lúc thử</th><th>N</th><th>Min</th><th>Max</th><th>Average</th><th></th></tr></thead><tbody>${rows.map(({s, r}) => `<tr><td>${dshort(s.start)}</td><td><b>${esc(s.code)}</b></td><td>${chainUp(s.eq, s.start).map(esc).join(' → ')}</td><td class="n">${r.n.toLocaleString('vi-VN')}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.max)}</td><td class="n">${fmt(r.mean)}</td><td><a href="#tracuu" data-eq="${esc(s.eq)}" data-k="${esc(key)}">Xem chi tiết</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Chưa có lần thử nào gắn với thành phần này. Quét log của động cơ để có data.</p>'}
+  <div class="scroll"><table class="stack"><thead><tr><th>Ngày thử</th><th>Lần thử</th><th>Cấu hình lúc thử</th><th>N</th><th>Min</th><th>Max</th><th>Average</th><th></th></tr></thead><tbody>${rows.map(({s, r}) => `<tr><td>${dshort(s.start)}</td><td><b>${esc(s.code)}</b></td><td>${chainUp(s.eq, s.start).map(dc).map(esc).join(' → ')}</td><td class="n">${r.n.toLocaleString('vi-VN')}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.max)}</td><td class="n">${fmt(r.mean)}</td><td><a href="#tracuu" data-eq="${esc(s.eq)}" data-k="${esc(key)}">Xem chi tiết</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Chưa có lần thử nào gắn với thành phần này. Quét log của động cơ để có data.</p>'}
   </div>`;
   renderPanel.rows = rows;
+  loadParts(c);
   if (rows.length) drawTrend($('aChart'), rows);
 }
 const roA = new ResizeObserver(() => { const s = $('aChart'); if (s && renderPanel.rows) drawTrend(s, renderPanel.rows); });
 $('aFlow').addEventListener('click', e => { const b = e.target.closest('.anode'); if (!b) return; aSel = b.dataset.c; renderAsm(); });
 $('aPanel').addEventListener('change', e => { if (e.target.id === 'aParam') renderPanel(aSel); });
 $('aPanel').addEventListener('click', e => {
-  if (e.target.id === 'aMove') { $('aEdit').open = true; eSel = aSel; eOp = 'replace'; $('eChild').value = aSel; renderEdit(); $('aEdit').scrollIntoView({block: 'start'}); return; }
+  if (e.target.id === 'aMove') { $('aEdit').open = true; eSel = aSel; eOp = 'replace'; $('eChild').value = dc(aSel); renderEdit(); $('aEdit').scrollIntoView({block: 'start'}); return; }
   const a = e.target.closest('a[data-eq]'); if (a) { qOn.clear(); renderQuery(); $('qEq').value = a.dataset.eq; renderQuery(); if (!qPick.includes(a.dataset.k) && [...$('qP0').options].some(o => o.value === a.dataset.k)) { qPick[0] = a.dataset.k; renderQuery(); } }
 });
 ['aCode', 'aDate'].forEach(id => $(id).addEventListener('input', () => { aSel = null; renderAsm(); }));
+// ----- Linh kiện và số lô của động cơ. Loại chưa ghi số lô thì để trống ô -----
+let pEdit = false, pDraft = {}, P_LIST = [], pCode = '';
+function drawParts() {
+  const box = $('pBox'); if (!box) return;
+  const ed = pEdit && can('assembly'), val = p => pDraft[p.id] ?? p.lot;
+  box.innerHTML = `<h3>Linh kiện</h3>` + (P_LIST.length ? `<table class="parts"><thead><tr><th>Loại linh kiện</th><th>Ghi chú số lô</th>${ed ? '<th class="x"></th>' : ''}</tr></thead><tbody>${P_LIST.map(p => `<tr><td>${esc(p.name)}</td><td>${ed ? `<input data-lot="${p.id}" value="${esc(val(p))}" maxlength="500" autocomplete="off" aria-label="Số lô ${esc(p.name)}">` : esc(p.lot)}</td>${ed ? `<td class="x">${p.used ? '' : `<button class="alt sm" data-ptdel="${p.id}" aria-label="Xóa loại ${esc(p.name)}">Xóa</button>`}</td>` : ''}</tr>`).join('')}</tbody></table>`
+    : `<p class="note">Chưa có loại linh kiện nào trong danh mục.${can('assembly') && !ed ? ' Bấm Sửa để thêm.' : ''}</p>`)
+    + (ed ? `<div class="row"><div style="flex:0 1 320px"><label for="pNew">Thêm loại linh kiện (dùng cho mọi động cơ)</label><input id="pNew" maxlength="100" autocomplete="off"></div><button class="alt" id="pAdd">Thêm</button></div>
+      <div class="row"><button id="pSave">Lưu số lô</button><button class="alt" id="pCancel">Hủy</button></div>`
+      : can('assembly') ? '<div class="row"><button class="alt" id="pEditB">Sửa</button></div>' : '');
+}
+// Tên loại và số lô mẫu: đổi thành linh kiện thật trong phần mềm. ĐC33 để trống như động cơ đã thử mà không lưu lịch sử
+const PART = {next: 5, types: ['Linh kiện A', 'Linh kiện B', 'Linh kiện C', 'Linh kiện D'].map((name, i) => ({id: i + 1, name})),
+  lots: {DC32: {1: 'Lô A-2512', 2: 'Lô B-0107, thay ngày 21/05/2026', 4: 'Lô D-0033'}}};
+function loadParts(code) {
+  if (!isEng(code)) return;
+  if (code !== pCode) { pCode = code; pEdit = false; pDraft = {}; }
+  P_LIST = PART.types.map(t => ({...t, lot: PART.lots[code]?.[t.id] || '', used: Object.values(PART.lots).filter(l => l[t.id]).length}));
+  drawParts();
+}
+$('aPanel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !can('assembly')) return;
+  if (b.id === 'pEditB' || b.id === 'pCancel') { pEdit = b.id === 'pEditB'; pDraft = {}; drawParts(); return; }
+  if (b.id === 'pSave') {
+    const L = PART.lots[pCode] ||= {}, ch = [];
+    P_LIST.forEach(p => { const v = (pDraft[p.id] ?? p.lot).trim(); if (v !== p.lot) { ch.push(`${p.name}: ${p.lot || '(trống)'} → ${v || '(trống)'}`); if (v) L[p.id] = v; else delete L[p.id]; } });
+    if (ch.length) audit('Linh kiện, số lô', `${pCode}: ${ch.join('; ')}`);
+    toast(ch.length ? `Đã lưu số lô linh kiện của ${pCode}` : 'Không có thay đổi'); pEdit = false; pDraft = {};
+  } else if (b.id === 'pAdd') {
+    const name = $('pNew').value.trim().replace(/\s+/g, ' ');
+    if (!name) return toast('Nhập tên loại linh kiện');
+    if (PART.types.some(t => t.name.toLowerCase() === name.toLowerCase())) return toast(`Đã có loại linh kiện ${name}`);
+    PART.types.push({id: PART.next++, name}); audit('Linh kiện, số lô', `Thêm loại linh kiện ${name}`);
+  } else if (b.dataset.ptdel) { PART.types = PART.types.filter(t => t.id !== +b.dataset.ptdel); audit('Linh kiện, số lô', 'Xóa một loại linh kiện'); }
+  else return;
+  loadParts(pCode); renderAudit(); $('pNew')?.focus();
+});
+$('aPanel').addEventListener('input', e => { if (e.target.dataset.lot) pDraft[e.target.dataset.lot] = e.target.value; });
+$('aPanel').addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'pNew') $('pAdd').click(); else if (e.target.dataset.lot) $('pSave').click(); });
+$('aEng').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; $('aCode').value = dc(b.dataset.c); aSel = null; renderAsm(); });
 // ----- Cập nhật lắp ghép: chèn, thay, tháo, lắp/chuyển -----
 // Nguyên tắc: không sửa bản ghi cũ, chỉ đóng liên kết đang mở tại ngày t rồi thêm liên kết mới từ t.
 // Nhờ vậy lần thử trước ngày t vẫn tra ra cấu hình cũ.
@@ -1409,26 +1465,26 @@ function closeOpen(c, t) { const l = ASM.links.find(x => x.child === c && x.to =
 function attachL(c, p, t) { ASM.comps.add(c); ASM.comps.add(p); ASM.links.push({child: c, parent: p, from: t, to: null}); }
 // Chuỗi dự kiến sau thao tác, để hiện Trước/Sau
 function eAfter(ch) {
-  const x = $('eNew').value.trim().toUpperCase() || '?';
+  const x = toCode($('eNew').value) || '?';
   if (eOp === 'insert') { const b = ($('eGap').value || '').split('|')[1]; const i = ch.indexOf(b); return i < 0 ? ch.map(c => ({c})) : [...ch.slice(0, i).map(c => ({c})), {c: x, st: 'new'}, ...ch.slice(i).map(c => ({c}))]; }
   if (eOp === 'replace') return ch.flatMap(c => c === $('eTarget').value ? [{c, st: 'gone'}, {c: x, st: 'new'}] : [{c}]);
   if (eOp === 'remove') return ch.map(c => ({c, st: c === $('eTarget').value ? 'gone' : ''}));
   return ch.map(c => ({c}));
 }
 function renderEdit() {
-  const code = $('aCode').value.trim().toUpperCase(), t = (eT() ?? Date.now()) + 864e5 - 1;
+  const code = toCode($('aCode').value), t = (eT() ?? Date.now()) + 864e5 - 1;
   const ch = ASM.comps.has(code) ? chainFull(code, t) : [];
   const gaps = ch.slice(0, -1).map((a, i) => `${a}|${ch[i + 1]}`);
-  if (!gaps.includes($('eGap').value)) { const g = $('eGap').value; $('eGap').innerHTML = gaps.map(v => `<option value="${esc(v)}">${esc(v.replace('|', ' và '))}</option>`).join(''); if (gaps.includes(g)) $('eGap').value = g; }
-  else $('eGap').innerHTML = gaps.map(v => `<option value="${esc(v)}" ${v === $('eGap').value ? 'selected' : ''}>${esc(v.replace('|', ' và '))}</option>`).join('');
+  if (!gaps.includes($('eGap').value)) { const g = $('eGap').value; $('eGap').innerHTML = gaps.map(v => `<option value="${esc(v)}">${esc(dc(v.replace('|', ' và ')))}</option>`).join(''); if (gaps.includes(g)) $('eGap').value = g; }
+  else $('eGap').innerHTML = gaps.map(v => `<option value="${esc(v)}" ${v === $('eGap').value ? 'selected' : ''}>${esc(dc(v.replace('|', ' và ')))}</option>`).join('');
   const tv = ch.includes(eSel) ? eSel : ch.includes($('eTarget').value) ? $('eTarget').value : ch[0];
-  $('eTarget').innerHTML = ch.map(c => `<option ${c === tv ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  $('eTarget').innerHTML = ch.map(c => `<option value="${esc(c)}" ${c === tv ? 'selected' : ''}>${esc(dc(c))}</option>`).join('');
   document.querySelectorAll('.eops button').forEach(b => b.classList.toggle('on', b.dataset.op === eOp));
   document.querySelectorAll('#aEdit [data-for]').forEach(d => d.hidden = !d.dataset.for.split(' ').includes(eOp));
   const gap = $('eGap').value, tgt = $('eTarget').value;
-  $('eChain').innerHTML = ch.length ? ch.map((c, i) => `<button class="echip ${(eOp === 'replace' || eOp === 'remove') && c === tgt ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>` + (i < ch.length - 1 ? `<button class="eplus ${eOp === 'insert' && gap === c + '|' + ch[i + 1] ? 'on' : ''}" data-gap="${esc(c + '|' + ch[i + 1])}" aria-label="Chèn giữa ${esc(c)} và ${esc(ch[i + 1])}" title="Chèn giữa ${esc(c)} và ${esc(ch[i + 1])}">+</button>` : '')).join('') + `<span class="note" style="margin-left:8px">${ch.length} cấp</span>` : '<span class="note">Tra một mã ở trên để xem chuỗi. Mã chưa có thì dùng Lắp / chuyển.</span>';
+  $('eChain').innerHTML = ch.length ? ch.map((c, i) => `<button class="echip ${(eOp === 'replace' || eOp === 'remove') && c === tgt ? 'on' : ''}" data-c="${esc(c)}">${esc(dc(c))}</button>` + (i < ch.length - 1 ? `<button class="eplus ${eOp === 'insert' && gap === c + '|' + ch[i + 1] ? 'on' : ''}" data-gap="${esc(c + '|' + ch[i + 1])}" aria-label="Chèn giữa ${esc(dc(c))} và ${esc(dc(ch[i + 1]))}" title="Chèn giữa ${esc(dc(c))} và ${esc(dc(ch[i + 1]))}">+</button>` : '')).join('') + `<span class="note" style="margin-left:8px">${ch.length} cấp</span>` : '<span class="note">Tra một mã ở trên để xem chuỗi. Mã chưa có thì dùng Lắp / chuyển.</span>';
   if (eOp === 'move' || !ch.length) { $('eCmp').innerHTML = ''; return; }
-  const chips = arr => arr.map(o => `<span class="echip ${o.st || ''}">${esc(o.c)}</span>`).join('<span class="earr">→</span>');
+  const chips = arr => arr.map(o => `<span class="echip ${o.st || ''}">${esc(dc(o.c))}</span>`).join('<span class="earr">→</span>');
   $('eCmp').innerHTML = `<div><em>Trước</em>${chips(ch.map(c => ({c, st: (eOp === 'replace' || eOp === 'remove') && c === tgt ? 'gone' : ''})))}</div><div><em>Sau</em>${chips(eAfter(ch).filter(o => o.st !== 'gone'))}</div>`;
 }
 $('eChain').addEventListener('click', e => {
@@ -1436,18 +1492,18 @@ $('eChain').addEventListener('click', e => {
   if (g) { eOp = 'insert'; renderEdit(); $('eGap').value = g.dataset.gap; renderEdit(); $('eNew').focus(); }
   else if (c) { eSel = c.dataset.c; if (eOp !== 'replace' && eOp !== 'remove') eOp = 'replace'; renderEdit(); if (eOp === 'replace') $('eNew').focus(); }
 });
-document.querySelector('.eops').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; eOp = b.dataset.op; $('eMsg').textContent = ''; renderEdit(); if (eOp === 'move' && !$('eChild').value) $('eChild').value = aSel || ''; });
+document.querySelector('.eops').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; eOp = b.dataset.op; $('eMsg').textContent = ''; renderEdit(); if (eOp === 'move' && !$('eChild').value) $('eChild').value = dc(aSel || ''); });
 ['eGap', 'eTarget', 'eNew', 'eDate'].forEach(id => $(id).addEventListener('input', () => { if (id === 'eTarget') eSel = $('eTarget').value; renderEdit(); }));
 ['aCode', 'aDate'].forEach(id => $(id).addEventListener('input', () => { eSel = null; renderEdit(); }));
 $('bAsm').addEventListener('click', () => {
   if (!can('assembly')) return;
-  const msg = m => { $('eMsg').textContent = m; };
+  const msg = m => { $('eMsg').textContent = dc(m); };
   const t = eT(); if (t == null) return msg('Cần chọn ngày áp dụng.');
   const snap = ASM.links.map(l => ({...l})), comps = new Set(ASM.comps);
   try {
     let what;
     if (eOp === 'insert') {
-      const [a, b] = ($('eGap').value || '').split('|'), x = $('eNew').value.trim().toUpperCase();
+      const [a, b] = ($('eGap').value || '').split('|'), x = toCode($('eNew').value);
       if (!a || !b) throw new Error('Chuỗi cần ít nhất hai cấp để chèn vào giữa.');
       if (!x) throw new Error('Nhập mã thành phần cần chèn.');
       if (chainFull(a, t).includes(x)) throw new Error(`${x} đã có trong chuỗi này.`);
@@ -1456,7 +1512,7 @@ $('bAsm').addEventListener('click', () => {
       attachL(a, x, t); attachL(x, b, t);
       what = `Chèn ${x} giữa ${a} và ${b} từ ${dshort(t)}` + (old ? ` (tháo ${x} khỏi ${old.parent})` : '');
     } else if (eOp === 'replace') {
-      const b = $('eTarget').value, y = $('eNew').value.trim().toUpperCase();
+      const b = $('eTarget').value, y = toCode($('eNew').value);
       if (!y || y === b) throw new Error('Nhập mã thành phần thay thế.');
       if (chainFull(b, t).includes(y)) throw new Error(`${y} đã có trong chuỗi này.`);
       const p = parentAt(b, t), kids = childrenAt(b, t);
@@ -1470,7 +1526,7 @@ $('bAsm').addEventListener('click', () => {
       closeOpen(b, t);
       what = `Tháo ${b} từ ${dshort(t)}` + (kids.length && p ? `, ${kids.join(', ')} lắp thẳng vào ${p}` : '');
     } else {
-      const c = $('eChild').value.trim().toUpperCase(), p = $('eParent').value.trim().toUpperCase();
+      const c = toCode($('eChild').value), p = toCode($('eParent').value);
       if (!c) throw new Error('Cần nhập thành phần.');
       if (c === p) throw new Error('Không thể lắp vào chính nó.');
       if (p && chainUp(p, t).includes(c)) throw new Error(`${p} đang nằm trong ${c}, lắp vậy sẽ tạo vòng lặp.`);
@@ -1536,14 +1592,14 @@ const BK1 = [], BK2 = [];
 // Ảnh chụp toàn bộ DB (dùng cho sao lưu, phục hồi)
 function snapshot() {
   return {params: DB.params, sessions: DB.sessions.map(s => ({...s, series: Object.fromEntries(Object.entries(s.series).map(([k, v]) => [k, {...v, raw: [...v.raw]}]))})),
-    files: DB.files, hashes: [...DB.hashes], links: ASM.links, comps: [...ASM.comps]};
+    files: DB.files, hashes: [...DB.hashes], links: ASM.links, comps: [...ASM.comps], parts: PART};
 }
 function applySnapshot(sn) {
   sn = structuredClone(sn);
   DB.params.splice(0, DB.params.length, ...sn.params);
   DB.sessions = sn.sessions.map(s => ({...s, series: Object.fromEntries(Object.entries(s.series).map(([k, v]) => [k, {...v, raw: new Map(v.raw)}]))}));
   DB.files = sn.files; DB.hashes = new Set(sn.hashes);
-  ASM.links.splice(0, ASM.links.length, ...sn.links.map(l => ({...l}))); ASM.comps = new Set(sn.comps);
+  ASM.links.splice(0, ASM.links.length, ...sn.links.map(l => ({...l}))); ASM.comps = new Set(sn.comps); Object.assign(PART, sn.parts);
   qOn.clear(); renderAll();
 }
 const sizeOf = sn => { const n = sn.sessions.reduce((a, s) => a + Object.values(s.series).reduce((b, x) => b + x.v.length, 0), 0); return n * 40 + 200000; };
@@ -1627,7 +1683,7 @@ $('bCn').addEventListener('click', () => {
 });
 function renderCn() {
   ['cnHost', 'cnPort', 'cnDb', 'cnUser', 'cnSsl'].forEach(id => $(id).disabled = !can('users'));
-  const rows = [['PC-THUNGHIEM-01', '192.168.1.21', 'kythuat1', 'Đang quét DC32'], ['PC-PHONGKT-02', '192.168.1.34', 'xem1', 'Đang xem So sánh'], ['PC-QUANTRI', '192.168.1.5', CUR.username, 'Máy này']];
+  const rows = [['PC-THUNGHIEM-01', '192.168.1.21', 'kythuat1', 'Đang quét ĐC32'], ['PC-PHONGKT-02', '192.168.1.34', 'xem1', 'Đang xem So sánh'], ['PC-QUANTRI', '192.168.1.5', CUR.username, 'Máy này']];
   $('cnTbl').innerHTML = `<table class="stack"><thead><tr><th>Máy trạm</th><th>Địa chỉ</th><th>Tài khoản</th><th>Hoạt động</th></tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function applyEdition() {
@@ -1688,7 +1744,7 @@ renderUsers(); applyRole(); renderAll(); applyEdition(); route(); showLogin();
   // Trạng thái mở đầu: DC33 đã lưu hết; DC32 đã lưu 3 file cũ, còn file mới chờ Update
   await runScan(sampleFolder(), 'DC33'); scanRows.forEach((r, i) => r.status === 'pending' && updateRow(i));
   await runScan(sampleFolder(), 'DC32'); scanRows.forEach((r, i) => r.status === 'pending' && !r.conflict && !r.path.includes('09-20') && updateRow(i));
-  $('sEng').value = 'DC32'; await runScan(sampleFolder(), 'DC32'); afterUpdate(); renderAsm();
+  $('sEng').value = 'ĐC32'; await runScan(sampleFolder(), 'DC32'); afterUpdate(); renderAsm();
 })();
 }
 </script>
