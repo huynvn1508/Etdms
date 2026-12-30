@@ -229,7 +229,7 @@ Cách hiểu file log:
 ## Bốn đồ thị ở trang Tra cứu
 
 - Mỗi đồ thị chọn một đại lượng, hoặc để trống. Trục ngang của cả bốn là cột đầu tiên của file; rê chuột trên một đồ thị thì các đồ thị kia cùng hiện giá trị tại thời điểm đó.
-- Kéo ngang trên một đồ thị để chọn vùng phóng to, chỉ đồ thị đó thay đổi. Mỗi đồ thị có nút Phóng to, Thu nhỏ, Toàn bộ riêng; Ctrl + lăn chuột zoom quanh con trỏ; nhấp đúp để xem toàn bộ. Trục đứng tự vừa phần đang xem.
+- Kéo ngang trên một đồ thị để chọn vùng phóng to, chỉ đồ thị đó thay đổi. Ctrl + lăn chuột phóng to, thu nhỏ quanh con trỏ; Alt + lăn chuột trượt sang trái, phải khi đã phóng to; nhấp đúp để xem toàn bộ. Trục đứng tự vừa phần đang xem.
 - Cột đầu là số đếm (vd `Time [s]` = 0; 0.1; 0.2) thì trục ngang là đúng số đó.
 - Cột đầu là ngày giờ thì trục ngang là số giây kể từ đầu lần thử, nên chồng được nhiều lần thử lên nhau. Rê chuột khi xem một lần thử thì hiện thêm ngày giờ trong file.
 - File dài được rút gọn khi vẽ nhưng giữ điểm thấp nhất và cao nhất của từng đoạn; phóng to thì tải lại điểm chi tiết trong vùng đó. Bảng thống kê tính trên toàn bộ dữ liệu.
