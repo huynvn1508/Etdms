@@ -250,10 +250,13 @@ Giao diện ghi số động cơ là ĐC32. File log và CSDL vẫn dùng DC32, 
 
 - Trang Cấu hình lắp ghép: chọn động cơ có trong CSDL để xem các thành phần đã tích hợp kèm ghi chú số lô.
 - Mục Cập nhật lắp ghép (admin): chọn số động cơ, thêm hoặc xóa thành phần, sửa ghi chú số lô. Số lô để trống được. Chọn "Động cơ khác…" để ghi cho động cơ chưa có file thử.
-- Data thử nghiệm: cột Cấu hình ghi số ĐC và các thành phần đã tích hợp hiện tại, giống nhau cho mọi lần thử của động cơ đó.
-- Bảng giữ trạng thái hiện tại. Thành phần đã xóa và số lô cũ xem lại ở Nhật ký.
+- Data thử nghiệm: cột Cấu hình lúc thử ghi số ĐC và các thành phần có trong động cơ vào ngày thử. Ngày đó chưa ghi thành phần nào thì chỉ có số ĐC.
+- Cấu hình theo ngày (cạnh ô Động cơ): chọn một khoảng ngày để xem thành phần và số lô lúc đó. Mặc định là hiện tại.
+- Ngày áp dụng: ngày thực tế thêm, xóa hoặc đổi số lô, mặc định hôm nay, không nhận ngày tương lai. Ghi nhầm ngày bắt đầu thì xóa thành phần với ngày áp dụng đúng bằng ngày bắt đầu đó, rồi thêm lại với ngày đúng.
+- Lịch sử cấu hình (cuối trang, bấm để mở hoặc thu gọn): các lần thêm, xóa, đổi số lô theo ngày áp dụng.
+- CSDL cũ được bổ sung khi mở: thành phần đang có tính từ ngày ghi gần nhất. Các thay đổi trước đó xem ở Nhật ký.
 
-API: `GET /api/parts?code=DC32`, `POST /api/parts` với `op` là `add`, `remove` hoặc `set`.
+API: `GET /api/parts?code=DC32`, `POST /api/parts` với `op` là `add`, `remove` hoặc `set`, kèm `date` (YYYY-MM-DD) nếu không phải hôm nay.
 
 ### Liên kết DC → LK → TP
 

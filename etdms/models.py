@@ -5,11 +5,11 @@ Nguyên tắc tránh lỗi tràn số nguyên (SQLite INTEGER chỉ 64-bit):
     và value_text (chuỗi gốc, giữ nguyên vẹn mọi số rất lớn).
   - Không bao giờ ghi số nguyên Python tùy ý vào cột Integer.
 """
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (
-    BigInteger, DateTime, Float, ForeignKey, Index, Integer, String, Text,
-    UniqueConstraint, create_engine, delete, event, inspect, select, update, JSON,
+    BigInteger, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text,
+    UniqueConstraint, create_engine, delete, event, insert, inspect, select, update, JSON,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -227,6 +227,20 @@ class EnginePart(Base):
     __table_args__ = (UniqueConstraint("component_id", "part_type_id", name="uq_engine_part"),)
 
 
+class EnginePartPeriod(Base):
+    """Lịch sử cấu hình: thành phần name với số lô lot nằm trong động cơ từ ngày valid_from tới trước ngày valid_to.
+    valid_to NULL = đang lắp, khớp với engine_part. Đổi số lô thì đóng dòng cũ và mở dòng mới."""
+    __tablename__ = "engine_part_period"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    component_id: Mapped[int] = mapped_column(ForeignKey("component.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))          # giữ tên riêng, vì part_type bị xóa khi không còn dùng
+    lot: Mapped[str] = mapped_column(Text)
+    valid_from: Mapped[date] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    created_by: Mapped[str | None] = mapped_column(String(100))
+    closed_by: Mapped[str | None] = mapped_column(String(100))
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -265,12 +279,25 @@ def _merge_dd(conn) -> None:
                 conn.execute(delete(t).where(t.c.id == i))
 
 
+def _fill_periods(conn) -> None:
+    """DB cũ chưa có lịch sử cấu hình: thành phần đang có tính từ ngày ghi gần nhất."""
+    q = select(EnginePart.component_id, PartType.name, EnginePart.lot, EnginePart.updated_by, EnginePart.updated_at) \
+        .join(PartType, PartType.id == EnginePart.part_type_id).order_by(EnginePart.id)
+    for comp, name, lot, user, at in conn.execute(q).all():
+        at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)      # SQLite trả về giờ UTC không kèm múi giờ
+        conn.execute(insert(EnginePartPeriod).values(component_id=comp, name=name, lot=lot, created_by=user,
+                                                     valid_from=at.astimezone().date()))
+
+
 def init_db(engine) -> None:
     has = inspect(engine).has_table
     old_db = has("measurement") and not has("pending_column")
+    no_periods = has("engine_part") and not has("engine_part_period")
     Base.metadata.create_all(engine)
     with engine.begin() as conn:
         _merge_dd(conn)
+        if no_periods:
+            _fill_periods(conn)
     if old_db:
         from .pending import fill_from_old_data
         with engine.begin() as conn:
