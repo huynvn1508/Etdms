@@ -161,3 +161,26 @@ def test_chung_chi_dung_lai_va_tao_moi_khi_doi_ip(tmp_path):
     a = server.ensure_cert(tmp_path, {"localhost", "10.0.0.1"})[0].read_bytes()
     assert server.ensure_cert(tmp_path, {"localhost"})[0].read_bytes() == a
     assert server.ensure_cert(tmp_path, {"localhost", "10.0.0.2"})[0].read_bytes() != a
+
+
+def test_xoa_va_phuc_hoi_chi_tai_may_chu(web, tmp_path):
+    """Admin ở máy khác vẫn ghi được CSDL, riêng xóa lần thử và phục hồi bị máy chủ từ chối."""
+    from etdms.backup import backup_sqlite
+    with web.SF() as db, db.begin():
+        db.add(models.TestSession(code="T1"))
+    bak = str(backup_sqlite(web.ENGINE.url.database, tmp_path / "bk"))
+    xa, tai_cho = _login(web, ip="10.0.0.5")[0], _login(web)[0]
+    perms = [set(c.get("/api/me").json["user"]["perms"]) for c in (xa, tai_cho)]
+    assert perms[1] - perms[0] == {"delete", "restore"}
+
+    gia = {"X-Forwarded-For": "127.0.0.1", "X-Real-IP": "127.0.0.1"}     # máy khác giả làm máy chủ
+    for h in ({}, gia):
+        r = xa.delete("/api/sessions/T1", headers=h)
+        assert r.status_code == 403 and "tại máy chủ" in r.json["error"]
+        assert xa.post("/api/restore", json={"path": bak}, headers=h).status_code == 403
+    assert xa.post("/api/params", json={"code": "TEMP_X", "unit": "°C"}).status_code == 200
+    assert [s["session"] for s in xa.get("/api/sessions").json] == ["T1"]
+
+    assert tai_cho.delete("/api/sessions/T1").status_code == 200
+    assert tai_cho.post("/api/restore", json={"path": bak}).status_code == 200
+    assert _login(web, "xem", "")[0].delete("/api/sessions/T1").status_code == 403     # viewer tại máy chủ vẫn không xóa được

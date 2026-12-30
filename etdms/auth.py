@@ -24,6 +24,8 @@ ROLE_PERMS = {
     "viewer": {"read"},
     "admin": {"read", "scan", "import", "assembly", "params", "delete", "users", "backup", "restore"},
 }
+# Quyền chỉ dùng được khi ngồi tại máy giữ CSDL (mở bằng 127.0.0.1). Máy khác trong LAN bị từ chối, kể cả admin.
+LOCAL_PERMS = {"delete", "restore"}
 SESSION_FILE = Path(os.environ.get("ETDMS_SESSION_FILE", Path.home() / ".etdms_session"))
 SESSION_HOURS = 8
 MIN_PASSWORD = 10

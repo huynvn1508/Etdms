@@ -325,6 +325,7 @@ code{font-family:Consolas,monospace;font-size:14px}
 <div id="sErr"><p class="note">Chưa có.</p></div>
 <div class="row"><button class="alt" id="bCopyErr" disabled>Sao chép các path lỗi</button><button class="alt" id="bRepErr" disabled>Lưu báo cáo lỗi (CSV)</button><a href="#tracuu">Plot theo đại lượng đã chuẩn hóa</a><a href="#sosanh">Plot theo lịch sử thử nghiệm</a></div>
 <h3>Các lần thử nghiệm trong CSDL</h3>
+<p class="note" data-remote hidden>Xóa lần thử chỉ làm được tại máy chủ.</p>
 <div class="scroll" id="sessTbl"></div>
 </section>
 
@@ -406,9 +407,12 @@ code{font-family:Consolas,monospace;font-size:14px}
 <div class="grid"><div><label for="bkDir">Thư mục sao lưu (để trống là thư mục mặc định)</label><input id="bkDir" autocomplete="off"></div></div>
 <div class="row"><button class="alt" id="bBkPick">Chọn thư mục…</button><button id="bBk">Sao lưu ngay</button><button class="alt" id="bBkList">Xem các bản trong thư mục</button></div>
 <div class="scroll" id="bkTbl"></div>
+<p class="note" data-remote hidden>Phục hồi chỉ làm được tại máy chủ.</p>
+<div id="rsBox">
 <h3>Phục hồi từ file khác</h3>
 <div class="grid"><div><label for="rsPath">Đường dẫn file .db</label><input id="rsPath" autocomplete="off" placeholder="vd E:\ETDMS_backup\etdms_20261223_101500.db"></div></div>
 <div class="row"><button class="red" id="bRs">Phục hồi từ file này</button></div>
+</div>
 <p class="note">File SQLite không mã hóa: ai mở được thư mục sao lưu đều đọc được.</p>
 </section>
 
@@ -441,6 +445,7 @@ const dc = s => String(s ?? '').replace(/(?<![\w\/\\.-])DC(?=\d+(?![\w\/\\-]|\.\
 const toCode = s => String(s ?? '').trim().toUpperCase().replace(/^[ĐÐ]C(?=\d)/, 'DC');
 const isEng = c => /^DC\d+$/.test(c);
 const byCode = (a, b) => a.localeCompare(b, 'vi', {numeric: true});
+let LAN = false;                    // đang dùng máy chủ LAN
 let ME = null;                      // tài khoản đang đăng nhập
 const can = p => !!ME && ME.perms.includes(p);
 const fmt = (v, d = 3) => v == null || v === '' ? '' : (typeof v === 'number' ? (Math.abs(v) >= 1e6 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(3) : +v.toFixed(d)).toLocaleString('vi-VN') : esc(v));
@@ -537,13 +542,15 @@ tick(); setInterval(tick, 15000);
 const ping = () => fetch('/api/ping', {method: 'POST'}).catch(() => {}); ping(); setInterval(ping, 15000);
 
 function enterApp(r) {
-  ME = r.user; $('lgPw').value = ''; $('login').classList.add('off');
+  ME = r.user; LAN = !!r.server; $('lgPw').value = ''; $('login').classList.add('off');
   $('uName').textContent = `${ME.name} · ${ROLE_LBL[ME.role]}`; $('uIni').textContent = ini(ME);
   $('uMenuHead').textContent = `${ME.username} · ${ROLE_LBL[ME.role]}`;
   $('mPw').hidden = ME.role === 'viewer';                       // viewer không dùng mật khẩu
   $('dbLbl').textContent = r.db ? 'SQLite: ' + r.db.replace(/^sqlite:\/\/\//, '') : 'Máy chủ: ' + location.host;
   $('dataNote').textContent = r.server ? `Máy chủ LAN · dữ liệu lưu tại ${location.hostname}.` : 'Bản 1 · dữ liệu lưu trên máy này.';
   $('mData').hidden = !r.local;                                 // mở thư mục chỉ có nghĩa khi ngồi tại máy chủ
+  $('rsBox').hidden = !can('restore');                          // xóa, phục hồi chỉ làm được tại máy chủ
+  document.querySelectorAll('[data-remote]').forEach(e => e.hidden = r.local || ME.role !== 'admin');
   $('bPick').hidden = $('bBkPick').hidden = !!r.server;
   $('sDir').placeholder = r.server ? 'Đường dẫn trên máy chủ, vd D:\\LOG' : 'vd D:\\LOG';
   applyRole(); refreshStatus(); route();
@@ -1165,7 +1172,7 @@ $('bParam').addEventListener('click', safe(async () => {
 // ---------- Tài khoản ----------
 const PERM_ROWS = [['read', 'Xem, tra cứu, biểu đồ, xuất Excel'], ['scan', 'Quét động cơ, Update vào DB'], ['import', 'Nhập file'], ['assembly', 'Cập nhật lắp ghép, số lô'], ['params', 'Sửa thông số chuẩn, alias'], ['delete', 'Xóa lần thử'], ['users', 'Quản lý tài khoản'], ['backup', 'Sao lưu'], ['restore', 'Phục hồi']];
 LOADERS.taikhoan = async () => {
-  $('rTbl').innerHTML = `<table><thead><tr><th>Quyền</th><th>Viewer</th><th>Admin</th></tr></thead><tbody>${PERM_ROWS.map(([p, l]) => `<tr><td>${l}</td>${['viewer', 'admin'].map(r => `<td>${ROLE_PERMS[r].includes(p) ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  $('rTbl').innerHTML = `<table><thead><tr><th>Quyền</th><th>Viewer</th><th>Admin</th></tr></thead><tbody>${PERM_ROWS.map(([p, l]) => `<tr><td>${l}${LAN && ['delete', 'restore'].includes(p) ? ' (chỉ tại máy chủ)' : ''}</td>${['viewer', 'admin'].map(r => `<td>${ROLE_PERMS[r].includes(p) ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const U = await api('/api/users');
   $('usTbl').innerHTML = table([['username', 'Tài khoản', r => `<b>${esc(r.username)}</b>`], ['name', 'Họ tên'],
     ['role', 'Vai trò', r => `<select data-role="${esc(r.username)}" ${r.username === ME.username ? 'disabled' : ''}>${Object.keys(ROLE_LBL).map(k => `<option value="${k}" ${k === r.role ? 'selected' : ''}>${ROLE_LBL[k]}</option>`).join('')}</select>`],
