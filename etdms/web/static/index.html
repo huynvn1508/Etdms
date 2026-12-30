@@ -83,11 +83,6 @@ nav a .cnt{margin-left:auto;padding:0 7px;border-radius:10px;background:var(--re
 .status .dbl{color:var(--ink);font-weight:600;padding-right:12px;border-right:1px solid var(--line)}.flowin{display:flex;gap:22px}
 :root[data-ed="2"] .titlebar{background:#0b1b2b}
 button.sm{min-height:36px;padding:4px 10px;font-size:14px;margin-left:6px}
-.tl div{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) minmax(0,12em);gap:10px;align-items:center;margin:6px 0}
-.tl div>i{position:relative;display:block;height:22px;background:var(--soft)}
-.tl i i{position:absolute;top:0;bottom:0;background:var(--ink)}.tl i i.open{background:var(--red)}
-.tl em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--grey)}
-@media(max-width:600px){.tl div{grid-template-columns:minmax(0,1fr)}}
 #toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;display:none;z-index:9}
 pre{background:var(--soft);padding:10px;max-height:240px;overflow:auto;font-size:13px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--grey)}.stack td:empty{display:none}.bars div{grid-template-columns:5em minmax(0,1fr) 6.5em}}
@@ -626,20 +621,11 @@ async function renderAsm() {
   const get = p => api(`/api/asm?code=${encodeURIComponent(code)}&param=${encodeURIComponent(p)}`);
   const d2 = await get(aParam); if (code !== aSel) return;      // đã chọn động cơ khác trong lúc chờ
   aParam = d2.param;
-  // Lịch sử lắp ghép dạng dòng thời gian
-  const H = d2.history, t = s => s ? new Date(s.replace(' ', 'T')).getTime() : Date.now();
-  let tl = '';
-  if (H.length) {
-    const t0 = Math.min(...H.map(h => t(h.tu_ngay))), t1 = Math.max(Date.now(), ...H.map(h => t(h.den_ngay))), W = x => ((x - t0) / (t1 - t0 || 1) * 100).toFixed(2);
-    const ticks = d2.stats.map(s => s.started_at).filter(Boolean).map(s => `<em style="left:${W(t(s))}%"></em>`).join('');
-    tl = `<div class="tl">${H.map(h => `<div><span>${h.thanh_phan === aSel ? 'Lắp vào' : 'Chứa'} <b>${esc(dc(h.thanh_phan === aSel ? h.lap_vao : h.thanh_phan))}</b></span><i><i class="${h.den_ngay ? '' : 'open'}" style="left:${W(t(h.tu_ngay))}%;width:${(W(t(h.den_ngay)) - W(t(h.tu_ngay))).toFixed(2)}%"></i>${ticks}</i><span class="note">${esc((h.tu_ngay || '').slice(0, 10))} → ${esc(h.den_ngay ? h.den_ngay.slice(0, 10) : 'nay')}${h.nguoi_cap_nhat ? ' · ' + esc(h.nguoi_cap_nhat) : ''}</span></div>`).join('')}</div><p class="note">Thanh xanh là đang lắp. Vạch nhỏ là thời điểm các lần thử.</p>`;
-  }
   const st = d2.stats, mx = Math.max(...st.map(s => Math.abs(s.mean || 0)), 1e-9);
-  $('aPanel').innerHTML = `<div class="apanel">${tl ? `<h3>Lịch sử lắp ghép</h3>${tl}` : ''}
-    <h3>Data thử nghiệm</h3>
+  $('aPanel').innerHTML = `<div class="apanel"><h3>Data thử nghiệm</h3>
     ${d2.params.length ? `<div style="max-width:360px"><label for="aParam">Thông số</label><select id="aParam">${d2.params.map(p => `<option ${p === aParam ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
     <div class="bars" style="margin-top:12px">${st.map((s, i) => `<div><b title="${esc(s.session)}">${esc(s.session)}</b><i class="${i === st.length - 1 ? 'first' : ''}" style="width:${(Math.abs(s.mean || 0) / mx * 100).toFixed(1)}%"></i><span>${fmt(s.mean)} ${esc(s.unit || '')}</span></div>`).join('')}</div>
-    ${table([['session', 'Lần thử'], ['started_at', 'Bắt đầu', r => esc((r.started_at || '').slice(0, 16))], ['chain', 'Cấu hình lúc thử', r => esc(dc(r.chain))], ['n', 'Số giá trị'], ['min', 'Min'], ['max', 'Max'], ['mean', 'Trung bình'], ['std', 'Độ lệch chuẩn']], st)}`
+    ${table([['session', 'Lần thử'], ['started_at', 'Bắt đầu', r => esc((r.started_at || '').slice(0, 16))], ['chain', 'Cấu hình', () => `<span class="cfg">${cfgText()}</span>`], ['n', 'Số giá trị'], ['min', 'Min'], ['max', 'Max'], ['mean', 'Trung bình'], ['std', 'Độ lệch chuẩn']], st)}`
     : '<p class="note">Chưa có lần thử nào của động cơ này.</p>'}</div>`;
   $('aParam')?.addEventListener('change', e => { aParam = e.target.value; safe(renderAsm)(); });
 }
@@ -655,7 +641,10 @@ function fillEng(list) {             // hai ô chọn động cơ luôn cùng m�
   $('eEng').innerHTML = opts + `<option value="${NEW_ENG}">Động cơ khác…</option>`; $('eEng').value = other || !aSel ? NEW_ENG : aSel;
   $('eOther').hidden = $('eEng').value !== NEW_ENG;
 }
+// Cấu hình của động cơ đang chọn: số ĐC và các thành phần đã tích hợp (danh sách hiện tại)
+const cfgText = () => esc(dc(aSel)) + (P_LIST.length ? ': ' + P_LIST.map(p => esc(p.name)).join(', ') : '');
 function drawParts() {
+  document.querySelectorAll('#aPanel .cfg').forEach(el => { el.innerHTML = cfgText(); });
   const head = x => `<thead><tr><th>Thành phần</th><th>Ghi chú số lô</th>${x}</tr></thead>`, none = '<p class="note">Chưa ghi thành phần nào.</p>';
   $('aParts').innerHTML = aSel ? `<h3>Thành phần đã tích hợp vào ${esc(dc(aSel))}</h3>` + (P_LIST.length ? `<table class="parts">${head('')}<tbody>${P_LIST.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.lot)}</td></tr>`).join('')}</tbody></table>` : none) : '';
   if ($('eEng').value === NEW_ENG) { $('eList').innerHTML = ''; return; }

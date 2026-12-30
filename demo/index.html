@@ -83,11 +83,6 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .status .dbl{color:var(--ink);font-weight:600;padding-right:12px;border-right:1px solid var(--line)}.flowin{display:flex;gap:22px}
 :root[data-ed="2"] .titlebar{background:#0b1b2b}
 button.sm{min-height:36px;padding:4px 10px;font-size:14px;margin-left:6px}
-.tl div{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) minmax(0,12em);gap:10px;align-items:center;margin:6px 0}
-.tl div>i{position:relative;display:block;height:22px;background:var(--soft)}
-.tl i i{position:absolute;top:0;bottom:0;background:var(--ink)}.tl i i.open{background:var(--red)}
-.tl em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--grey)}
-@media(max-width:600px){.tl div{grid-template-columns:minmax(0,1fr)}}
 #toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;display:none;z-index:9}
 pre{background:var(--soft);padding:10px;max-height:240px;overflow:auto;font-size:13px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--grey)}.stack td:empty{display:none}.bars div{grid-template-columns:5em minmax(0,1fr) 6.5em}}
@@ -1329,22 +1324,15 @@ function renderAsm() {
   if (aSel) renderPanel(aSel); else $('aPanel').innerHTML = '<p class="note">CSDL chưa có động cơ nào.</p>';
 }
 function renderPanel(c) {
-  const now = Date.now();
-  const hist = ASM.links.filter(l => l.child === c || l.parent === c).sort((a, b) => a.from - b.from);
   const sess = sessionsOf(c);
-  const t0 = Math.min(...hist.map(l => l.from), ...sess.map(s => s.start), now), t1 = now;
-  const pos = t => ((t - t0) / (t1 - t0 || 1) * 100).toFixed(2);
   const keys = (() => { const k = new Set(); sess.forEach(s => Object.keys(s.series).forEach(x => k.add(x))); return [...k].sort((a, b) => (a.startsWith('CH') - b.startsWith('CH')) || a.localeCompare(b)); })();
   const curKey = $('aParam')?.value; const key = keys.includes(curKey) ? curKey : keys.includes('ENGINE_TEMP') ? 'ENGINE_TEMP' : keys[0];
   const rows = key ? sess.filter(s => s.series[key]).map(s => ({s, r: stats(s.series[key], true)})) : [];
   $('aPanel').innerHTML = `<div class="apanel">
-  ${hist.length ? `<h3>Lịch sử lắp ghép</h3>
-  <div class="tl">${hist.map(l => { const me = l.child === c; return `<div><span>${me ? `Lắp vào <b>${esc(dc(l.parent))}</b>` : `<b>${esc(dc(l.child))}</b> lắp vào`}</span><i><i class="${l.to == null ? 'open' : ''}" style="left:${pos(l.from)}%;width:${Math.max(.8, pos(l.to ?? now) - pos(l.from))}%"></i>${sess.map(s => `<em style="left:${pos(s.start)}%" title="${esc(s.code)}"></em>`).join('')}</i><span class="note">${dshort(l.from)} → ${dshort(l.to)}</span></div>`; }).join('')}</div>
-  <p class="note">Thanh xanh là đang lắp. Vạch nhỏ là thời điểm các lần thử.</p>` : ''}
   <h3>Data thử nghiệm</h3>
   ${rows.length ? `<div class="grid"><div><label for="aParam">Thông số</label><select id="aParam">${keys.map(k => `<option ${k === key ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div></div>
   <svg id="aChart" height="240" role="img" aria-label="Lịch sử thông số của thành phần" style="margin-top:12px"></svg>
-  <div class="scroll"><table class="stack"><thead><tr><th>Ngày thử</th><th>Lần thử</th><th>Cấu hình lúc thử</th><th>N</th><th>Min</th><th>Max</th><th>Average</th><th></th></tr></thead><tbody>${rows.map(({s, r}) => `<tr><td>${dshort(s.start)}</td><td><b>${esc(s.code)}</b></td><td>${chainUp(s.eq, s.start).map(dc).map(esc).join(' → ')}</td><td class="n">${r.n.toLocaleString('vi-VN')}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.max)}</td><td class="n">${fmt(r.mean)}</td><td><a href="#tracuu" data-eq="${esc(s.eq)}" data-k="${esc(key)}">Xem chi tiết</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Chưa có lần thử nào của động cơ này. Quét log của động cơ để có data.</p>'}
+  <div class="scroll"><table class="stack"><thead><tr><th>Ngày thử</th><th>Lần thử</th><th>Cấu hình</th><th>N</th><th>Min</th><th>Max</th><th>Average</th><th></th></tr></thead><tbody>${rows.map(({s, r}) => `<tr><td>${dshort(s.start)}</td><td><b>${esc(s.code)}</b></td><td class="cfg">${cfgText()}</td><td class="n">${r.n.toLocaleString('vi-VN')}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.max)}</td><td class="n">${fmt(r.mean)}</td><td><a href="#tracuu" data-eq="${esc(s.eq)}" data-k="${esc(key)}">Xem chi tiết</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Chưa có lần thử nào của động cơ này. Quét log của động cơ để có data.</p>'}
   </div>`;
   renderPanel.rows = rows;
   if (rows.length) drawTrend($('aChart'), rows);
@@ -1366,7 +1354,10 @@ function fillEng(list) {             // hai ô chọn động cơ luôn cùng m�
   $('eEng').innerHTML = opts + `<option value="${NEW_ENG}">Động cơ khác…</option>`; $('eEng').value = other || !aSel ? NEW_ENG : aSel;
   $('eOther').hidden = $('eEng').value !== NEW_ENG;
 }
+// Cấu hình của động cơ đang chọn: số ĐC và các thành phần đã tích hợp (danh sách hiện tại)
+const cfgText = () => esc(dc(aSel)) + (P_LIST.length ? ': ' + P_LIST.map(p => esc(p.name)).join(', ') : '');
 function drawParts() {
+  document.querySelectorAll('#aPanel .cfg').forEach(el => { el.innerHTML = cfgText(); });
   const head = x => `<thead><tr><th>Thành phần</th><th>Ghi chú số lô</th>${x}</tr></thead>`, none = '<p class="note">Chưa ghi thành phần nào.</p>';
   $('aParts').innerHTML = aSel ? `<h3>Thành phần đã tích hợp vào ${esc(dc(aSel))}</h3>` + (P_LIST.length ? `<table class="parts">${head('')}<tbody>${P_LIST.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.lot)}</td></tr>`).join('')}</tbody></table>` : none) : '';
   if ($('eEng').value === NEW_ENG) { $('eList').innerHTML = ''; return; }
