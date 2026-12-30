@@ -56,3 +56,12 @@ def test_ket_noi_may_chu_nam_trong_cai_dat():
     html = (ROOT / "demo/index.html").read_text(encoding="utf-8")
     assert 'href="#ketnoi"' in html.split('<div class="setw">')[1].split('id="bSet"')[0]
     assert 'href="#ketnoi"' not in html.split('<nav id="nav">')[1].split("</nav>")[0]
+
+
+@pytest.mark.parametrize("path", ["etdms/web/static/index.html", "demo/index.html"])
+def test_bam_viewer_la_vao_thang(path):
+    """Viewer không có mật khẩu nên không còn nút Đăng nhập riêng: chọn tài khoản là vào luôn."""
+    html = (ROOT / path).read_text(encoding="utf-8")
+    assert "lggo" not in html
+    chon = html.split("function pickUser(u) {")[1].split("\n}\n")[0]
+    assert "return doLogin()" in chon or "return enterApp()" in chon

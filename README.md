@@ -269,7 +269,7 @@ Dòng lệnh: `alias-add` với tên cột đang chờ cũng là duyệt. `impor
 | viewer | xem, tra cứu, xuất file |
 | admin | + quét, Update, nhập file, cập nhật lắp ghép, duyệt cột lạ, thông số chuẩn, alias, đơn vị, xóa lần thử, tài khoản, sao lưu, phục hồi |
 
-Viewer đăng nhập không cần mật khẩu: chọn tài khoản rồi bấm Đăng nhập. Admin cần mật khẩu từ 10 ký tự. Nâng một tài khoản từ viewer lên admin bắt buộc đặt mật khẩu mới. Vai trò engineer đã bỏ: tài khoản engineer trong DB cũ tự chuyển thành viewer khi mở phần mềm. Quyền của viewer bị chặn ở phía máy chủ, không chỉ ẩn nút.
+Viewer đăng nhập không cần mật khẩu: bấm vào tài khoản là vào thẳng giao diện chính. Admin cần mật khẩu từ 10 ký tự. Nâng một tài khoản từ viewer lên admin bắt buộc đặt mật khẩu mới. Vai trò engineer đã bỏ: tài khoản engineer trong DB cũ tự chuyển thành viewer khi mở phần mềm. Quyền của viewer bị chặn ở phía máy chủ, không chỉ ẩn nút.
 
 Mật khẩu băm PBKDF2. Mọi thao tác ghi vào `audit_log` kèm tên người dùng, gồm cả đăng nhập sai.
 

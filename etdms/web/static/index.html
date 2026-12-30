@@ -184,9 +184,6 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 .ok{color:var(--ok);font-weight:600}
 .busy{cursor:progress}
 .lgsetup{display:none;flex-direction:column;gap:8px;width:min(300px,80vw)}
-/* viewer: không cần mật khẩu, chỉ hiện nút Đăng nhập */
-.lggo{display:none;min-height:36px;padding:0 24px;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.25);color:#fff;font:inherit}
-#login.nopw .lgpw input,#login.nopw .lgpw button{display:none}#login.nopw .lgpw .lggo{display:block;margin:auto}
 #login.setup .lgsetup{display:flex}#login.setup .lgpw,#login.setup .lgusers{display:none}
 .lgsetup input{border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.92);color:#000}
 .lgsetup button{background:rgba(255,255,255,.25);border:0;color:#fff}
@@ -227,7 +224,6 @@ code{font-family:Consolas,monospace;font-size:14px}
 <input type="password" id="lgPw" placeholder="Mật khẩu" aria-label="Mật khẩu">
 <button type="button" class="eye" id="lgEye" aria-label="Giữ để xem mật khẩu" title="Giữ để xem mật khẩu"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/></svg></button>
 <button type="submit" aria-label="Đăng nhập">→</button>
-<button type="submit" class="lggo">Đăng nhập</button>
 </form>
 <!-- Lần chạy đầu tiên: tạo tài khoản quản trị -->
 <form class="lgsetup" id="setupForm" autocomplete="off">
@@ -501,27 +497,33 @@ async function showLogin() {
   $('lgName').textContent = 'Chọn tài khoản'; $('lgRole').textContent = 'Chọn tài khoản ở góc dưới bên trái';
   USERS = await fetch('/api/login_users').then(r => r.json()).catch(() => []);
   $('lgUsers').innerHTML = USERS.map(u => `<button type="button" data-u="${esc(u.username)}"><i>${esc(ini(u))}</i><span>${esc(u.name)}<small>${esc(u.username)} · ${ROLE_LBL[u.role] || u.role}</small></span></button>`).join('');
-  if (USERS.length === 1) pickUser(USERS[0]);
+  if (USERS.length === 1 && !USERS[0].no_password) pickUser(USERS[0]);   // viewer chỉ vào khi bấm, để đăng xuất không tự vào lại
 }
 function pickUser(u) {
   lgPick = u; const L = $('login');
   L.classList.remove('pick'); void L.offsetWidth;            // chạy lại hiệu ứng mỗi lần chọn
   $('lgAv').textContent = ini(u); $('lgName').textContent = u.name; $('lgRole').textContent = `${u.username} · ${ROLE_LBL[u.role] || u.role}`;
   $('lgMsg').textContent = ''; $('lgPw').value = ''; $('lgPw').type = 'password';
-  L.classList.toggle('nopw', !!u.no_password);                 // viewer: vào thẳng, không cần mật khẩu
-  L.classList.add('pick');
   $('lgUsers').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.u === u.username));
-  setTimeout(() => (u.no_password ? L.querySelector('.lggo') : $('lgPw')).focus(), 150);
+  if (u.no_password) return doLogin();                         // viewer: bấm là vào thẳng, không cần mật khẩu
+  L.classList.add('pick'); setTimeout(() => $('lgPw').focus(), 150);
+}
+let lgBusy = false;                                            // bấm đúp chỉ gửi một lần đăng nhập
+async function doLogin() {
+  if (!lgPick || lgBusy) return;
+  const u = lgPick; lgBusy = true;
+  try { enterApp(await api('/api/login', {body: {username: u.username, password: $('lgPw').value}})); }
+  catch (err) {
+    const sai = err.message === 'Sai tài khoản hoặc mật khẩu';
+    loginFail(!sai ? err.message : u.no_password ? 'Không vào được tài khoản này. Tải lại trang rồi thử lại.' : 'Mật khẩu không đúng. Hãy thử lại.');
+    if (!u.no_password) $('lgPw').select();
+  } finally { lgBusy = false; }
 }
 $('lgUsers').addEventListener('click', e => { const b = e.target.closest('button[data-u]'); if (b) pickUser(USERS.find(u => u.username === b.dataset.u)); });
 function loginFail(msg) {
   $('lgMsg').textContent = msg; const B = $('lgBox'); B.classList.remove('shake'); void B.offsetWidth; B.classList.add('shake');
 }
-$('lgForm').addEventListener('submit', async e => {
-  e.preventDefault(); if (!lgPick) return;
-  try { const r = await api('/api/login', {body: {username: lgPick.username, password: $('lgPw').value}}); enterApp(r); }
-  catch (err) { loginFail(err.message === 'Sai tài khoản hoặc mật khẩu' ? 'Mật khẩu không đúng. Hãy thử lại.' : err.message); $('lgPw').select(); }
-});
+$('lgForm').addEventListener('submit', e => { e.preventDefault(); doLogin(); });
 $('setupForm').addEventListener('submit', async e => {
   e.preventDefault();
   if ($('suPw').value !== $('suPw2').value) return loginFail('Hai lần nhập mật khẩu không khớp');
