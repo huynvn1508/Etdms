@@ -133,6 +133,8 @@ Cần biết:
 
 - Thư mục `data` phải nằm trên ổ cứng của máy chủ. Phần mềm từ chối chạy nếu nó nằm trên ổ mạng.
 - Ô "Thư mục chứa log" ở mục Tìm kiếm thành phần là đường dẫn trên máy chủ. File nằm ở máy admin thì dùng nút Thêm file thủ công.
+- Admin đăng nhập từ máy nào cũng quét, nhập file, cập nhật lắp ghép, sửa thông số, quản lý tài khoản và sao lưu được.
+  Riêng xóa lần thử và phục hồi chỉ làm được tại máy chủ, khi mở bằng `https://127.0.0.1:8000/`. Mở bằng địa chỉ IP LAN thì bị coi là máy khác, kể cả khi đang ngồi ở máy chủ.
 - Các lần nhập xếp hàng, mỗi lúc một file. Người khác vẫn xem và đăng nhập được trong lúc nhập.
 - Nhập sai mật khẩu 5 lần thì máy đó phải chờ 5 phút. Đăng xuất, đổi mật khẩu hoặc khóa tài khoản thì phiên cũ mất hiệu lực ngay.
 - Tắt hoặc khởi động lại máy chủ thì mọi người phải đăng nhập lại.

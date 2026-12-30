@@ -196,8 +196,14 @@ def current_user():
         return u if u and u.active else None
 
 
+def user_perms(u) -> set[str]:
+    """Quyền của tài khoản trên máy đang dùng: LOCAL_PERMS chỉ có khi ngồi tại máy chủ."""
+    perms = auth.ROLE_PERMS.get(u.role, set())
+    return perms if is_local() else perms - auth.LOCAL_PERMS
+
+
 def need(perm):
-    """Bắt buộc đăng nhập và có quyền perm."""
+    """Bắt buộc đăng nhập và có quyền perm. Quyền trong auth.LOCAL_PERMS còn bắt buộc ngồi tại máy chủ."""
     def deco(fn):
         @wraps(fn)
         def inner(*a, **kw):
@@ -206,6 +212,10 @@ def need(perm):
                 raise ApiError("Chưa đăng nhập", 401)
             if perm not in auth.ROLE_PERMS.get(u.role, set()):
                 raise ApiError(f"Tài khoản {u.username} ({u.role}) không có quyền này", 403)
+            if perm not in user_perms(u):
+                port = urlsplit(request.host_url).port
+                raise ApiError("Xóa lần thử và phục hồi chỉ làm được tại máy chủ. Trên máy chủ, mở "
+                               f"{request.scheme}://127.0.0.1{f':{port}' if port else ''}/", 403)
             return fn(u, *a, **kw)
         return inner
     return deco
@@ -332,7 +342,7 @@ def api_me():
         with SF() as db:
             return jsonify(user=None, need_setup=not auth.has_users(db), min_password=auth.MIN_PASSWORD)
     return jsonify(user={"username": u.username, "name": u.full_name or u.username, "role": u.role,
-                         "perms": sorted(auth.ROLE_PERMS[u.role])}, edition=config.EDITION,
+                         "perms": sorted(user_perms(u))}, edition=config.EDITION,
                    server=SERVER_MODE, local=is_local(), min_password=auth.MIN_PASSWORD,
                    db=ENGINE.url.render_as_string(hide_password=True) if not SERVER_MODE or u.role == "admin" else None)
 
