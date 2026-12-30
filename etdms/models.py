@@ -209,14 +209,14 @@ class AssemblyLink(Base):
 
 # ---------- Linh kiện của động cơ ----------
 class PartType(Base):
-    """Loại linh kiện, danh mục dùng chung cho mọi động cơ."""
+    """Tên loại thành phần, dùng chung để gợi ý khi thêm vào động cơ."""
     __tablename__ = "part_type"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(100), unique=True)
 
 
 class EnginePart(Base):
-    """Ghi chú số lô của một loại linh kiện trên một động cơ. Không có dòng = chưa ghi, giao diện để trống."""
+    """Một thành phần đã tích hợp vào động cơ, kèm ghi chú số lô. lot = '' khi chưa biết số lô."""
     __tablename__ = "engine_part"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     component_id: Mapped[int] = mapped_column(ForeignKey("component.id"))

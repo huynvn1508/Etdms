@@ -55,25 +55,32 @@ def web(tmp_path, monkeypatch):
     return c
 
 
-def test_so_lo_theo_dong_co(web):
-    for n in ("Loại 1", "Loại 2"):
-        assert web.post("/api/part_types", json={"op": "add", "name": n}).status_code == 200
-    assert web.post("/api/part_types", json={"op": "add", "name": " loại  1 "}).status_code == 400
-    a, b = web.get("/api/parts?code=ĐC32").json
-    assert (a["lot"], b["lot"]) == ("", "")                                  # chưa điền thì để trống, không báo lỗi
-    # Ghi bằng ĐC32, đọc bằng DC32; ô không gửi giữ nguyên
-    assert web.post("/api/parts", json={"code": "ĐC32", "lots": {a["id"]: " Lô 12 "}}).status_code == 200
-    assert [p["lot"] for p in web.get("/api/parts?code=DC32").json] == ["Lô 12", ""]
-    assert [p["lot"] for p in web.get("/api/parts?code=DC33").json] == ["", ""]
-    assert "DC32" in web.get("/api/components").json
-    # Loại đang dùng thì không xóa được; xóa ghi chú xong thì xóa được
-    assert web.post("/api/part_types", json={"op": "delete", "id": a["id"]}).status_code == 400
-    assert web.post("/api/parts", json={"code": "DC32", "lots": {a["id"]: ""}}).status_code == 200
-    assert web.post("/api/part_types", json={"op": "delete", "id": a["id"]}).status_code == 200
-    assert any("Lô 12 → (trống)" in r["detail"] for r in web.get("/api/audit").json)      # số lô cũ còn trong nhật ký
-    # Chỉ động cơ mới có số lô; loại không tồn tại bị từ chối
-    assert web.post("/api/parts", json={"code": "LK5", "lots": {b["id"]: "x"}}).status_code == 400
-    assert web.post("/api/parts", json={"code": "DC32", "lots": {"999": "x"}}).status_code == 400
+def test_thanh_phan_da_tich_hop(web):
+    post = lambda **k: web.post("/api/parts", json=k)  # noqa: E731
+    get = lambda c: web.get("/api/parts?code=" + c).json  # noqa: E731
+    lots = lambda c: [(p["name"], p["lot"]) for p in get(c)["parts"]]  # noqa: E731
+    assert get("ĐC32") == {"parts": [], "types": []}                         # chưa ghi gì thì trống, không báo lỗi
+    # Thêm bằng ĐC32, đọc bằng DC32; số lô để trống được
+    assert post(op="add", code="ĐC32", name=" Bơm  A ", lot=" Lô 12 ").status_code == 200
+    assert post(op="add", code="DC32", name="Van", lot="").status_code == 200
+    assert lots("DC32") == [("Bơm A", "Lô 12"), ("Van", "")] and lots("DC33") == []
+    assert post(op="add", code="DC32", name="bơm a").status_code == 400      # trùng tên
+    assert post(op="add", code="DC33", name="bơm a", lot="9").status_code == 200
+    assert lots("DC33") == [("Bơm A", "9")] and get("DC33")["types"] == ["Bơm A", "Van"]
+    assert "DC33" in web.get("/api/components").json                         # động cơ chưa có file vẫn ghi được
+    # Sửa số lô: xóa chữ trong ghi chú thì thành phần vẫn còn; số lô cũ nằm trong nhật ký
+    bom, van = (p["id"] for p in get("DC32")["parts"])
+    assert post(op="set", code="DC32", lots={bom: "", van: "V1"}).status_code == 200
+    assert lots("DC32") == [("Bơm A", ""), ("Van", "V1")]
+    assert any("Lô 12 → (trống)" in r["detail"] for r in web.get("/api/audit").json)
+    # Xóa chỉ ảnh hưởng động cơ đang chọn; tên không còn ai dùng thì thôi gợi ý
+    assert post(op="set", code="DC33", lots={van: "x"}).status_code == 400
+    assert post(op="remove", code="DC32", id=bom).status_code == 200
+    assert post(op="remove", code="DC32", id=van).status_code == 200
+    assert lots("DC32") == [] and lots("DC33") == [("Bơm A", "9")] and get("DC33")["types"] == ["Bơm A"]
+    assert post(op="remove", code="DC32", id=van).status_code == 400
+    for bad in ({"code": "LK5", "name": "x"}, {"code": "", "name": "x"}, {"code": "DC32", "name": " "}):
+        assert post(op="add", **bad).status_code == 400
 
 
 def test_viewer_chi_xem_so_lo(web):
@@ -81,11 +88,15 @@ def test_viewer_chi_xem_so_lo(web):
     web.post("/api/logout", json={})
     assert web.post("/api/login", json={"username": "xem", "password": ""}).status_code == 200
     assert web.get("/api/parts?code=DC32").status_code == 200
-    assert web.post("/api/parts", json={"code": "DC32", "lots": {}}).status_code == 403
-    assert web.post("/api/part_types", json={"op": "add", "name": "x"}).status_code == 403
+    for op in ("add", "set", "remove"):
+        assert web.post("/api/parts", json={"op": op, "code": "DC32", "name": "x", "lots": {}}).status_code == 403
 
 
 @pytest.mark.parametrize("path", ["etdms/web/static/index.html", "demo/index.html"])
-def test_giao_dien_co_bang_linh_kien(path):
+def test_giao_dien_chon_dong_co(path):
+    """Hai ô chọn động cơ, danh sách thành phần thay cho các ô liên kết LK, TP."""
     html = (ROOT / path).read_text(encoding="utf-8")
-    assert 'id="aEng"' in html and "Ghi chú số lô" in html and 'placeholder="vd DC32"' not in html
+    muc = html.split('<section data-v="lapghep">')[1].split("</section>")[0]
+    for el in ('<select id="aCode"', '<select id="eEng"', 'id="aParts"', 'id="eLot"', 'id="eAdd"'):
+        assert el in muc
+    assert "aFlow" not in html and "eChain" not in html

@@ -242,24 +242,19 @@ Cách hiểu file log:
 - Path hoặc đầu file có 2 mã động cơ (vd file `DC33_...` nằm trong thư mục `DC32/`) là xung đột tag: `update --all` bỏ qua file đó cho tới khi chọn bằng `--tag PATH=MÃ`. Tag chỉ được chọn trong các mã có trong path hoặc đầu file.
 - Mỗi file thành một lần thử (mã = tên file), tag = số động cơ.
 
-## Lắp ghép
-
-Mục "Cập nhật lắp ghép" có bốn thao tác, đều tính từ một ngày áp dụng và không sửa bản ghi cũ:
-
-- Chèn vào giữa: A → B thành A → X → B.
-- Thay thế: X nhận đúng vị trí của B (cấp trên và các cấp dưới của B).
-- Tháo: bỏ B, cấp dưới của B lắp thẳng vào cấp trên của B.
-- Lắp / chuyển: lắp một thành phần vào thành phần khác, hoặc tháo ra.
-
-Lần thử trước ngày áp dụng vẫn tra ra cấu hình cũ. API: `POST /api/asm` với `op` là `insert`, `replace`, `remove` hoặc `move`.
-
-Data của LK, TP là các lần thử của động cơ đang lắp trong nó vào ngày thử. Chuyển DC32 từ LK5 sang LK6 không làm đổi data cũ của LK5. Chương trình chặn lắp vòng, chặn ngày lắp trước ngày lắp hiện tại.
-
-## Linh kiện và số lô của động cơ
+## Lắp ghép: thành phần và số lô của động cơ
 
 Giao diện ghi số động cơ là ĐC32. File log và CSDL vẫn dùng DC32, gõ cách nào cũng được.
 
-Trang Cấu hình lắp ghép: bấm một động cơ để xem các loại linh kiện kèm ghi chú số lô. Ô chưa ghi thì để trống. Admin bấm Sửa để ghi số lô hoặc thêm loại linh kiện; danh mục loại dùng chung cho mọi động cơ. Số lô cũ xem lại ở Nhật ký.
+- Trang Cấu hình lắp ghép: chọn động cơ có trong CSDL để xem các thành phần đã tích hợp kèm ghi chú số lô.
+- Mục Cập nhật lắp ghép (admin): chọn số động cơ, thêm hoặc xóa thành phần, sửa ghi chú số lô. Số lô để trống được. Chọn "Động cơ khác…" để ghi cho động cơ chưa có file thử.
+- Bảng giữ trạng thái hiện tại. Thành phần đã xóa và số lô cũ xem lại ở Nhật ký.
+
+API: `GET /api/parts?code=DC32`, `POST /api/parts` với `op` là `add`, `remove` hoặc `set`.
+
+### Liên kết DC → LK → TP
+
+Giao diện không còn sửa liên kết này. Dữ liệu cũ vẫn nằm trong CSDL và hiện ở Lịch sử lắp ghép, Cấu hình lúc thử. Khi cần sửa thì dùng lệnh `asm-set`, hoặc `POST /api/asm` với `op` là `insert`, `replace`, `remove`, `move`. Liên kết tính từ ngày áp dụng, không sửa bản ghi cũ.
 
 ## Cột lạ chờ admin duyệt
 
