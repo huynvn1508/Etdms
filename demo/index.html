@@ -143,7 +143,7 @@ details summary{cursor:pointer;padding:6px 0}
 #login{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;
 background:radial-gradient(120% 90% at 70% 20%,#2b6cb0 0%,#103a6b 45%,#06182e 100%);overflow:hidden;transition:opacity .35s}
 #login::before{content:"";pointer-events:none;position:absolute;left:-10%;right:-10%;bottom:-30%;height:70%;background:radial-gradient(60% 60% at 50% 100%,rgba(76,194,255,.35),transparent 70%)}
-#login.off{opacity:0;pointer-events:none}
+#login.off{opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}   /* còn che đến khi mờ hẳn, để bấm đúp không trúng nút bên dưới */
 .lgbox{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;transform:translateY(0);transition:transform .35s}
 .lgav{width:min(180px,40vw);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:56px;font-weight:300;
 border:2px solid rgba(255,255,255,.35);transition:transform .35s}
@@ -1594,7 +1594,7 @@ function showLogin() {
   $('lgAv').textContent = '?'; $('lgName').textContent = 'Chọn tài khoản'; $('lgRole').textContent = 'Chọn tài khoản ở góc dưới bên trái';
   $('lgMsg').textContent = ''; $('lgHint').textContent = ''; renderLogin();
 }
-$('lgUsers').addEventListener('click', e => { const b = e.target.closest('button[data-u]'); if (b) pickUser(USERS.find(u => u.username === b.dataset.u)); });
+$('lgUsers').addEventListener('click', e => { const b = e.target.closest('button[data-u]'); if (b && !$('login').classList.contains('off')) pickUser(USERS.find(u => u.username === b.dataset.u)); });
 $('lgForm').addEventListener('submit', e => {
   e.preventDefault(); if (!lgPick) return;
   if ($('lgPw').value !== lgPick.pw) {
