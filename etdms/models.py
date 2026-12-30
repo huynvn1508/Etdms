@@ -9,11 +9,12 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     BigInteger, DateTime, Float, ForeignKey, Index, Integer, String, Text,
-    UniqueConstraint, create_engine, event, inspect, JSON,
+    UniqueConstraint, create_engine, delete, event, inspect, select, update, JSON,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 from . import config
+from .codes import norm_code
 
 
 def utcnow():
@@ -206,6 +207,26 @@ class AssemblyLink(Base):
     __table_args__ = (Index("ix_asm_child", "child_id", "valid_from"), Index("ix_asm_parent", "parent_id", "valid_from"))
 
 
+# ---------- Linh kiện của động cơ ----------
+class PartType(Base):
+    """Loại linh kiện, danh mục dùng chung cho mọi động cơ."""
+    __tablename__ = "part_type"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+
+
+class EnginePart(Base):
+    """Ghi chú số lô của một loại linh kiện trên một động cơ. Không có dòng = chưa ghi, giao diện để trống."""
+    __tablename__ = "engine_part"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    component_id: Mapped[int] = mapped_column(ForeignKey("component.id"))
+    part_type_id: Mapped[int] = mapped_column(ForeignKey("part_type.id"))
+    lot: Mapped[str] = mapped_column(Text)
+    updated_by: Mapped[str | None] = mapped_column(String(100))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    __table_args__ = (UniqueConstraint("component_id", "part_type_id", name="uq_engine_part"),)
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -229,10 +250,27 @@ def get_engine(url: str | None = None):
     return engine
 
 
+def _merge_dd(conn) -> None:
+    """Dữ liệu cũ nhập tay bằng mã ĐC32 được chuyển về DC32, vì từ nay hai cách viết là một mã."""
+    for t in (Equipment.__table__, Component.__table__):
+        ids = {code: i for i, code in conn.execute(select(t.c.id, t.c.code))}
+        for code, i in ids.items():
+            new = norm_code(code)
+            if not code.startswith(("Đ", "Ð")) or new == code:
+                continue
+            if new not in ids:
+                conn.execute(update(t).where(t.c.id == i).values(code=new))
+            elif t is Equipment.__table__:
+                conn.execute(update(TestSession).where(TestSession.equipment_id == i).values(equipment_id=ids[new]))
+                conn.execute(delete(t).where(t.c.id == i))
+
+
 def init_db(engine) -> None:
     has = inspect(engine).has_table
     old_db = has("measurement") and not has("pending_column")
     Base.metadata.create_all(engine)
+    with engine.begin() as conn:
+        _merge_dd(conn)
     if old_db:
         from .pending import fill_from_old_data
         with engine.begin() as conn:

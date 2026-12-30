@@ -6,6 +6,7 @@ Mọi API kiểm tra đăng nhập và quyền theo vai trò giống bản dòng
 """
 import csv
 import io
+import json
 import logging
 import os
 import queue
@@ -28,7 +29,8 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import OperationalError
 
 from .. import assembly as asm
-from .. import auth, config, models, query, report
+from .. import auth, config, models, parts, query, report
+from ..codes import ascii_dc, norm_code
 from ..models import (AppUser, AuditLog, Component, Measurement, Parameter, ParameterAlias, PendingColumn, SourceFile,
                       TestSession, ValidationIssue)
 from ..backup import backup_sqlite, check_sqlite_backup, restore_sqlite_file
@@ -123,6 +125,7 @@ def _db_err(e):
 
 
 @app.errorhandler(asm.AssemblyError)
+@app.errorhandler(parts.PartError)
 def _asm_err(e):
     return jsonify(error=str(e)), 400
 
@@ -371,7 +374,7 @@ def api_summary(u):
 @need("scan")
 def api_scan(u):
     b = body()
-    folder, engine_code = (b.get("folder") or "").strip(), (b.get("engine") or "").strip().upper()
+    folder, engine_code = (b.get("folder") or "").strip(), norm_code(b.get("engine"))
     if not folder or not Path(folder).is_dir():
         raise ApiError(f"Không tìm thấy thư mục: {folder}")
     if not engine_code:
@@ -412,7 +415,7 @@ def api_update(u):
     results = []
     for it in b.get("items", []):
         r = sc["rows"][int(it["i"])]
-        tag = (it.get("tag") or "").strip().upper()
+        tag = norm_code(it.get("tag"))
         if r.status != "pending":
             results.append({"i": it["i"], "ok": False, "msg": "Không ở trạng thái chờ Update"})
             continue
@@ -562,7 +565,7 @@ def api_import_check(u):
         return jsonify(file=name, status="error", reason=str(e))
     start, src = start_time(pt, dst.stem, parse_minute(request.form.get("mtime")))
     # Các mã xuất hiện trong tên file, đầu file: giao diện dùng để cảnh báo khi mã nhập vào khác với file
-    text_ = " ".join([dst.stem, *(pt.meta.get("header_comments") or [])]).upper()
+    text_ = ascii_dc(" ".join([dst.stem, *(pt.meta.get("header_comments") or [])])).upper()
     codes = sorted(set(re.findall(r"(?<![A-Z0-9])[A-Z]{1,6}\d{1,6}(?![A-Z0-9])", text_)))
     return jsonify(file=name, status="ready", token=token, rows=len(pt.df), columns=len(pt.df.columns),
                    start=start.isoformat(timespec="seconds") if start else None, start_source=src, codes=codes)
@@ -584,7 +587,7 @@ def api_import(u):
     """Ghi 1 file đã kiểm tra vào CSDL. Mỗi file là một lần thử, mã lần thử lấy theo tên file."""
     b = body()
     st = _my_staged(u, b.get("token"))
-    eq = str(b.get("equipment") or "").strip().upper()
+    eq = norm_code(str(b.get("equipment") or ""))
     if not re.fullmatch(r"[\w-]{1,50}", eq):
         raise ApiError("Mã linh kiện chỉ gồm chữ, số, dấu - và _" if eq else "Nhập mã linh kiện")
     start = parse_minute(b.get("start"))
@@ -692,7 +695,7 @@ def api_components(u):
 @app.get("/api/asm")
 @need("read")
 def api_asm(u):
-    code = (request.args.get("code") or "").strip().upper()
+    code = norm_code(request.args.get("code"))
     t = parse_date(request.args["at"]) if request.args.get("at") else datetime.now()
     t_end = t.replace(hour=23, minute=59, second=59)
     param = request.args.get("param") or "ENGINE_TEMP"
@@ -736,6 +739,39 @@ def api_asm_set(u):
             msg = asm.set_parent(db, b.get("child", ""), b.get("parent") or None, t, u.username)
         else:
             raise ApiError(f"Thao tác không hợp lệ: {op}")
+    return jsonify(msg=msg)
+
+
+# ---------- Linh kiện và số lô của động cơ ----------
+@app.get("/api/parts")
+@need("read")
+def api_parts(u):
+    with SF() as db:
+        return jsonify(parts.list_parts(db, request.args.get("code") or ""))
+
+
+@app.post("/api/parts")
+@need("assembly")
+def api_parts_set(u):
+    """{code, lots: {id loại: ghi chú số lô}}: chỉ gửi các ô đã sửa."""
+    b = body()
+    with SF() as db, db.begin():
+        msg = parts.set_lots(db, b.get("code"), b.get("lots"), u.username)
+    return jsonify(msg=msg)
+
+
+@app.post("/api/part_types")
+@need("assembly")
+def api_part_types(u):
+    """{op: add, name} hoặc {op: delete, id}."""
+    b = body()
+    with SF() as db, db.begin():
+        if b.get("op") == "add":
+            msg = parts.add_type(db, b.get("name"), u.username)
+        elif b.get("op") == "delete":
+            msg = parts.delete_type(db, b.get("id"), u.username)
+        else:
+            raise ApiError("Thao tác không hợp lệ")
     return jsonify(msg=msg)
 
 
@@ -970,12 +1006,23 @@ def api_my_password(u):
 
 
 # ---------- Nhật ký ----------
+def _detail_text(raw) -> str:
+    """Chi tiết lưu dạng JSON với chữ có dấu bị mã hóa (\\u1eaf...): đổi lại thành chữ đọc được."""
+    try:
+        d = json.loads(raw) if isinstance(raw, str) else raw
+    except ValueError:
+        return raw
+    if not isinstance(d, dict):
+        return ""
+    return str(d["msg"]) if set(d) == {"msg"} else json.dumps(d, ensure_ascii=False)
+
+
 @app.get("/api/audit")
 @need("read")
 def api_audit(u):
     flush_audit(1)
     df = pd.read_sql("SELECT at, username, action, object_id, detail FROM audit_log ORDER BY id DESC LIMIT 500", ENGINE)
-    df["detail"] = df["detail"].astype(str).replace({"None": "", "null": ""})
+    df["detail"] = df["detail"].map(_detail_text)
     return jsonify(df_json(df))
 
 
