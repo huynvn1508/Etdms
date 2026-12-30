@@ -742,34 +742,27 @@ def api_asm_set(u):
     return jsonify(msg=msg)
 
 
-# ---------- Linh kiện và số lô của động cơ ----------
+# ---------- Thành phần đã tích hợp và số lô của động cơ ----------
 @app.get("/api/parts")
 @need("read")
 def api_parts(u):
     with SF() as db:
-        return jsonify(parts.list_parts(db, request.args.get("code") or ""))
+        return jsonify(parts=parts.list_parts(db, request.args.get("code") or ""), types=parts.type_names(db))
 
 
 @app.post("/api/parts")
 @need("assembly")
 def api_parts_set(u):
-    """{code, lots: {id loại: ghi chú số lô}}: chỉ gửi các ô đã sửa."""
+    """op: add {code, name, lot}, remove {code, id}, set {code, lots: {id: ghi chú số lô}} (chỉ gửi các ô đã sửa)."""
     b = body()
+    op, code = b.get("op"), b.get("code")
     with SF() as db, db.begin():
-        msg = parts.set_lots(db, b.get("code"), b.get("lots"), u.username)
-    return jsonify(msg=msg)
-
-
-@app.post("/api/part_types")
-@need("assembly")
-def api_part_types(u):
-    """{op: add, name} hoặc {op: delete, id}."""
-    b = body()
-    with SF() as db, db.begin():
-        if b.get("op") == "add":
-            msg = parts.add_type(db, b.get("name"), u.username)
-        elif b.get("op") == "delete":
-            msg = parts.delete_type(db, b.get("id"), u.username)
+        if op == "add":
+            msg = parts.add_part(db, code, b.get("name"), b.get("lot"), u.username)
+        elif op == "remove":
+            msg = parts.remove_part(db, code, b.get("id"), u.username)
+        elif op == "set":
+            msg = parts.set_lots(db, code, b.get("lots"), u.username)
         else:
             raise ApiError("Thao tác không hợp lệ")
     return jsonify(msg=msg)
