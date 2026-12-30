@@ -369,7 +369,6 @@ code{font-family:Consolas,monospace;font-size:14px}
 </div>
 <p class="note" style="margin-top:10px">Lần thử nghiệm (bấm để bật tắt):</p>
 <div class="chips" id="qSess"></div>
-<p class="note">Kéo ngang trên một đồ thị để phóng to vùng đó, chỉ đồ thị ấy thay đổi. Ctrl + lăn chuột để phóng to, thu nhỏ; Alt + lăn chuột để trượt trái, phải. Nhấp đúp để xem toàn bộ.</p>
 <div class="pkey" id="qKey"></div>
 <div class="plots" id="qPlots"></div>
 <p class="note" id="qAxis"></p>
@@ -384,7 +383,6 @@ code{font-family:Consolas,monospace;font-size:14px}
 <h2>So sánh lịch sử một thông số</h2>
 <div class="grid"><div><label for="cEq">Số động cơ</label><select id="cEq"></select></div><div><label for="cParam">Thông số</label><select id="cParam"></select></div></div>
 <svg id="cChart" height="260" role="img" aria-label="Xu hướng giá trị trung bình qua các lần thử" style="margin-top:16px"></svg>
-<p class="note">Chấm là giá trị trung bình, vạch dọc là khoảng Min đến Max của từng lần thử.</p>
 <div class="scroll" id="cOut" style="margin-top:16px"></div>
 <div class="row"><button class="alt" id="bExpCmp">Xuất Excel</button></div>
 </section>
@@ -1011,7 +1009,7 @@ function plotCursor(v) {
     const unit = g.S[g.keys[0]].unit, cur = $('qC' + i).querySelector('.cur');
     if (v == null || v < V.x0 || v > V.x1) {
       cur.setAttribute('visibility', 'hidden');
-      $('qR' + i).textContent = (unit ? 'Đơn vị: ' + unit : 'Không ghi đơn vị') + (isZoomed(V) ? `. Đang xem ${xText(V.x0, true, V)} đến ${xText(V.x1, true, V)}` : ''); return;
+      $('qR' + i).textContent = (unit ? 'Đơn vị: ' + unit : 'Không ghi đơn vị') + (isZoomed(V) ? `. Giây ${xText(V.x0, true, V)} đến ${xText(V.x1, true, V)}` : ''); return;
     }
     const at = g.keys.map(k => { const x = g.S[k].x; let b = 0; for (let j = 1; j < x.length; j++) if (Math.abs(x[j] - v) < Math.abs(x[b] - v)) b = j; return [k, x[b], g.S[k].y[b]]; })
       .filter(([k, x]) => { const s = g.S[k].x, t = (V.x1 - V.x0) / 100; return x >= V.x0 - t && x <= V.x1 + t && v >= s[0] - t && v <= s[s.length - 1] + t; });      // lần thử ngắn hơn đã kết thúc trước thời điểm này
