@@ -143,7 +143,7 @@ details summary{cursor:pointer;padding:6px 0}
 #login{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;
 background:radial-gradient(120% 90% at 70% 20%,#2b6cb0 0%,#103a6b 45%,#06182e 100%);overflow:hidden;transition:opacity .35s}
 #login::before{content:"";pointer-events:none;position:absolute;left:-10%;right:-10%;bottom:-30%;height:70%;background:radial-gradient(60% 60% at 50% 100%,rgba(76,194,255,.35),transparent 70%)}
-#login.off{opacity:0;pointer-events:none}
+#login.off{opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}   /* còn che đến khi mờ hẳn, để bấm đúp không trúng nút bên dưới */
 .lgbox{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;transform:translateY(0);transition:transform .35s}
 .lgav{width:min(180px,40vw);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:56px;font-weight:300;
 border:2px solid rgba(255,255,255,.35);transition:transform .35s}
@@ -152,8 +152,6 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 .lgpw{display:flex;width:min(300px,80vw);opacity:0;transform:translateY(16px);transition:opacity .35s .1s,transform .35s .1s;pointer-events:none}
 #login.pick .lgpw{opacity:1;transform:none;pointer-events:auto}
 #login.pick .lgav{transform:scale(1.04)}
-.lggo{display:none;min-height:36px;padding:0 24px;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.25);color:#fff;font:inherit}
-#login.nopw .lgpw input,#login.nopw .lgpw button{display:none}#login.nopw .lgpw .lggo{display:block;margin:auto}
 .lgpw input{flex:1;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.92);color:#000;min-height:36px}
 .lgpw input:focus{border-color:#fff;background:#fff}
 .lgpw button{min-height:36px;padding:0 10px;border:0;background:rgba(255,255,255,.25);color:#fff;font-size:16px}
@@ -208,7 +206,6 @@ border:2px solid rgba(255,255,255,.35);transition:transform .35s}
 <input type="password" id="lgPw" placeholder="Mật khẩu" aria-label="Mật khẩu">
 <button type="button" class="eye" id="lgEye" aria-label="Giữ để xem mật khẩu" title="Giữ để xem mật khẩu"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/></svg></button>
 <button type="submit" aria-label="Đăng nhập">→</button>
-<button type="submit" class="lggo">Đăng nhập</button>
 </form>
 <div class="lgmsg" id="lgMsg"></div>
 <div class="lghint" id="lgHint"></div>
@@ -1583,27 +1580,29 @@ function pickUser(u) {
   L.classList.remove('pick'); void L.offsetWidth;          // chạy lại hiệu ứng mỗi lần chọn
   $('lgAv').textContent = ini(u); $('lgName').textContent = u.name; $('lgRole').textContent = `${u.username} · ${ROLE_LBL[u.role]}`;
   $('lgMsg').textContent = ''; $('lgPw').value = ''; $('lgPw').type = 'password';
-  const nopw = u.role === 'viewer'; L.classList.toggle('nopw', nopw);     // viewer: không cần mật khẩu
-  $('lgHint').textContent = nopw ? 'Viewer chỉ xem, vào không cần mật khẩu' : '';
-  L.classList.add('pick'); renderLogin();
-  setTimeout(() => (nopw ? L.querySelector('.lggo') : $('lgPw')).focus(), 150);
+  $('lgHint').textContent = ''; renderLogin();
+  if (u.role === 'viewer') return enterApp();              // viewer: bấm là vào thẳng, không cần mật khẩu
+  L.classList.add('pick'); setTimeout(() => $('lgPw').focus(), 150);
+}
+function enterApp() {
+  CUR = lgPick; $('lgPw').value = ''; $('lgPw').type = 'password';
+  audit('Đăng nhập', `${CUR.username} (${ROLE_LBL[CUR.role]})`);
+  $('login').classList.add('off'); renderUsers(); applyRole(); renderAll(); applyEdition(); route();
 }
 function showLogin() {
-  lgPick = null; const L = $('login'); L.classList.remove('off', 'pick', 'nopw');
+  lgPick = null; const L = $('login'); L.classList.remove('off', 'pick');
   $('lgAv').textContent = '?'; $('lgName').textContent = 'Chọn tài khoản'; $('lgRole').textContent = 'Chọn tài khoản ở góc dưới bên trái';
   $('lgMsg').textContent = ''; $('lgHint').textContent = ''; renderLogin();
 }
-$('lgUsers').addEventListener('click', e => { const b = e.target.closest('button[data-u]'); if (b) pickUser(USERS.find(u => u.username === b.dataset.u)); });
+$('lgUsers').addEventListener('click', e => { const b = e.target.closest('button[data-u]'); if (b && !$('login').classList.contains('off')) pickUser(USERS.find(u => u.username === b.dataset.u)); });
 $('lgForm').addEventListener('submit', e => {
   e.preventDefault(); if (!lgPick) return;
-  if (lgPick.role !== 'viewer' && $('lgPw').value !== lgPick.pw) {
+  if ($('lgPw').value !== lgPick.pw) {
     CUR = lgPick; audit('Đăng nhập sai', lgPick.username); CUR = SYSTEM;
     $('lgMsg').textContent = 'Mật khẩu không đúng. Hãy thử lại.'; const B = $('lgBox'); B.classList.remove('shake'); void B.offsetWidth; B.classList.add('shake');
     $('lgPw').select(); renderAudit(); return;
   }
-  CUR = lgPick; $('lgPw').value = ''; $('lgPw').type = 'password';
-  audit('Đăng nhập', `${CUR.username} (${ROLE_LBL[CUR.role]})`);
-  $('login').classList.add('off'); renderUsers(); applyRole(); renderAll(); applyEdition(); route();
+  enterApp();
 });
 // Nút con mắt: giữ để xem mật khẩu, thả ra thì ẩn (giống Windows 10)
 const eyeOn = e => { e.preventDefault(); $('lgPw').type = 'text'; }, eyeOff = () => { $('lgPw').type = 'password'; };

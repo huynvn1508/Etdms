@@ -314,12 +314,13 @@ async function restore(file){if(!admin()||!file)return;notify("Đang đọc bả
  if(!admin()||!await confirmAction("Thay thế toàn bộ dữ liệu trong phiên bằng bản sao lưu?"))return;
  if(write("Phục hồi từ bản sao lưu.",()=>{db=b.db})){scan.job++;scan.rows=[];scan.busy=false;assembly.draft=null;editing={};if(!db.accounts.some(a=>a.name===user&&a.role==="admin")){logout();notify("Đã phục hồi. Đăng nhập lại bằng tài khoản trong bản sao lưu.")}else{render('.pagehead h1');notify("Đã phục hồi dữ liệu.")}}
 }
+function enter(a){role=a.role;user=a.name;page="search";filter={code:"DC32",param:"ENGINE_TEMP",selected:null,unit:""};render('.pagehead h1');notify(`Đã đăng nhập: ${a.name}.`)}
 function logout(){role=null;user="";loginRole="admin";loginName="";page="search";historyFilter=initialHistory();scan={code:"DC32",folder:"Thu_nghiem",rows:[],busy:false,job:scan.job+1};inspectJob++;inspectBusy=false;inspected=null;inspectErr="";assembly.draft=null;assembly.edit=null;editing={};adminTab="standards";render('.login-form select')}
 function scanFields(){const f=$('[data-form="scan"]');if(!f?.reportValidity())return null;const d=new FormData(f),code=upper(d.get("code")),folder=String(d.get("folder")).trim();if(!/^DC\d+$/.test(code)||!folder){notify("Nhập mã động cơ dạng DC32 và tên thư mục.");return null}return {code,folder}}
 document.addEventListener("submit",e=>{
  const form=e.target,kind=form.dataset.form;if(!kind)return;e.preventDefault();const f=new FormData(form);
  try{
-  if(kind==="login"){const a=db.accounts.find(a=>a.name===f.get("account")&&a.role===loginRole);if(!a||(a.role==="admin"&&a.password!==f.get("password"))){const m=$("#login-error");m.hidden=false;m.textContent="Mật khẩu không đúng. Vui lòng thử lại.";$("#password")?.focus();return}role=a.role;user=a.name;page="search";filter={code:"DC32",param:"ENGINE_TEMP",selected:null,unit:""};render('.pagehead h1');notify(`Đã đăng nhập: ${a.name}.`);return}
+  if(kind==="login"){const a=db.accounts.find(a=>a.name===f.get("account")&&a.role===loginRole);if(!a||(a.role==="admin"&&a.password!==f.get("password"))){const m=$("#login-error");m.hidden=false;m.textContent="Mật khẩu không đúng. Vui lòng thử lại.";$("#password")?.focus();return}enter(a);return}
   if(!role)return;
   if(kind==="filter"){const code=upper(f.get("code")),same=code===filter.code;filter={code,param:f.get("param"),unit:f.get("unit"),selected:same?filter.selected:null};render('.pagehead h1');return}
   if(kind==="history-filter"){const code=upper(f.get("code"));historyFilter={code,param:f.get("param"),unit:f.get("unit"),file:code===historyFilter.code?historyFilter.file:""};render('.pagehead h1');return}
@@ -333,7 +334,7 @@ document.addEventListener("submit",e=>{
 document.addEventListener("click",async e=>{
  const b=e.target.closest("[data-do]");if(!b||b.disabled)return;const {do:act,id,index}=b.dataset;
  if(act==="theme"){setTheme();return}
- if(act==="login-role"&&!role){loginRole=id;loginName="";render(`[data-do="login-role"][data-id="${id}"]`);return}
+ if(act==="login-role"&&!role){const only=db.accounts.filter(a=>a.role===id);if(id==="viewer"&&only.length===1){enter(only[0]);return}loginRole=id;loginName="";render(`[data-do="login-role"][data-id="${id}"]`);return}
  if(!role)return;
  if(act==="logout"){logout();notify("Đã đăng xuất.");return}
  if(act==="nav"){if(!pages.some(([p,,,a])=>p===id&&(!a||admin())))return;page=id;render('.pagehead h1');return}
